@@ -1,0 +1,308 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import Rounds from '../components/Rounds.astro';
+import Timeline from '../components/Timeline.astro';
+import Milestones from '../components/Milestones.astro';
+import Faq from '../components/Faq.astro';
+import { rmjsc } from '../data/contests';
+import { collections } from '../data/archive';
+import { nextEvent, site, formatDate } from '../data/site';
+
+import teamWorking from '../assets/photos/rmjsc-team-working.jpg';
+
+const isNext = nextEvent.href === rmjsc.href;
+const reg = nextEvent.registration;
+const longDate = formatDate(nextEvent.isoDate, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const papers = collections.find((c) => c.id === 'rmjsc')!;
+---
+
+<Base
+  title="Rocky Mountain Junior Science Contest (RMJSC)"
+  description={`A free science contest for teams of three in Calgary. The ${nextEvent.edition} RMJSC is on ${longDate}.`}
+  jsonLd={isNext
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'Event',
+        name: `${rmjsc.name} (RMJSC)`,
+        startDate: nextEvent.isoDate,
+        eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+        isAccessibleForFree: true,
+        url: `${site.url}${rmjsc.href}`,
+        location: {
+          '@type': 'Place',
+          name: 'Calgary (venue to be announced)',
+          address: { '@type': 'PostalAddress', addressLocality: 'Calgary', addressRegion: 'AB', addressCountry: 'CA' },
+        },
+        organizer: { '@type': 'Organization', name: site.name, url: site.url },
+      }
+    : undefined}
+>
+  <PageHero title={rmjsc.name} lede={rmjsc.summary}>
+    <Fragment slot="actions">
+      {
+        isNext && reg.status === 'open' && (
+          <a class="button" href={reg.url}>
+            Register for {nextEvent.shortName} <Icon name="arrow" />
+          </a>
+        )
+      }
+      {
+        isNext && reg.status !== 'open' && (
+          <a class="button" href={site.newsletter}>
+            {reg.status === 'soon' ? 'Email me when sign-up opens' : 'Get next year’s news'} <Icon name="arrow" />
+          </a>
+        )
+      }
+      <a class="button button-line" href="#study-guide">See the study guide</a>
+    </Fragment>
+    <Image
+      slot="media"
+      src={teamWorking}
+      alt="Four students leaning in over their papers, working on a contest round together."
+      widths={[480, 800, 1200]}
+      sizes="(min-width: 80rem) 39rem, (min-width: 56rem) 52vw, 100vw"
+      loading="eager"
+      style="view-transition-name: photo-rmjsc"
+    />
+  </PageHero>
+
+  {
+    isNext && (
+      <section class="wrap" aria-labelledby="this-year">
+        <div class="facts-panel enter" style="--d:300ms">
+          <h2 id="this-year">
+            The {nextEvent.edition} contest, {formatDate(nextEvent.isoDate, { year: 'numeric' })}
+          </h2>
+          <dl>
+            <div>
+              <dt>Date</dt>
+              <dd>
+                {longDate}
+                <span class="count" data-countdown={nextEvent.isoDate} hidden />
+              </dd>
+            </div>
+            <div>
+              <dt>Place</dt>
+              <dd>{nextEvent.place}</dd>
+            </div>
+            <div>
+              <dt>Teams</dt>
+              <dd>Three people. Solo sign-ups are grouped.</dd>
+            </div>
+            <div>
+              <dt>Cost</dt>
+              <dd>{nextEvent.cost}</dd>
+            </div>
+            <div>
+              <dt>Who</dt>
+              <dd>In 2026: grades 7 to 9, younger students welcome. 2027 rules come with sign-up.</dd>
+            </div>
+            <div>
+              <dt>Sign-up</dt>
+              <dd>
+                {reg.status === 'open' && <a href={reg.url}>Open now</a>}
+                {reg.status === 'soon' && 'Not open yet'}
+                {reg.status === 'closed' && 'Closed'}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section" aria-labelledby="rounds-heading">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="rounds-heading">Three rounds</h2>
+        <p>This was the format in {rmjsc.roundsYear}. We’ll post any changes for this year here.</p>
+      </div>
+      <Rounds rounds={rmjsc.rounds} />
+    </div>
+  </section>
+
+  <section class="section on-mist guide" id="study-guide" aria-labelledby="guide-heading">
+    <div class="wrap two">
+      <div class="side">
+        <h2 id="guide-heading">Study guide</h2>
+        <p class="lede">
+          The contest draws mostly on Alberta’s junior high science curriculum. These are the topics from our
+          current guide. It may change before the contest.
+        </p>
+        <p><a class="arrow-link" href="/archive/"><span>Practise with past papers</span> <Icon name="arrow" /></a></p>
+      </div>
+      <div class="disclosures">
+        {
+          rmjsc.syllabus.map((block, i) => (
+            <details open={i === 0}>
+              <summary>
+                <span>
+                  {block.area}
+                  <small>{block.note}</small>
+                </span>
+              </summary>
+              <div class="answer">
+                <ul class="topics">
+                  {block.topics.map((topic) => (
+                    <li>{topic}</li>
+                  ))}
+                </ul>
+              </div>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="day-heading">
+    <div class="wrap two">
+      <div class="side">
+        <h2 id="day-heading">Contest day</h2>
+        <p class="lede">
+          Here is the schedule from {rmjsc.scheduleLabel}. This year’s times will be posted with sign-up. Lunch and
+          snacks are free.
+        </p>
+      </div>
+      <Timeline items={rmjsc.schedule} label={`Schedule, ${rmjsc.scheduleLabel}`} />
+    </div>
+  </section>
+
+  <section class="section on-mist story" aria-labelledby="history-heading">
+    <div class="wrap two">
+      <div class="side">
+        <h2 id="history-heading">Running since 2020</h2>
+        <p class="lede">
+          Students started this contest because Calgary had plenty of math competitions and very few science ones.
+        </p>
+        <p>
+          <a class="arrow-link" href="/archive/#rmjsc"><span>Past papers, {papers.years}</span> <Icon name="arrow" /></a>
+        </p>
+      </div>
+      <Milestones items={rmjsc.history} label="History of the contest" />
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="faq-heading">
+    <div class="wrap two">
+      <div class="side">
+        <h2 id="faq-heading">Questions</h2>
+        <p class="lede">Email <a href={`mailto:${site.email}?subject=RMJSC%20question`}>{site.email}</a> with anything else.</p>
+      </div>
+      <Faq items={rmjsc.faq} />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .facts-panel {
+    margin-top: clamp(2rem, 4vw, 3.5rem);
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+    border-radius: var(--r-lg);
+    background: var(--paper);
+    box-shadow:
+      0 0 0 1px var(--line),
+      var(--shadow-2);
+  }
+
+  .facts-panel h2 {
+    font-size: var(--text-h3);
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 var(--s6);
+    margin-top: var(--s4);
+  }
+
+  dl div {
+    padding-block: var(--s4);
+    border-top: 1px solid var(--line);
+  }
+
+  dt {
+    color: var(--ink-3);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  dd {
+    margin-top: var(--s1);
+    color: var(--ink);
+    font-weight: 650;
+    line-height: 1.45;
+  }
+
+  .count {
+    display: block;
+    color: var(--teal-ink);
+    font-size: var(--text-sm);
+  }
+
+  .count[hidden] {
+    display: none;
+  }
+
+  .two {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+
+  .side > * + * {
+    margin-top: var(--s4);
+  }
+
+  .guide .side {
+    position: sticky;
+    top: calc(var(--header-h) + 2rem);
+  }
+
+  summary small {
+    display: block;
+    color: var(--ink-3);
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+
+  .topics {
+    padding-left: 1.2em;
+  }
+
+  .topics li + li {
+    margin-top: var(--s2);
+  }
+
+  .topics li::marker {
+    color: var(--teal-ink);
+  }
+
+  .story {
+    --timeline-bg: var(--mist);
+  }
+
+  @media (max-width: 56rem) {
+    dl {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .guide .side {
+      position: static;
+    }
+  }
+
+  @media (max-width: 36rem) {
+    dl {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

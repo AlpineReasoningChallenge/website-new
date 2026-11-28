@@ -1,0 +1,94 @@
+---
+// Years down the left with what happened in each. The line fills in as you scroll.
+interface Props {
+  items: { year: string; text: string }[];
+  label: string;
+}
+const { items, label } = Astro.props;
+---
+
+<ol class="milestones" role="list" aria-label={label} data-timeline>
+  {
+    items.map((item) => (
+      <li>
+        <span class="year">{item.year}</span>
+        <span class="dot" aria-hidden="true" />
+        <p>{item.text}</p>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .milestones {
+    --year-w: 4rem;
+    position: relative;
+  }
+
+  .milestones::before,
+  .milestones::after {
+    content: '';
+    position: absolute;
+    top: 0.85rem;
+    bottom: 1.5rem;
+    left: calc(var(--year-w) + 1.5rem - 1px);
+    width: 2px;
+    background: var(--line-2);
+  }
+
+  .milestones::after {
+    background: var(--teal-ink);
+    transform: scaleY(var(--progress, 1));
+    transform-origin: top;
+  }
+
+  li {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: var(--year-w) 1rem minmax(0, 1fr);
+    column-gap: var(--s4);
+    padding-bottom: var(--s6);
+  }
+
+  li:last-child {
+    padding-bottom: 0;
+  }
+
+  .year {
+    color: var(--ink);
+    font-size: var(--text-lg);
+    font-weight: 780;
+    line-height: 1.4;
+    text-align: right;
+  }
+
+  .dot {
+    justify-self: center;
+    width: 0.8rem;
+    height: 0.8rem;
+    margin-top: 0.45rem;
+    border-radius: 50%;
+    background: var(--teal);
+    box-shadow:
+      0 0 0 2px var(--teal-ink),
+      0 0 0 6px var(--timeline-bg, var(--paper));
+    transition:
+      background-color var(--dur) var(--ease-out),
+      box-shadow var(--dur) var(--ease-out),
+      scale var(--dur) var(--ease-pop);
+  }
+
+  li:global(.is-ahead) .dot {
+    background: var(--timeline-bg, var(--paper));
+    box-shadow:
+      0 0 0 2px var(--line-2),
+      0 0 0 6px var(--timeline-bg, var(--paper));
+    scale: 0.85;
+  }
+
+  p {
+    max-width: 34em;
+    color: var(--ink);
+  }
+</style>

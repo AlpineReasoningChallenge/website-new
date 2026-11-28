@@ -1,0 +1,82 @@
+---
+// The top of an inner page: title and introduction, with an optional picture or 3D surface beside it.
+interface Props {
+  title: string;
+  lede: string;
+}
+const { title, lede } = Astro.props;
+const hasMedia = Astro.slots.has('media');
+---
+
+<header class="page-hero">
+  <div class:list={['wrap', 'grid', { split: hasMedia }]}>
+    <div class="copy">
+      <h1 class="enter">{title}</h1>
+      <p class="lede enter" style="--d:110ms">{lede}</p>
+      {
+        Astro.slots.has('actions') && (
+          <div class="actions enter" style="--d:200ms">
+            <slot name="actions" />
+          </div>
+        )
+      }
+    </div>
+    {
+      hasMedia && (
+        <div class="media">
+          <slot name="media" />
+        </div>
+      )
+    }
+  </div>
+</header>
+
+<style>
+  .page-hero {
+    padding-block: clamp(2.25rem, 1.25rem + 3.6vw, 4.5rem) 0;
+  }
+
+  .grid.split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
+  }
+
+  h1 {
+    max-width: 13.5em;
+    font-size: min(var(--text-title), 10.5vw);
+  }
+
+  .lede {
+    margin-top: var(--s5);
+    max-width: 32em;
+  }
+
+  .actions {
+    margin-top: var(--s6);
+  }
+
+  .media :global(img:not(.surface-still)) {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--r-lg);
+    background: var(--mist-2);
+  }
+
+  .media :global(.surface) {
+    aspect-ratio: 3 / 2;
+  }
+
+  @media (max-width: 56rem) {
+    .grid.split {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s6);
+    }
+
+    .media :global(img:not(.surface-still)) {
+      aspect-ratio: 3 / 2;
+    }
+  }
+</style>

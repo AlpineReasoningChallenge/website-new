@@ -1,0 +1,70 @@
+---
+// A contest's rounds, in order.
+interface Props {
+  rounds: { name: string; length: string; text: string }[];
+}
+const { rounds } = Astro.props;
+---
+
+<ol class="rounds" role="list">
+  {
+    rounds.map((round, i) => (
+      <li data-reveal>
+        <span class="number" aria-hidden="true">
+          {i + 1}
+        </span>
+        <h3>
+          <span class="visually-hidden">Round {i + 1}: </span>
+          {round.name}
+        </h3>
+        <p class="length">{round.length}</p>
+        <p>{round.text}</p>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .rounds {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+    gap: var(--s4);
+  }
+
+  li {
+    padding: clamp(1.25rem, 2.4vw, 1.75rem);
+    border-radius: var(--r-lg);
+    background: var(--paper);
+    box-shadow:
+      0 0 0 1px var(--line),
+      var(--shadow-1);
+  }
+
+  .number {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-bottom: var(--s5);
+    border-radius: 50%;
+    background: var(--teal);
+    color: var(--ink);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  h3 {
+    font-size: var(--text-h3);
+  }
+
+  .length {
+    margin-top: var(--s1);
+    color: var(--ink-3);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  p:last-child {
+    margin-top: var(--s3);
+  }
+</style>

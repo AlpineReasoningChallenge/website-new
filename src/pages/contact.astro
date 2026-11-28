@@ -1,0 +1,184 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import Faq from '../components/Faq.astro';
+import { faq, site } from '../data/site';
+
+const mail = (to: string, subject: string) => `mailto:${to}?subject=${encodeURIComponent(subject)}`;
+
+const emails = [
+  {
+    title: 'Questions about an event or class',
+    text: 'Dates, sign-up, teams, allergies, anything for a parent or teacher.',
+    address: site.email,
+    href: mail(site.email, 'Question about ARC'),
+  },
+  {
+    title: 'Sponsoring and partnerships',
+    text: 'Sponsorship, grants, guest speakers and school partnerships.',
+    address: site.sponsorEmail,
+    href: mail(site.sponsorEmail, 'Sponsoring ARC'),
+  },
+  {
+    title: 'Joining the team',
+    text: 'For students who want to write problems, teach, market or run events.',
+    address: site.email,
+    href: mail(site.email, 'Joining ARC'),
+  },
+];
+
+const channels = [
+  { title: 'Newsletter', text: 'New events and sign-up links, first.', action: 'Subscribe on Substack', href: site.newsletter },
+  { title: 'Discord', text: 'Ask questions and talk with organizers.', action: 'Join the server', href: site.discord },
+  { title: 'Instagram', text: 'Photos and announcements.', action: '@archallenge_', href: site.instagram },
+];
+---
+
+<Base
+  title="Contact"
+  description="Contact Alpine Reasoning Challenge by email, Discord or Instagram, or subscribe to our newsletter."
+  cta={false}
+>
+  <PageHero title="Contact us" lede="We’re students, so replies can take a few days during exams. We do read everything." />
+
+  <section class="wrap emails" aria-labelledby="email-heading">
+    <h2 id="email-heading" class="visually-hidden">Email</h2>
+    <ul role="list">
+      {
+        emails.map((item, i) => (
+          <li class="enter" style={`--d:${200 + i * 80}ms`}>
+            <a href={item.href}>
+              <span class="what">
+                <span class="title">{item.title}</span>
+                <span class="text">{item.text}</span>
+              </span>
+              <span class="address">
+                <Icon name="mail" /> {item.address}
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="follow-heading">
+    <div class="wrap">
+      <h2 id="follow-heading">Elsewhere</h2>
+      <ul class="channels" role="list">
+        {
+          channels.map((channel) => (
+            <li data-reveal>
+              <h3>{channel.title}</h3>
+              <p>{channel.text}</p>
+              <a class="button button-line" href={channel.href}>
+                {channel.action} <Icon name="external" />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section on-mist" aria-labelledby="faq-heading">
+    <div class="wrap two">
+      <h2 id="faq-heading">Before you write</h2>
+      <Faq items={faq} />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .emails {
+    padding-top: clamp(2.25rem, 4vw, 3.5rem);
+  }
+
+  .emails ul {
+    display: grid;
+    gap: var(--s3);
+  }
+
+  .emails a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s3) var(--s6);
+    padding: var(--s5) var(--s6);
+    border-radius: var(--r-lg);
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      var(--shadow-1);
+    color: var(--ink-2);
+    text-decoration: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  .emails a:hover {
+    background: var(--teal-wash);
+    box-shadow: inset 0 0 0 1.5px var(--teal-ink);
+    color: var(--ink-2);
+  }
+
+  .what {
+    display: grid;
+  }
+
+  .title {
+    color: var(--ink);
+    font-size: var(--text-h3);
+    font-weight: 730;
+    line-height: 1.3;
+  }
+
+  .address {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    color: var(--teal-ink);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .channels {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.5rem, 4vw, 3rem);
+    margin-top: var(--s6);
+  }
+
+  .channels li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-top: var(--s5);
+    border-top: 3px solid var(--teal);
+  }
+
+  .channels p {
+    flex: 1;
+    margin-block: var(--s2) var(--s4);
+  }
+
+  .two {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+
+  @media (max-width: 56rem) {
+    .emails a,
+    .channels,
+    .two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .emails a {
+      padding: var(--s4) var(--s5);
+    }
+  }
+</style>

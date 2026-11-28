@@ -1,0 +1,295 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import { supporters, tiers } from '../data/sponsors';
+import { site } from '../data/site';
+
+import pizzaLine from '../assets/photos/hero-pizza-line.jpg';
+
+const sponsorMail = `mailto:${site.sponsorEmail}?subject=Sponsoring%20ARC`;
+const donateMail = `mailto:${site.email}?subject=Donating%20to%20ARC`;
+
+const pays = [
+  { title: 'Rooms', text: 'Booking a hall large enough for every team.' },
+  { title: 'Lunch', text: 'Free lunch and snacks for competitors.' },
+  { title: 'Materials', text: 'Printing contest papers and supplying the hands-on labs.' },
+  { title: 'Awards', text: 'Medals, trophies and certificates.' },
+];
+---
+
+<Base
+  title="Sponsor or donate"
+  description="Support free STEM contests and classes for young people in Calgary. Sponsorship levels, past supporters and how to donate."
+>
+  <PageHero
+    title="Sponsor ARC"
+    lede="Students never pay to take part in what we run. Sponsors and donors are the reason that works."
+  >
+    <Fragment slot="actions">
+      <a class="button" href={sponsorMail}>Email us about sponsoring <Icon name="mail" /></a>
+      <a class="button button-line" href="#donate">Donate</a>
+    </Fragment>
+    <Image
+      slot="media"
+      src={pizzaLine}
+      alt="Students lining up for pizza at a long table during a contest lunch break."
+      widths={[480, 700, 1000]}
+      sizes="(min-width: 80rem) 39rem, (min-width: 56rem) 52vw, 100vw"
+      loading="eager"
+      style="object-position: 50% 70%"
+    />
+  </PageHero>
+
+  <section class="section" aria-labelledby="pays-heading">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="pays-heading">What your support pays for</h2>
+        <p>Our organizers volunteer their time. Support goes to the things a contest can’t happen without.</p>
+      </div>
+      <ul class="pays" role="list">
+        {
+          pays.map((item) => (
+            <li data-reveal>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section on-mist" aria-labelledby="levels-heading">
+    <div class="wrap two">
+      <div class="side">
+        <h2 id="levels-heading">Sponsorship levels</h2>
+        <p class="lede">
+          Each level includes everything above it. You don’t have to claim every benefit, and we’re happy to arrange
+          something custom.
+        </p>
+        <a class="button button-ink" href={sponsorMail}>Talk to us <Icon name="arrow" /></a>
+      </div>
+      <ol class="tiers" role="list">
+        {
+          tiers.map((tier) => (
+            <li data-reveal>
+              <h3>{tier.level.startsWith('$') ? `${tier.level} and up` : tier.level}</h3>
+              <ul role="list">
+                {tier.perks.map((perk) => (
+                  <li>{perk}</li>
+                ))}
+              </ul>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="who-heading">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="who-heading">Past and present supporters</h2>
+        <p>Thank you to the organizations that have helped make our events, and the science contest before us, happen.</p>
+      </div>
+      <ul class="supporters" role="list">
+        {
+          supporters.map((s) => (
+            <li data-reveal>
+              {s.url ? (
+                <a href={s.url}>
+                  {s.logo ? <img src={s.logo} alt={s.name} loading="lazy" /> : <span>{s.name}</span>}
+                  <Icon name="external" />
+                </a>
+              ) : (
+                <div>{s.logo ? <img src={s.logo} alt={s.name} loading="lazy" /> : <span>{s.name}</span>}</div>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section-tight donate-section" id="donate" aria-labelledby="donate-heading">
+    <div class="wrap">
+      <div class="donate">
+        <div>
+          <h2 id="donate-heading">Donate</h2>
+          <p>
+            Any amount helps put on the next event. Email us and we’ll send you the ways you can give.
+          </p>
+          <p class="small">
+            ARC is an incorporated Alberta nonprofit, not a registered charity, so we can’t issue tax receipts.
+          </p>
+        </div>
+        <a class="button" href={donateMail}>Email us to donate <Icon name="mail" /></a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .pays {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+  }
+
+  .pays li {
+    padding-top: var(--s5);
+    border-top: 3px solid var(--teal);
+  }
+
+  .pays p {
+    margin-top: var(--s2);
+  }
+
+  .two {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+
+  .side {
+    position: sticky;
+    top: calc(var(--header-h) + 2rem);
+  }
+
+  .side > * + * {
+    margin-top: var(--s4);
+  }
+
+  .tiers {
+    display: grid;
+    gap: var(--s3);
+  }
+
+  .tiers > li {
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: var(--s4);
+    padding: var(--s5) var(--s6);
+    border-radius: var(--r);
+    background: var(--paper);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+
+  .tiers h3 {
+    font-size: var(--text-lg);
+  }
+
+  .tiers ul li {
+    color: var(--ink);
+  }
+
+  .tiers ul li + li {
+    margin-top: var(--s2);
+  }
+
+  .supporters {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+    gap: var(--s3);
+  }
+
+  .supporters li > * {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s2);
+    min-height: 6.5rem;
+    padding: var(--s4);
+    border-radius: var(--r);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--ink);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .supporters a {
+    transition:
+      box-shadow var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+
+  .supporters a:hover {
+    background: var(--teal-wash);
+    box-shadow: inset 0 0 0 1.5px var(--teal-ink);
+    color: var(--ink);
+  }
+
+  .supporters :global(.icon) {
+    color: var(--teal-ink);
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+
+  .supporters img {
+    max-width: 11rem;
+    max-height: 3.5rem;
+  }
+
+  .donate-section {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .donate {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s5) var(--s7);
+    align-items: center;
+    padding: clamp(1.75rem, 4vw, 3rem);
+    border-radius: var(--r-lg);
+    background: var(--teal-wash);
+  }
+
+  .donate p {
+    margin-top: var(--s3);
+    max-width: 36em;
+    color: var(--ink);
+  }
+
+  .donate .small {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+  }
+
+  @media (max-width: 56rem) {
+    .pays {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .side {
+      position: static;
+    }
+
+    .donate {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+    }
+  }
+
+  @media (max-width: 36rem) {
+    .pays,
+    .tiers > li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tiers > li {
+      gap: var(--s2);
+      padding: var(--s4) var(--s5);
+    }
+  }
+</style>

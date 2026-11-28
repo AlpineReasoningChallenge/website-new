@@ -1,0 +1,252 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import Milestones from '../components/Milestones.astro';
+import { departments, roster } from '../data/team';
+import { site } from '../data/site';
+
+import organizers from '../assets/photos/organizers-2025.jpg';
+import solving from '../assets/photos/hero-solving.jpg';
+
+const story = [
+  { year: '2020', text: 'A student group, the Rocky Mountain Science Committee, starts the Rocky Mountain Junior Science Contest.' },
+  { year: '2023', text: 'Students found Alpine Reasoning Challenge in May. That summer we teach our first classes, Junior Olympiad Math.' },
+  { year: '2024', text: 'ARC joins the Science Contest as a partner and takes over running it. In October we become an incorporated Alberta nonprofit.' },
+  { year: '2025', text: 'The first Summit STEM Triathlon, in January.' },
+  { year: '2026', text: 'The second Triathlon, in January, and the seventh Science Contest, in May.' },
+  { year: '2027', text: 'The eighth Science Contest, on January 24. We’re also adding new kinds of events and more classes.' },
+];
+
+const beliefs = [
+  {
+    title: 'Free to take part',
+    text: 'Money shouldn’t decide who gets to try a hard problem. Our events are free, and in-person contests include lunch.',
+  },
+  {
+    title: 'Made by students',
+    text: 'We write our own problems and teach our own workshops, so the people running the day remember what it’s like to sit in those chairs.',
+  },
+  {
+    title: 'Open to first-timers',
+    text: 'Problems usually start with something familiar and climb from there. Partial work counts, and nobody needs contest experience.',
+  },
+];
+---
+
+<Base
+  title="About"
+  description="ARC is a student-run nonprofit in Calgary that makes free STEM contests and classes. Meet the team and learn how to join."
+  image="/og-default.jpg"
+>
+  <PageHero
+    title="About ARC"
+    lede="We’re a youth-led nonprofit in Calgary. Our goal is to grow a love of science, technology, engineering and math in the people who come after us."
+  >
+    <Fragment slot="actions">
+      <a class="button" href="#join">Join the team <Icon name="arrow" /></a>
+      <a class="button button-line" href="/contact/">Contact us</a>
+    </Fragment>
+    <Image
+      slot="media"
+      src={organizers}
+      alt="Seven ARC organizers smiling in front of a chalkboard covered in math."
+      widths={[480, 800, 1200, 1600]}
+      sizes="(min-width: 80rem) 39rem, (min-width: 56rem) 52vw, 100vw"
+      loading="eager"
+      style="view-transition-name: photo-team"
+    />
+  </PageHero>
+
+  <section class="section" aria-labelledby="beliefs-heading">
+    <div class="wrap">
+      <h2 id="beliefs-heading" class="visually-hidden">What we care about</h2>
+      <ul class="beliefs" role="list">
+        {
+          beliefs.map((belief) => (
+            <li data-reveal>
+              <h3>{belief.title}</h3>
+              <p>{belief.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section on-mist story" aria-labelledby="story-heading">
+    <div class="wrap two">
+      <div class="side">
+        <h2 id="story-heading">Our story</h2>
+        <p class="lede">
+          The name comes from the mountains west of Calgary, and the arc in our logo is a shooting star over them.
+        </p>
+        <figure data-reveal>
+          <Image
+            src={solving}
+            alt="Three students concentrating on their answer sheets at one table."
+            widths={[480, 800, 1200]}
+            sizes="(min-width: 56rem) 30rem, 100vw"
+          />
+          <figcaption>Rocky Mountain Junior Science Contest, 2025</figcaption>
+        </figure>
+      </div>
+      <Milestones items={story} label="ARC’s history" />
+    </div>
+  </section>
+
+  {
+    roster.length > 0 && (
+      <section class="section" id="team" aria-labelledby="team-heading">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="team-heading">This year’s team</h2>
+          </div>
+          <ul class="roster" role="list">
+            {roster.map((person) => (
+              <li>
+                <strong>{person.name}</strong>
+                <span>{person.role}</span>
+                {person.school && <span class="school">{person.school}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section" id="join" aria-labelledby="join-heading">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="join-heading">Join the team</h2>
+        <p>
+          ARC is run by student volunteers, and we recruit new members each summer. In 2026 we were looking for people
+          in three departments.
+        </p>
+      </div>
+      <ul class="departments" role="list">
+        {
+          departments.map((department) => (
+            <li data-reveal>
+              <h3>{department.name}</h3>
+              <p>{department.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="apply">
+        <p>
+          We announce applications in <a href={site.newsletter}>the newsletter</a> and on <a href={site.instagram}
+            >Instagram</a
+          >. Questions are welcome any time.
+        </p>
+        <a class="button button-ink" href={`mailto:${site.email}?subject=Joining%20ARC`}>
+          Email us about joining <Icon name="mail" />
+        </a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .beliefs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+  }
+
+  .beliefs li {
+    padding-top: var(--s5);
+    border-top: 3px solid var(--teal);
+  }
+
+  .beliefs p {
+    margin-top: var(--s3);
+  }
+
+  .two {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+
+  .side > * + * {
+    margin-top: var(--s4);
+  }
+
+  .side figure {
+    margin-top: var(--s6);
+  }
+
+  .side figure :global(img) {
+    border-radius: var(--r-lg);
+  }
+
+  figcaption {
+    margin-top: var(--s2);
+    color: var(--ink-3);
+    font-size: var(--text-sm);
+  }
+
+  .story {
+    --timeline-bg: var(--mist);
+  }
+
+  .roster {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+    gap: var(--s5) var(--s6);
+  }
+
+  .roster li {
+    display: grid;
+    padding-top: var(--s4);
+    border-top: 1px solid var(--line);
+  }
+
+  .school {
+    color: var(--ink-3);
+    font-size: var(--text-sm);
+  }
+
+  .departments {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s4);
+  }
+
+  .departments li {
+    padding: clamp(1.25rem, 2.5vw, 2rem);
+    border-radius: var(--r-lg);
+    background: var(--teal-wash);
+  }
+
+  .departments p {
+    margin-top: var(--s3);
+    color: var(--ink);
+  }
+
+  .apply {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s4) var(--s6);
+    margin-top: var(--s6);
+  }
+
+  .apply p {
+    max-width: 36em;
+  }
+
+  @media (max-width: 56rem) {
+    .beliefs,
+    .departments,
+    .two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

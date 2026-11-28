@@ -1,0 +1,167 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import Surface from '../components/Surface.astro';
+import ArcMark from '../components/ArcMark.astro';
+import { classMaterials } from '../data/archive';
+import { site } from '../data/site';
+
+const sessions = [
+  { date: 'Sunday, June 18', topic: 'Algebra' },
+  { date: 'Sunday, June 25', topic: 'Number theory' },
+  { date: 'Sunday, July 2', topic: 'Combinatorics' },
+  { date: 'Sunday, July 9', topic: 'Geometry' },
+];
+---
+
+<Base
+  title="Classes and workshops"
+  description="Free STEM classes and contest-day workshops taught by ARC students in Calgary, with materials from past classes."
+>
+  <PageHero
+    title="Classes and workshops"
+    lede="Free lessons taught by ARC students. Every contest day includes a workshop, and we’re planning more classes this year."
+  >
+    <Fragment slot="actions">
+      <a class="button" href={site.newsletter}>Hear about new classes <Icon name="arrow" /></a>
+      <a class="button button-line" href="#past">See past classes</a>
+    </Fragment>
+    <Surface slot="media" sequence={['plot']} alt="A three-dimensional plot of the surface z = sin r / r." eager />
+  </PageHero>
+
+  <section class="section" aria-labelledby="upcoming-heading">
+    <div class="wrap two">
+      <h2 id="upcoming-heading">Coming up</h2>
+      <div>
+        <div class="empty" data-reveal>
+          <ArcMark class="empty-arc" />
+          <h3>No classes are scheduled right now</h3>
+          <p>
+            When we set dates, we’ll post them here and in the newsletter. Our classes are free, and you can join only
+            the topics you want.
+          </p>
+          <a class="button button-ink" href={site.newsletter}>Join the newsletter <Icon name="arrow" /></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section on-mist" aria-labelledby="workshop-heading">
+    <div class="wrap two">
+      <h2 id="workshop-heading">At every contest</h2>
+      <div class="stack">
+        <p class="lede">
+          While we mark the last round, ARC’s student instructors teach a workshop on how the day’s ideas are used
+          beyond the contest. Then everyone plays a Kahoot for extra prizes.
+        </p>
+        <p><a class="arrow-link" href="/contests/"><span>See our contests</span> <Icon name="arrow" /></a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="past" aria-labelledby="past-heading">
+    <div class="wrap two">
+      <div class="side">
+        <h2 id="past-heading">Past classes</h2>
+      </div>
+      <article>
+        <h3>Junior Olympiad Math, summer 2023</h3>
+        <p class="about">
+          ARC’s first program: four free 40-minute classes on Zoom, from 7:20 to 8:00 p.m. on Sundays, taught by an ARC
+          student. It introduced competition math to students in grades 7 to 9, and anyone could join.
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Date (2023)</th>
+                <th scope="col">Topic</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                sessions.map((s) => (
+                  <tr>
+                    <td>{s.date}</td>
+                    <th scope="row">{s.topic}</th>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="materials">
+          <a class="button button-line" href={classMaterials}>
+            Open the course materials <Icon name="external" />
+          </a>
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section on-mist" aria-labelledby="teach-heading">
+    <div class="wrap two">
+      <h2 id="teach-heading">Want to teach?</h2>
+      <div class="stack">
+        <p class="lede">
+          Our instructors are students. If you enjoy explaining things, we’d like to hear from you when we next recruit.
+        </p>
+        <p class="actions">
+          <a class="button button-ink" href="/about/#join">How to join <Icon name="arrow" /></a>
+          <a class="button button-line" href={`mailto:${site.email}?subject=Teaching%20with%20ARC`}>Email us</a>
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .two {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(1.5rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+
+  .empty {
+    padding: clamp(1.5rem, 3.5vw, 2.5rem);
+    border: 2px dashed var(--line-2);
+    border-radius: var(--r-lg);
+  }
+
+  .empty :global(.empty-arc) {
+    width: 11rem;
+    margin-bottom: var(--s3);
+    color: var(--teal-ink);
+  }
+
+  .empty p {
+    margin-top: var(--s3);
+    max-width: 34em;
+  }
+
+  .empty .button {
+    margin-top: var(--s5);
+  }
+
+  .about {
+    margin-top: var(--s3);
+    margin-bottom: var(--s5);
+    max-width: 38em;
+  }
+
+  tbody th {
+    font-weight: 700;
+  }
+
+  .materials {
+    margin-top: var(--s5);
+  }
+
+  @media (max-width: 56rem) {
+    .two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

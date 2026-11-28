@@ -108,6 +108,7 @@ function mountSurfaces() {
           onReady: () => host.classList.add('is-live'),
         });
         surfaces.set(host, instance);
+        if (host.dataset.phase) instance.setPhase(Number(host.dataset.phase));
         update();
       })
       .catch(() => host.classList.add('is-failed'));
@@ -125,6 +126,39 @@ function mountSurfaces() {
   for (const host of hosts) {
     if ('eager' in host.dataset) mount(host);
     else io.observe(host);
+  }
+}
+
+// Tabs that also turn a surface into the chosen tab's shape. Without JavaScript every panel shows.
+function surfaceTabs() {
+  for (const group of document.querySelectorAll('[data-tabs]')) {
+    const tabs = [...group.querySelectorAll('[role="tab"]')];
+    const panels = tabs.map((tab) => document.getElementById(tab.getAttribute('aria-controls')));
+    const host = group.querySelector('[data-surface]');
+    const captions = [...group.querySelectorAll('[data-caption]')];
+    const select = (index, focus) => {
+      tabs.forEach((tab, i) => {
+        tab.setAttribute('aria-selected', String(i === index));
+        tab.tabIndex = i === index ? 0 : -1;
+        panels[i].hidden = i !== index;
+      });
+      captions.forEach((caption, i) => caption.toggleAttribute('data-active', i === index));
+      if (host) {
+        host.dataset.phase = String(index);
+        surfaces.get(host)?.setPhase(index);
+      }
+      if (focus) tabs[index].focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(i));
+      tab.addEventListener('keydown', (event) => {
+        const move = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: tabs.length - 1 }[event.key];
+        if (move === undefined) return;
+        event.preventDefault();
+        select((move + tabs.length) % tabs.length, true);
+      });
+    });
+    select(0);
   }
 }
 
@@ -217,7 +251,7 @@ function scrollLinked() {
   update();
 }
 
-for (const run of [smoothScroll, countdown, reveals, draws, scrollLinked, mountSurfaces]) {
+for (const run of [smoothScroll, countdown, reveals, draws, surfaceTabs, scrollLinked, mountSurfaces]) {
   try {
     run();
   } catch (error) {

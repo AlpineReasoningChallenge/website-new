@@ -1,0 +1,301 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import NextEvent from '../components/NextEvent.astro';
+import Icon from '../components/Icon.astro';
+import { rmjsc, sst } from '../data/contests';
+import { site } from '../data/site';
+
+import teamWorking from '../assets/photos/rmjsc-team-working.jpg';
+import hallTimer from '../assets/photos/triathlon-2026-timer.jpg';
+
+const contests = [
+  {
+    ...rmjsc,
+    photo: teamWorking,
+    alt: 'Four students leaning in over their papers, working on a contest round together.',
+    transition: 'photo-rmjsc',
+    position: '50% 50%',
+    cta: 'About RMJSC',
+  },
+  {
+    ...sst,
+    photo: hallTimer,
+    alt: 'A large hall of students at round tables, with a 45 minute timer on the screen.',
+    transition: 'photo-sst',
+    position: '40% 62%',
+    cta: 'About the Triathlon',
+  },
+];
+
+const compare = [
+  { label: 'Team size', rmjsc: '3', sst: '2' },
+  { label: 'Focus', rmjsc: 'Science and lab skills', sst: 'A mix from across STEM' },
+  { label: 'Rounds in 2026', rmjsc: 'Lab report, experiment design, written relay', sst: 'Math, engineering labs, algorithmic thinking' },
+  { label: 'Who could join in 2026', rmjsc: 'Grades 7 to 9 recommended; younger welcome', sst: 'Grade 10 and under' },
+  { label: 'Contest day in 2026', rmjsc: '9:00 to 4:00, May 24', sst: '9:00 to 3:00, January 25' },
+  { label: 'Next date', rmjsc: 'Sunday, January 24, 2027', sst: 'To be announced' },
+  { label: 'Cost', rmjsc: 'Free, lunch included', sst: 'Free, lunch included' },
+];
+---
+
+<Base
+  title="Contests"
+  description="ARC’s free team contests in Calgary: the Rocky Mountain Junior Science Contest and the Summit STEM Triathlon."
+>
+  <PageHero
+    title="Contests"
+    lede="Two free team contests, held in person in Calgary. Bring friends or sign up on your own, and we’ll find you a team."
+  />
+
+  <section class="wrap list" aria-label="Our contests">
+    {
+      contests.map((contest, i) => (
+        <article class:list={['contest', { flip: i % 2 }]}>
+          <div class="photo enter" style={`--d:${220 + i * 90}ms`}>
+            <Image
+              src={contest.photo}
+              alt={contest.alt}
+              widths={[480, 800, 1200, 1600]}
+              sizes="(min-width: 80rem) 42rem, (min-width: 56rem) 56vw, 100vw"
+              loading={i === 0 ? 'eager' : 'lazy'}
+              style={`view-transition-name: ${contest.transition}; object-position: ${contest.position}`}
+            />
+          </div>
+          <div class="text">
+            <h2>
+              <a href={contest.href}>{contest.name}</a>
+            </h2>
+            <p class="tagline">{contest.tagline}</p>
+            <p>{contest.summary}</p>
+            <ul class="facts" role="list">
+              {contest.facts.map((fact) => (
+                <li>{fact}</li>
+              ))}
+            </ul>
+            <a class="button button-ink" href={contest.href}>
+              {contest.cta} <Icon name="arrow" />
+            </a>
+          </div>
+        </article>
+      ))
+    }
+  </section>
+
+  <section class="section on-mist" aria-labelledby="compare-heading">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="compare-heading">Side by side</h2>
+        <p>Details from past years are marked, since formats and rules can change.</p>
+      </div>
+      <div class="table-card">
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="compare-heading">
+          <table>
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="col"><a href="/rmjsc/">Science Contest</a></th>
+                <th scope="col"><a href="/sst/">STEM Triathlon</a></th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                compare.map((row) => (
+                  <tr>
+                    <th scope="row">{row.label}</th>
+                    <td>{row.rmjsc}</td>
+                    <td>{row.sst}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="more">
+        We’re planning general STEM events and new kinds of competitions too. They’ll be announced in <a
+          href={site.newsletter}>the newsletter</a
+        >.
+      </p>
+    </div>
+  </section>
+
+  <section class="section" aria-label="Next event">
+    <div class="wrap">
+      <NextEvent />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .list {
+    display: grid;
+    gap: var(--section);
+    padding-top: clamp(2.5rem, 5vw, 4rem);
+    padding-bottom: var(--section);
+  }
+
+  .contest {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
+  }
+
+  .contest.flip {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .flip .photo {
+    order: 1;
+  }
+
+  .photo {
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--r-lg);
+    background: var(--mist-2);
+  }
+
+  .photo :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: var(--r-lg);
+    transition: scale 700ms var(--ease-out);
+  }
+
+  .photo:hover :global(img) {
+    scale: 1.03;
+  }
+
+  h2 a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.16em;
+    transition: text-decoration-color var(--dur) var(--ease-out);
+  }
+
+  h2 a:hover {
+    text-decoration-color: var(--teal);
+  }
+
+  .text > * + * {
+    margin-top: var(--s4);
+  }
+
+  .tagline {
+    color: var(--ink);
+    font-size: var(--text-lg);
+    font-weight: 650;
+  }
+
+  .facts {
+    border-top: 1px solid var(--line);
+  }
+
+  .facts li {
+    padding-block: var(--s3);
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .table-card {
+    padding: var(--s3) clamp(1rem, 2.5vw, 2rem) var(--s4);
+    border-radius: var(--r-lg);
+    background: var(--paper);
+    box-shadow:
+      0 0 0 1px var(--line),
+      var(--shadow-1);
+  }
+
+  table {
+    min-width: 34rem;
+  }
+
+  tbody th {
+    width: 26%;
+    color: var(--ink-3);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  tbody td {
+    width: 37%;
+    color: var(--ink);
+  }
+
+  thead th {
+    font-size: var(--text-base);
+    font-weight: 760;
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  .more {
+    margin-top: var(--s5);
+    max-width: 40em;
+  }
+
+  /* On phones each row stacks: the label, then the two contests side by side under their names. */
+  @media (max-width: 40rem) {
+    table {
+      min-width: 0;
+    }
+
+    table,
+    thead,
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--s4);
+    }
+
+    thead td {
+      display: none;
+    }
+
+    tbody th,
+    tbody td,
+    thead th {
+      width: auto;
+      padding-right: 0;
+    }
+
+    tbody th {
+      grid-column: 1 / -1;
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    tbody td {
+      padding-top: var(--s2);
+      font-size: var(--text-sm);
+    }
+
+    tbody tr:last-child > td {
+      border-bottom: 0;
+    }
+  }
+
+  @media (max-width: 56rem) {
+    .contest,
+    .contest.flip {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .flip .photo {
+      order: 0;
+    }
+  }
+</style>

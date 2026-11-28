@@ -1,0 +1,209 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import { collections } from '../data/archive';
+import { site } from '../data/site';
+
+const ask = (contest: string) =>
+  `mailto:${site.email}?subject=${encodeURIComponent(`Past papers: ${contest}`)}`;
+---
+
+<Base
+  title="Past papers"
+  description="Practise with past problems from ARC’s Summit STEM Triathlon and the Rocky Mountain Junior Science Contest."
+>
+  <PageHero
+    title="Past papers"
+    lede="Real contest problems, written by students. Use them to get ready for the next contest, or just to have something good to think about."
+  />
+
+  <section class="wrap starters" aria-labelledby="starters-heading">
+    <h2 id="starters-heading" class="visually-hidden">Two problems to start with</h2>
+    <article class="starter enter" style="--d:220ms">
+      <h3>Cabinet</h3>
+      <p class="from">Algorithmic thinking, easy. Summit STEM Triathlon 2026.</p>
+      <p class="question">
+        Using short notes of 1 beat and long notes of 2 beats, how many different rhythms are 7 beats long?
+      </p>
+      <a class="button" href="/#problem">Try it with the rhythm board <Icon name="arrow" /></a>
+    </article>
+    <article class="starter enter" style="--d:300ms">
+      <h3>Super primes</h3>
+      <p class="from">Mathematics, medium. Summit STEM Triathlon 2026.</p>
+      <p class="question">
+        Call a prime <i>p</i> a super prime if 2<i>p</i> + 1 is also prime. Prove that if <i>p</i> is a super prime
+        with <i>p</i> &gt; 3, then <i>p</i> ≡ 5 (mod 6).
+      </p>
+      <details>
+        <summary>Show a hint</summary>
+        <p>What can <i>p</i> leave as a remainder when you divide it by 6? Check what happens to 2<i>p</i> + 1.</p>
+      </details>
+    </article>
+  </section>
+
+  {
+    collections.map((collection, i) => (
+      <section class:list={['section', { 'on-mist': i === 0 }]} id={collection.id} aria-labelledby={`${collection.id}-heading`}>
+        <div class="wrap two">
+          <div class="side">
+            <h2 id={`${collection.id}-heading`}>{collection.contest}</h2>
+            <p class="lede">Papers from {collection.years}.</p>
+            {collection.link ? (
+              <>
+                <a class="button button-ink" href={collection.link}>
+                  Open the papers <Icon name="external" />
+                </a>
+                <p class="small">Opens a public Google Drive folder, sorted by year.</p>
+              </>
+            ) : (
+              <>
+                <a class="button button-ink" href={ask(collection.contest)}>
+                  Ask us for these papers <Icon name="mail" />
+                </a>
+                <p class="small">
+                  They aren’t online here yet. Email <a href={ask(collection.contest)}>{site.email}</a> and tell us which
+                  years you want.
+                </p>
+              </>
+            )}
+          </div>
+          <div class="table-card">
+            <table>
+              <caption class="visually-hidden">Rounds in each year of the {collection.contest}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Year</th>
+                  <th scope="col">Rounds</th>
+                </tr>
+              </thead>
+              <tbody>
+                {collection.editions.map((edition) => (
+                  <tr>
+                    <th scope="row">{edition.year}</th>
+                    <td>
+                      <ul role="list">
+                        {edition.rounds.map((round) => (
+                          <li>{round}</li>
+                        ))}
+                      </ul>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    ))
+  }
+</Base>
+
+<style>
+  .starters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s5);
+    padding-top: clamp(2.25rem, 4vw, 3.5rem);
+    padding-bottom: var(--section);
+  }
+
+  .starter {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+    border-radius: var(--r-lg);
+    background: var(--paper);
+    box-shadow:
+      0 0 0 1px var(--line),
+      var(--shadow-1);
+  }
+
+  .from {
+    margin-top: var(--s1);
+    color: var(--ink-3);
+    font-size: var(--text-sm);
+  }
+
+  .question {
+    flex: 1;
+    margin-block: var(--s4) var(--s5);
+    color: var(--ink);
+    font-size: var(--text-lg);
+  }
+
+  summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3rem;
+    color: var(--teal-ink);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  details p {
+    margin-top: var(--s2);
+    color: var(--ink);
+  }
+
+  .two {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+
+  .side > * + * {
+    margin-top: var(--s4);
+  }
+
+  .small {
+    color: var(--ink-3);
+    font-size: var(--text-sm);
+  }
+
+  .table-card {
+    padding: var(--s3) clamp(1rem, 2.5vw, 2rem) var(--s3);
+    border-radius: var(--r-lg);
+    background: var(--paper);
+    box-shadow:
+      0 0 0 1px var(--line),
+      var(--shadow-1);
+  }
+
+  tbody th {
+    width: 6rem;
+    font-size: var(--text-lg);
+    font-weight: 780;
+  }
+
+  tbody td {
+    color: var(--ink);
+  }
+
+  td ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+
+  td li {
+    padding: 0.2rem 0.7rem;
+    border-radius: var(--r-sm);
+    background: var(--mist);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  @media (max-width: 56rem) {
+    .starters,
+    .two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

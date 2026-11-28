@@ -1,0 +1,401 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import Surface from '../components/Surface.astro';
+import Timeline from '../components/Timeline.astro';
+import Milestones from '../components/Milestones.astro';
+import Faq from '../components/Faq.astro';
+import { sst } from '../data/contests';
+import { collections } from '../data/archive';
+import { site } from '../data/site';
+
+import hallTimer from '../assets/photos/triathlon-2026-timer.jpg';
+
+const papers = collections.find((c) => c.id === 'sst')!;
+const shapes = ['plot', 'gears', 'blocks'];
+const captions = ['The surface z = sin r / r', '18 teeth driving 12', 'Pascal’s triangle, rows 0 to 6'];
+---
+
+<Base
+  title="Summit STEM Triathlon (SST)"
+  description="A free one-day STEM contest in Calgary for teams of two: three rounds from across science, technology, engineering and math."
+>
+  <PageHero title={sst.name} lede={sst.summary}>
+    <Fragment slot="actions">
+      <a class="button" href={site.newsletter}>Get the next date <Icon name="arrow" /></a>
+      {
+        papers.link && (
+          <a class="button button-line" href={papers.link}>
+            Past papers <Icon name="external" />
+          </a>
+        )
+      }
+    </Fragment>
+    <Image
+      slot="media"
+      src={hallTimer}
+      alt="A large hall of students at round tables, with a 45 minute timer on the screen."
+      widths={[480, 800, 1200, 1600]}
+      sizes="(min-width: 80rem) 39rem, (min-width: 56rem) 52vw, 100vw"
+      loading="eager"
+      style="view-transition-name: photo-sst; object-position: 40% 62%"
+    />
+  </PageHero>
+
+  <section class="wrap" aria-label="Next Triathlon">
+    <ul class="strip enter" style="--d:300ms" role="list">
+      <li><Icon name="calendar" /> Next date to be announced</li>
+      <li><Icon name="team" /> Teams of two, solo sign-ups paired</li>
+      <li><Icon name="free" /> Free, lunch included</li>
+      <li><Icon name="pin" /> Calgary, in person</li>
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="rounds-heading">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="rounds-heading">Three rounds, three kinds of thinking</h2>
+        <p>This was the {sst.roundsYear} lineup. The mix changes from year to year.</p>
+      </div>
+
+      <div class="switcher" data-tabs>
+        <div class="tabs" role="tablist" aria-label="Rounds">
+          {
+            sst.rounds.map((round, i) => (
+              <button type="button" role="tab" id={`tab-${i}`} aria-controls={`round-${i}`} aria-selected={i === 0 ? 'true' : 'false'}>
+                <span class="n">Round {i + 1}</span>
+                <span class="name">{round.name}</span>
+              </button>
+            ))
+          }
+        </div>
+
+        <div class="panels">
+          {
+            sst.rounds.map((round, i) => (
+              <div class="panel" role="tabpanel" id={`round-${i}`} aria-labelledby={`tab-${i}`}>
+                <h3>{round.name}</h3>
+                <p class="length">{round.length}</p>
+                <p class="text">{round.text}</p>
+                {i === 0 && (
+                  <figure>
+                    <blockquote>
+                      Prove that if <i>p</i> is a super prime with <i>p</i> &gt; 3, then <i>p</i> ≡ 5 (mod 6).
+                    </blockquote>
+                    <figcaption>
+                      A “super prime” is a prime <i>p</i> where 2<i>p</i> + 1 is also prime. Part of a 2026 problem
+                      proposed by Danny Wang.
+                    </figcaption>
+                  </figure>
+                )}
+                {i === 2 && (
+                  <a class="arrow-link" href="/#problem">
+                    <span>Try the 2026 rhythm problem</span> <Icon name="arrow" />
+                  </a>
+                )}
+              </div>
+            ))
+          }
+        </div>
+
+        <div class="stage">
+          <Surface sequence={shapes} alt="A three-dimensional surface that changes shape for each round." />
+          <p class="captions" aria-hidden="true">
+            {captions.map((caption, i) => <span data-caption data-active={i === 0 ? '' : undefined}>{caption}</span>)}
+          </p>
+        </div>
+      </div>
+
+      <div class="scoring" data-reveal>
+        <h3>How scoring works</h3>
+        <p>{sst.scoring}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section on-mist day" aria-labelledby="day-heading">
+    <div class="wrap two">
+      <div class="side">
+        <h2 id="day-heading">Contest day</h2>
+        <p class="lede">
+          Here is the schedule from {sst.scheduleLabel}. Lunch is free, followed later by a workshop and a Kahoot
+          with extra prizes.
+        </p>
+      </div>
+      <Timeline items={sst.schedule} label={`Schedule, ${sst.scheduleLabel}`} />
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="history-heading">
+    <div class="wrap two">
+      <div class="side">
+        <h2 id="history-heading">So far</h2>
+        <p class="lede">The Triathlon started in 2025, and every edition mixes the subjects differently.</p>
+        {
+          papers.link && (
+            <p>
+              <a class="arrow-link" href={papers.link}>
+                <span>Open past papers in Google Drive</span> <Icon name="external" />
+              </a>
+            </p>
+          )
+        }
+      </div>
+      <Milestones items={sst.history} label="History of the Triathlon" />
+    </div>
+  </section>
+
+  <section class="section on-mist" aria-labelledby="faq-heading">
+    <div class="wrap two">
+      <div class="side">
+        <h2 id="faq-heading">Questions</h2>
+        <p class="lede">Email <a href={`mailto:${site.email}?subject=Summit%20STEM%20Triathlon%20question`}>{site.email}</a> with anything else.</p>
+      </div>
+      <Faq items={sst.faq} />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s4) var(--s5);
+    margin-top: clamp(2rem, 4vw, 3.5rem);
+    padding: var(--s5) var(--s6);
+    border-radius: var(--r-lg);
+    background: var(--teal-wash);
+    color: var(--ink);
+    font-weight: 650;
+    line-height: 1.4;
+  }
+
+  .strip li {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+  }
+
+  .strip :global(.icon) {
+    width: 1.35rem;
+    height: 1.35rem;
+    color: var(--teal-ink);
+  }
+
+  /* Rounds on the left, the surface on the right. */
+  .switcher {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(2rem, 5vw, 4rem);
+    row-gap: var(--s6);
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s2);
+  }
+
+  :global(html:not(.js)) .tabs {
+    display: none;
+  }
+
+  [role='tab'] {
+    display: grid;
+    align-content: start;
+    gap: 0.1rem;
+    min-height: 4.5rem;
+    padding: var(--s3) var(--s3) var(--s3) var(--s4);
+    border: 0;
+    border-radius: var(--r);
+    background: var(--mist);
+    color: var(--ink);
+    text-align: left;
+    line-height: 1.25;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      translate var(--dur-fast) var(--ease-out);
+  }
+
+  [role='tab']:hover {
+    background: var(--mist-2);
+  }
+
+  [role='tab']:active {
+    translate: 0 1px;
+  }
+
+  [role='tab'][aria-selected='true'] {
+    background: var(--teal);
+  }
+
+  .n {
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  .name {
+    font-weight: 760;
+    overflow-wrap: normal;
+  }
+
+  .panel h3 {
+    font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  }
+
+  .panel[hidden] {
+    display: none;
+  }
+
+  :global(html:not(.js)) .panel + .panel {
+    margin-top: var(--s7);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .panel:not([hidden]) {
+      animation: panel-in 450ms var(--ease-out) backwards;
+    }
+  }
+
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      translate: 0 0.8rem;
+    }
+  }
+
+  .length {
+    margin-top: var(--s1);
+    color: var(--ink-3);
+    font-weight: 600;
+  }
+
+  .text {
+    margin-top: var(--s3);
+    font-size: var(--text-lg);
+  }
+
+  .panel figure {
+    margin-top: var(--s5);
+  }
+
+  blockquote {
+    padding: var(--s5);
+    border-radius: var(--r);
+    background: var(--teal-wash);
+    color: var(--ink);
+    font-size: var(--text-h3);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  figcaption {
+    margin-top: var(--s3);
+    color: var(--ink-3);
+    font-size: var(--text-sm);
+  }
+
+  .panel .arrow-link {
+    margin-top: var(--s4);
+  }
+
+  .stage {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: grid;
+    grid-template-rows: auto auto;
+    align-content: center;
+  }
+
+  .stage :global(.surface) {
+    aspect-ratio: 5 / 4;
+  }
+
+  .captions {
+    display: grid;
+    justify-items: center;
+    color: var(--ink-3);
+    font-size: var(--text-sm);
+    font-style: italic;
+  }
+
+  .captions span {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease-out);
+  }
+
+  .captions span[data-active] {
+    opacity: 1;
+  }
+
+  .scoring {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--s3) var(--s7);
+    margin-top: var(--s7);
+    padding-top: var(--s6);
+    border-top: 1px solid var(--line);
+  }
+
+  .scoring p {
+    max-width: 40em;
+    color: var(--ink);
+  }
+
+  .two {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+
+  .side > * + * {
+    margin-top: var(--s4);
+  }
+
+  .day {
+    --timeline-bg: var(--mist);
+  }
+
+  @media (max-width: 56rem) {
+    .strip {
+      grid-template-columns: minmax(0, 1fr);
+      padding: var(--s4) var(--s5);
+    }
+
+    .switcher {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+    }
+
+    .stage {
+      grid-column: 1;
+      grid-row: auto;
+      order: 1;
+      margin-block: calc(var(--s4) * -1);
+    }
+
+    .tabs {
+      order: 0;
+    }
+
+    .panels {
+      order: 2;
+    }
+
+    [role='tab'] {
+      padding-inline: var(--s3);
+      font-size: var(--text-sm);
+    }
+
+    .scoring,
+    .two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
