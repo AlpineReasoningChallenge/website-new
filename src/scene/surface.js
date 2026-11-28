@@ -6,8 +6,13 @@ import {
   BufferGeometry,
   CatmullRomCurve3,
   ExtrudeGeometry,
+  FloatType,
+  HalfFloatType,
+  LinearFilter,
   Mesh,
+  OrthographicCamera,
   PerspectiveCamera,
+  PlaneGeometry,
   Scene,
   ShaderMaterial,
   Shape,
@@ -15,8 +20,16 @@ import {
   Vector2,
   Vector3,
   WebGLRenderer,
+  WebGLRenderTarget,
 } from 'three';
-import { surfaceVertex, surfaceFragment, accentVertex, accentFragment } from './shaders.js';
+import {
+  surfaceVertex,
+  surfaceFragment,
+  bakeVertex,
+  bakeFragment,
+  accentVertex,
+  accentFragment,
+} from './shaders.js';
 
 const HALF_X = 5.1;
 const HALF_Z = 3.0;
@@ -61,6 +74,39 @@ function gridGeometry(cols, rows) {
   geometry.setAttribute('position', new BufferAttribute(positions, 3));
   geometry.setIndex(new BufferAttribute(index, 1));
   return geometry;
+}
+
+// Draws the mountains' heights once into a texture, so each frame only has to read them.
+function peaksBaker(renderer) {
+  const precise = renderer.extensions.has('EXT_color_buffer_float') && renderer.extensions.has('OES_texture_float_linear');
+  const target = new WebGLRenderTarget(768, 448, {
+    type: precise ? FloatType : HalfFloatType,
+    minFilter: LinearFilter,
+    magFilter: LinearFilter,
+    depthBuffer: false,
+  });
+  const material = new ShaderMaterial({
+    vertexShader: bakeVertex,
+    fragmentShader: bakeFragment,
+    uniforms: { uHalf: { value: new Vector2(HALF_X, HALF_Z) } },
+  });
+  const quad = new Mesh(new PlaneGeometry(2, 2), material);
+  quad.frustumCulled = false;
+  const stage = new Scene().add(quad);
+  const flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  return {
+    texture: target.texture,
+    bake() {
+      renderer.setRenderTarget(target);
+      renderer.render(stage, flat);
+      renderer.setRenderTarget(null);
+    },
+    dispose() {
+      target.dispose();
+      material.dispose();
+      quad.geometry.dispose();
+    },
+  };
 }
 
 function accentMaterial() {
@@ -149,7 +195,11 @@ export function createSurface(canvas, options = {}) {
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1.5, 0.1, 100);
 
+  const mountains = peaksBaker(renderer);
+  mountains.bake();
+
   const uniforms = {
+    uPeaks: { value: mountains.texture },
     uFrom: { value: VIEWS[sequence[0]].id },
     uTo: { value: VIEWS[sequence[0]].id },
     uMix: { value: 0 },
@@ -303,7 +353,11 @@ export function createSurface(canvas, options = {}) {
 
   const onLost = (event) => event.preventDefault();
   canvas.addEventListener('webglcontextlost', onLost);
-  canvas.addEventListener('webglcontextrestored', request);
+  const onRestored = () => {
+    mountains.bake();
+    request();
+  };
+  canvas.addEventListener('webglcontextrestored', onRestored);
 
   resize();
   request();
@@ -325,6 +379,7 @@ export function createSurface(canvas, options = {}) {
       resizer.disconnect();
       watcher.disconnect();
       (tilt || window).removeEventListener('pointermove', onPointer);
+      mountains.dispose();
       renderer.dispose();
     },
   };

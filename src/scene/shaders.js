@@ -28,7 +28,7 @@ float snoise(vec2 v) {
 }
 `;
 
-const shapes = /* glsl */ `
+const peaksCode = /* glsl */ `
 // 0. ARC's three peaks, measured from the logo (70 logo pixels = 1 unit).
 // Each peak is a four-cornered pyramid whose front ridge splits the teal face from the white one.
 float edgeGauge(vec2 q, vec2 a, vec2 b) {
@@ -72,7 +72,9 @@ float peaksShape(vec2 p) {
   h += (gully * gully - 0.45) * 0.055 * body;
   return max(h, 0.0);
 }
+`;
 
+const shapes = /* glsl */ `
 // 1. Two sources making an interference pattern (science).
 float wavesShape(vec2 p, float t) {
   float d1 = length(p - vec2(-1.65, -0.35));
@@ -126,12 +128,38 @@ float gearsShape(vec2 p, float t) {
   return max(big, small * 1.28);
 }
 
+// The mountains never change, so they are worked out once into a texture (height, left face).
+vec2 bakedPeaks(vec2 p) {
+  return texture2D(uPeaks, p / (uHalf * 2.0) + 0.5).rg;
+}
+
 float shapeHeight(float id, vec2 p, float t) {
-  if (id < 0.5) return peaksShape(p);
+  if (id < 0.5) return bakedPeaks(p).x;
   if (id < 1.5) return wavesShape(p, t);
   if (id < 2.5) return plotShape(p);
   if (id < 3.5) return blocksShape(p);
   return gearsShape(p, t);
+}
+`;
+
+export const bakeVertex = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}
+`;
+
+export const bakeFragment = /* glsl */ `
+uniform vec2 uHalf;
+varying vec2 vUv;
+
+${noise}
+${peaksCode}
+
+void main() {
+  vec2 p = (vUv - 0.5) * uHalf * 2.0;
+  gl_FragColor = vec4(peaksShape(p), peaksRange(p).y, 0.0, 1.0);
 }
 `;
 
@@ -142,6 +170,8 @@ uniform float uMix;
 uniform float uTime;
 uniform float uRise;
 uniform float uStep;
+uniform sampler2D uPeaks;
+uniform vec2 uHalf;
 varying vec3 vPos;
 varying vec3 vNormalW;
 varying float vH;
@@ -177,7 +207,7 @@ void main() {
   vNormalW = normalize(vec3(-hx, 2.0 * e, -hz));
   vH = h;
   vM = morphAt(p);
-  vFace = (uFrom < 0.5 || uTo < 0.5) ? peaksRange(p).y : 0.0;
+  vFace = bakedPeaks(p).y;
   vPos = vec3(p.x, h, p.y);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(vPos, 1.0);
 }

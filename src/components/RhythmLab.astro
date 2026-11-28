@@ -177,7 +177,7 @@ const parts = [
               { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` },
               { transform: 'none' },
             ],
-            { duration: 560, easing: 'cubic-bezier(0.34, 1.2, 0.5, 1)' },
+            { duration: 560, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
           );
         }
       }
@@ -207,7 +207,7 @@ const parts = [
         notes.push(length);
         const el = noteElement(length);
         track.append(el);
-        if (!reduce) el.animate([{ scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 300, easing: 'cubic-bezier(0.34, 1.4, 0.5, 1)' });
+        if (!reduce) el.animate([{ scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 300, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
         const left = BEATS - total();
         message.textContent = left ? `${left} ${left === 1 ? 'beat' : 'beats'} to go.` : 'Full bar.';
         if (!left) {
@@ -359,11 +359,11 @@ const parts = [
 
   @media (prefers-reduced-motion: no-preference) {
     .check:global([data-state='wrong']) input {
-      animation: wobble 320ms ease-out;
+      animation: answer-shake 320ms ease-out;
     }
   }
 
-  @keyframes wobble {
+  @keyframes answer-shake {
     25% {
       translate: -5px 0;
     }

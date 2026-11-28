@@ -288,7 +288,7 @@ main {
 
 .button .icon {
   flex: none;
-  transition: transform var(--dur) var(--ease-pop);
+  transition: transform var(--dur) var(--ease-glide);
 }
 
 .button:hover .icon {
@@ -348,7 +348,7 @@ main {
 
 .arrow-link .icon {
   flex: none;
-  transition: transform var(--dur) var(--ease-pop);
+  transition: transform var(--dur) var(--ease-glide);
 }
 
 .arrow-link:hover .icon {
@@ -456,7 +456,7 @@ thead th {
   background:
     linear-gradient(var(--teal-ink), var(--teal-ink)) center / 100% 2px no-repeat,
     linear-gradient(var(--teal-ink), var(--teal-ink)) center / 2px 100% no-repeat;
-  transition: transform var(--dur) var(--ease-pop);
+  transition: transform var(--dur) var(--ease-glide);
 }
 
 .disclosures details[open] > summary::after {

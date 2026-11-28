@@ -66,7 +66,7 @@
 
 .draw-go .arc-star {
   transition:
-    scale 600ms var(--ease-pop) 100ms,
+    scale 600ms var(--ease-glide) 100ms,
     rotate 700ms var(--ease-out) 100ms;
 }
 
