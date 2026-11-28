@@ -11,5 +11,9 @@ export default defineConfig({
     // The stylesheets are a few kilobytes, so they ship inside the page and save a request.
     inlineStylesheets: 'always',
   },
+  vite: {
+    // The 3D library is one large file. It loads on its own, only when a surface is about to be seen.
+    build: { chunkSizeWarningLimit: 600 },
+  },
   integrations: [sitemap()],
 });

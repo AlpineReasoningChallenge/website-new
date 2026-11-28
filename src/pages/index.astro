@@ -1050,4 +1050,16 @@ const steps = [
       gap: var(--s7);
     }
   }
+
+  /* Short phones give up some of the 3D so the sign-up button stays on the first screen. */
+  @media (max-width: 36rem) and (max-height: 51rem) {
+    .hero-copy {
+      padding-top: var(--s5);
+    }
+
+    .hero :global(.hero-surface) {
+      height: 41vw;
+      margin-block: -0.5rem -0.5rem;
+    }
+  }
 </style>

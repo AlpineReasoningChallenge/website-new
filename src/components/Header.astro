@@ -217,12 +217,18 @@ const cta =
       min-height: 4rem;
     }
 
+    .brand {
+      flex: 1 1 0;
+      min-width: 0;
+      gap: var(--s2);
+    }
+
     .brand img {
-      width: 3.75rem;
+      width: clamp(3rem, 15vw, 3.75rem);
     }
 
     .brand span {
-      font-size: 0.9375rem;
+      font-size: clamp(0.8125rem, 3.8vw, 0.9375rem);
     }
 
     :global(.js) .menu-toggle {
