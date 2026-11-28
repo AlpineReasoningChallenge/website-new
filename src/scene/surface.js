@@ -40,7 +40,7 @@ const VIEWS = {
   peaks: { id: 0, el: 0.15, yaw: 0, target: [0.05, 2.12, 0], fit: [9.5, 5.75], sway: 0 },
   waves: { id: 1, el: 0.66, yaw: -0.24, target: [0, 0.35, 0], fit: [9.0, 5.2], sway: 0.1 },
   plot: { id: 2, el: 0.46, yaw: 0.5, target: [0, 0.85, 0], fit: [8.4, 5.2], sway: 0.2 },
-  blocks: { id: 3, el: 0.62, yaw: 0.46, target: [0, 0.72, 0], fit: [7.9, 5.3], sway: 0.13 },
+  blocks: { id: 3, el: 0.62, yaw: 0.46, target: [0.1, 0.5, 0.42], fit: [8.5, 5.7], sway: 0.11 },
   gears: { id: 4, el: 0.9, yaw: 0, target: [0, 0.2, 0], fit: [7.6, 4.9], sway: 0.05 },
 };
 
