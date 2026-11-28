@@ -96,10 +96,19 @@ function peaksBaker(renderer) {
   const flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   return {
     texture: target.texture,
+    /** False if this device can't draw into the texture, or the summit didn't come out. */
     bake() {
       renderer.setRenderTarget(target);
       renderer.render(stage, flat);
+      const gl = renderer.getContext();
+      let good = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
       renderer.setRenderTarget(null);
+      if (good && precise) {
+        const summit = new Float32Array(4);
+        renderer.readRenderTargetPixels(target, 373, 224, 1, 1, summit);
+        good = summit[0] > 1;
+      }
+      return good;
     },
     dispose() {
       target.dispose();
@@ -178,12 +187,19 @@ function arcMesh() {
 /**
  * @param {HTMLCanvasElement} canvas
  * @param {{ sequence?: string[], intro?: boolean, reduced?: boolean, still?: boolean,
- *           onReady?: () => void, tilt?: HTMLElement | null }} options
+ *           onReady?: () => void, onFail?: () => void, tilt?: HTMLElement | null }} options
+ * Throws if this device can't draw the surface. onFail reports a later failure; either way the
+ * caller shows the still picture instead.
  */
 export function createSurface(canvas, options = {}) {
-  const { sequence = ['peaks'], intro = false, reduced = false, still = false, onReady, tilt = null } = options;
+  const { sequence = ['peaks'], intro = false, reduced = false, still = false, onReady, onFail, tilt = null } = options;
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
+  let broken = false;
+  renderer.debug.onShaderError = (gl, program) => {
+    broken = true;
+    console.warn('3D surface shader failed:', gl.getProgramInfoLog(program));
+  };
 
   const coarse = matchMedia('(pointer: coarse)').matches;
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
@@ -196,7 +212,11 @@ export function createSurface(canvas, options = {}) {
   const camera = new PerspectiveCamera(FOV, 1.5, 0.1, 100);
 
   const mountains = peaksBaker(renderer);
-  mountains.bake();
+  if (!mountains.bake() || broken) {
+    mountains.dispose();
+    renderer.dispose();
+    throw new Error('This device cannot draw the 3D surface.');
+  }
 
   const uniforms = {
     uPeaks: { value: mountains.texture },
@@ -232,6 +252,7 @@ export function createSurface(canvas, options = {}) {
   let visible = false;
   let ready = false;
   let destroyed = false;
+  let lost = false;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
 
   function resize() {
@@ -277,7 +298,7 @@ export function createSurface(canvas, options = {}) {
 
   function draw(now) {
     frame = 0;
-    if (destroyed || !width) return;
+    if (destroyed || lost || !width) return;
     if (!started) started = now;
     const dt = Math.min(0.05, (now - (last || now)) / 1000);
     last = now;
@@ -318,6 +339,12 @@ export function createSurface(canvas, options = {}) {
     placeCamera(a, b, t, time);
     renderer.render(scene, camera);
 
+    if (broken) {
+      destroyed = true;
+      onFail?.();
+      return;
+    }
+
     if (!ready) {
       ready = true;
       onReady?.();
@@ -351,10 +378,17 @@ export function createSurface(canvas, options = {}) {
   };
   if (!reduced && !still) (tilt || window).addEventListener('pointermove', onPointer, { passive: true });
 
-  const onLost = (event) => event.preventDefault();
+  // Phones drop the 3D context when memory is short. Show the still until it comes back.
+  const onLost = (event) => {
+    event.preventDefault();
+    lost = true;
+    ready = false;
+    onFail?.();
+  };
   canvas.addEventListener('webglcontextlost', onLost);
   const onRestored = () => {
-    mountains.bake();
+    if (!mountains.bake()) return;
+    lost = false;
     request();
   };
   canvas.addEventListener('webglcontextrestored', onRestored);

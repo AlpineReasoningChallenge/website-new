@@ -105,7 +105,14 @@ function mountSurfaces() {
           sequence: host.dataset.surface.split(' '),
           intro: 'intro' in host.dataset && scrollY < 80,
           reduced: reduce,
-          onReady: () => host.classList.add('is-live'),
+          onReady: () => {
+            host.classList.remove('is-failed');
+            host.classList.add('is-live');
+          },
+          onFail: () => {
+            host.classList.remove('is-live');
+            host.classList.add('is-failed');
+          },
         });
         surfaces.set(host, instance);
         if (host.dataset.phase) instance.setPhase(Number(host.dataset.phase));

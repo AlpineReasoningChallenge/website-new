@@ -64,10 +64,21 @@ const { sequence, alt, intro = false, class: className, eager = false, lift = fa
     opacity: 0;
   }
 
-  /* The opening grows out of the grid, so the finished still must not flash first. */
-  .webgl .surface[data-intro]:not(.is-failed) > img {
+  /* The opening grows out of the grid, so the finished still must not flash first. If the 3D
+     hasn't arrived after a few seconds (slow network, a script that never ran), show the still. */
+  .webgl .surface[data-intro]:not(.is-failed):not(.is-live) > img {
     opacity: 0;
+    animation: surface-still-late 600ms ease 4s forwards;
+  }
+
+  .webgl .surface[data-intro] > img {
     transition: none;
+  }
+
+  @keyframes surface-still-late {
+    to {
+      opacity: 1;
+    }
   }
 
   .surface.is-live[data-intro] > canvas {
