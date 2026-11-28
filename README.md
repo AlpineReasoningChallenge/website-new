@@ -1,8 +1,11 @@
 # archallenge.org
 
-The website for Alpine Reasoning Challenge (ARC), a student-run nonprofit in Calgary that runs free STEM contests and classes. It replaces the old Wix site, which archallenge.org currently shows inside an iframe.
+The website for Alpine Reasoning Challenge (ARC), a student-run nonprofit in Calgary that runs
+free STEM contests and classes. It replaces the old Wix site, which archallenge.org currently
+shows inside an iframe.
 
-**Status:** the home page is built. Every other link (Contests, Classes, Past papers, About, Sponsor us, Contact, `/rmjsc/`, `/sst/`) shows a "this page isn't here yet" page until those pages are made. The domain has not been switched over yet; see [docs/site-plan.md](docs/site-plan.md).
+**Status:** all pages are built. The domain has not been switched over yet; see
+[docs/site-plan.md](docs/site-plan.md).
 
 ## Run it
 
@@ -10,39 +13,51 @@ You need Node 22.23.4 or newer (see `.nvmrc`).
 
 ```sh
 npm install
-npm run dev       # live-reloading preview at http://localhost:4321
+npm run dev       # live preview at http://localhost:4321, updates as you save
 npm run build     # writes the finished site to dist/
-npm run preview   # serves dist/ exactly as it will be deployed
+npm run preview   # serves dist/ the way it will be deployed
 ```
 
-## Where things live
+If the live preview is already running in the background, `npx astro dev status` shows its
+address and `npx astro dev stop` stops it.
 
-| Path | What it is |
+## Pages
+
+| Address | File |
 | --- | --- |
-| `src/data/site.ts` | **Most edits happen here.** The next event, contest and class blurbs, supporters, FAQ, nav links, email and social links. |
-| `src/pages/index.astro` | The home page: its sections, its sample problem and its layout styles. |
-| `src/pages/404.astro` | The "page not found" page (and the placeholder for unbuilt pages). |
-| `src/layouts/Base.astro` | The page shell: `<head>`, link-preview tags, header, footer, scripts. |
-| `src/components/` | Header, Footer and the small icon set. |
-| `src/styles/tokens.css` | Every colour, font size, space, radius, shadow and easing. Change values here, not in pages. |
-| `src/styles/global.css` | Base styles, buttons and arrow links. |
-| `src/styles/motion.css` | All animation, in one place. |
-| `src/scripts/motion.js` | Smooth wheel scrolling, the header shadow, the "days to go" count, the answer checker, the rhythm button, and loading the 3D scene. |
-| `src/scene/arc-scene.js` | The 3D scene: ARC's logo (peaks, star, arc) beside the headline, flying down to become the sample problem's rhythm. Runs only on screens wider than 1024px with WebGL2. |
-| `public/scene-hero.png` | A still render of the 3D logo, shown on phones and before the scene loads. Re-render it if the scene's look changes: add a temporary page that calls `runScene(canvas, { reduced: true })` on a full-window `data-stage="hero"` element, screenshot it at 1200×900 with a transparent background, and delete the page. |
-| `src/assets/photos/` | Event photos. Astro resizes and compresses them at build time. |
-| `public/` | Files served as-is: logos, favicons, the link-preview image, `robots.txt`. |
-| `DESIGN.md` | The design system: colours, type, components, motion and the rules for new pages. Read it before building a page. |
-| `PRODUCT.md` | Who the site is for, what ARC is, and the owner's decisions about the look. |
-| `docs/site-plan.md` | The full page plan, the domain switch-over steps and the open questions. |
-| `context/` | Private background notes: Drive links, file IDs, accounts, research, decisions. Not in git (see `.gitignore`); ask the site owner for a copy. |
-| `.impeccable/` | Design notes used by the Impeccable design tool (the home page's direction brief and the design-system data). |
+| `/` | `src/pages/index.astro` |
+| `/contests/` | `src/pages/contests.astro` |
+| `/rmjsc/` | `src/pages/rmjsc.astro` |
+| `/sst/` | `src/pages/sst.astro` |
+| `/classes/` | `src/pages/classes.astro` |
+| `/archive/` (past papers) | `src/pages/archive.astro` |
+| `/about/` (with `#join`) | `src/pages/about.astro` |
+| `/sponsors/` (with `#donate`) | `src/pages/sponsors.astro` |
+| `/contact/` | `src/pages/contact.astro` |
+| Not found | `src/pages/404.astro` |
+
+Old Wix addresses are redirected in `public/_redirects`.
+
+## Where to change things
+
+**Most updates happen in `src/data/`.**
+
+| File | What's in it |
+| --- | --- |
+| `site.ts` | The next event and its sign-up status, email, social links, menu, parent FAQ |
+| `contests.ts` | RMJSC and Triathlon: rounds, schedules, study guide, history, FAQ |
+| `sponsors.ts` | Supporters and sponsorship levels |
+| `team.ts` | Team roster and departments |
+| `archive.ts` | Past-paper links and what each year contains |
+
+Elsewhere: `src/components/` (header, footer and shared pieces), `src/styles/` (colours, type,
+motion), `src/scripts/site.js` (scrolling and scroll effects), `src/scene/` (the 3D surface),
+`src/assets/photos/` (photos, resized automatically). [DESIGN.md](DESIGN.md) explains the look
+and the 3D. `context/` holds private background notes and is not in git.
 
 ## Common edits
 
-**Change the next event.** Edit `nextEvent` in `src/data/site.ts`: the name, `isoDate`, `month`, `day`, `weekdayYear`, `fullDate` and the `facts` rows.
-
-**Open registration.** In `nextEvent`, change
+**Open registration** (`src/data/site.ts`): change
 
 ```ts
 registration: { status: 'soon' } as Registration,
@@ -54,21 +69,40 @@ to
 registration: { status: 'open', url: 'https://forms.gle/...' } as Registration,
 ```
 
-The card's button and the header button both switch to "Register for RMJSC". Use `{ status: 'closed' }` after the form closes.
+The home page, contest page and header buttons all switch to "Register". Use
+`{ status: 'closed' }` once the form closes.
 
-**Add a supporter.** Add the name to `supporters` in `src/data/site.ts`. (Sponsors who give $250 or more were promised a logo on the site; a logo wall is still to be built.)
+**Announce the venue:** change `place` in `nextEvent`. Then update the same detail in the two
+`location` blocks (`index.astro` and `rmjsc.astro`), which search engines read.
 
-**Swap a photo.** Put a JPEG of at least 1600px wide in `src/assets/photos/`, import it at the top of the page, and give the `<Image>` a real `alt` description of what is in the photo.
+**Move on to a new event:** edit `nextEvent` (name, `href`, `isoDate`, `edition` and facts).
+The dates and countdown are worked out from `isoDate`. Also update the "Next date" row in
+`contests.astro` and the contest's `facts` in `contests.ts`.
 
-After any change, run `npm run build` and check the home page on a phone width: the date, place, cost and sign-up button should be visible without scrolling.
+**Show the team:** add people to `roster` in `src/data/team.ts` (with their permission). The
+About page shows the section as soon as the list has someone in it.
 
-## Rules for this site
+**Add a sponsor logo:** put the file in `public/sponsors/` and add `logo: '/sponsors/name.svg'`
+to that entry in `sponsors.ts`. Sponsors at $250 or more are promised a logo.
 
-- Only state what is true today. No made-up numbers, quotes or sponsor logos; write "to be announced" when something is not decided.
-- One frost-white page colour, ink from the logo's night sky, the logo's teal as the only accent. No section background colours (the 3D canvas sits behind the page). See `DESIGN.md`.
-- Everything must still show with JavaScript turned off and with "reduce motion" turned on. Motion only adds a starting state; it never hides content by default.
-- Keep `/rmjsc/` and `/sst/` working: they are printed on past posters and linked from other sites.
+**Put the RMJSC papers online:** paste the public folder link into `link` for `rmjsc` in
+`archive.ts`.
+
+**Swap a photo:** add a JPEG at least 1600px wide to `src/assets/photos/`, import it in the page,
+and write an `alt` that describes it. Don't use photos where names are readable.
+
+After a change, run `npm run build`, then check the page at phone width.
+
+## Rules
+
+- Only state what is true today. Label details from past years with the year.
+- No participant names or results without consent. Most participants are minors.
+- Keep `/rmjsc/` and `/sst/` working: they are on past posters and other sites.
+- Everything must work with JavaScript off and with "reduce motion" on.
 
 ## Deploying
 
-The site is plain static files, hosted on Cloudflare (the same account that already holds the archallenge.org domain and its email forwarding). `wrangler.jsonc` tells Cloudflare to serve `dist/` and to use `404.html` for unknown paths. The one-time set-up and the domain switch are written out step by step in [docs/site-plan.md](docs/site-plan.md#hosting-and-switching-the-domain).
+Plain static files on Cloudflare, in the same account that holds the archallenge.org domain
+and its email forwarding. `wrangler.jsonc` tells Cloudflare to serve `dist/` and to use
+`404.html` for unknown paths. The one-time set-up and domain switch are in
+[docs/site-plan.md](docs/site-plan.md#hosting-and-switching-the-domain).

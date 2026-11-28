@@ -6,11 +6,8 @@ dist/
 .env.*
 .DS_Store
 npm-debug.log*
-# Design notes are committed; local review captures and machine-only settings are not.
-.impeccable/review/
-.impeccable/build/
-.impeccable/mocks/
-.impeccable/config.local.json
+# Local design-tool files
+.impeccable/
 
 # Private context for whoever works on the site (Drive links, accounts, research). Never commit.
 context/

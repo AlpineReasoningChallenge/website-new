@@ -4,38 +4,31 @@ The plan for the new archallenge.org, agreed with the owner in November 2026. It
 
 ## What the site is for
 
-ARC is a nonprofit run by junior high and high school students in Calgary. It runs free STEM contests (the Rocky Mountain Junior Science Contest and the Summit STEM Triathlon) and free classes, and is adding general STEM events and more kinds of competitions this school year. The site has to make the next event, and how to take part, obvious within seconds, especially for parents arriving on a phone from WeChat or a teacher's email. More detail is in [PRODUCT.md](../PRODUCT.md).
+ARC is a nonprofit run by junior high and high school students in Calgary. It runs free STEM
+contests (the Rocky Mountain Junior Science Contest and the Summit STEM Triathlon) and free
+classes, and plans to add general STEM events and more kinds of competitions. The site has to
+make the next event, and how to take part, obvious within seconds, especially for parents on a
+phone. See [DESIGN.md](../DESIGN.md) for the look.
 
 ## Decisions so far
 
 | Decision | Source |
 | --- | --- |
-| Build from scratch; no resemblance to the old Wix site required. | Owner |
-| Take light inspiration from student nonprofits such as Math Attack (math-attack-nu.vercel.app); avoid an over-the-top "tech startup" feel. | Owner |
-| Do not frame ARC only around contests, only grades 7 to 10, or only the University of Calgary. | Owner |
+| Build from scratch; no resemblance to the old Wix site needed. | Owner |
+| Between a plain WordPress-style site and an over-the-top startup site: real animation and 3D, curated, not flashy. | Owner |
+| Light inspiration from student nonprofits such as Math Attack. | Owner |
+| Don't frame ARC only around contests, only grades 7 to 10, or only the University of Calgary. | Owner |
 | The old "Question of the Day" app is not carried over. | Owner |
-| ARCane (the 2025 puzzle hunt) is not shown on the site. | Owner |
-| Keep the richer home page layout and motion, in a white-and-teal palette. No dark or saturated colour bands. | Owner |
-| Astro 7 static site, plain CSS, hosted on Cloudflare in the existing account. | Recommended, accepted |
+| ARCane (the 2025 puzzle hunt) is not shown. | Owner |
+| Astro static site, plain CSS, three.js for 3D, hosted on Cloudflare. | Recommended, accepted |
 | Registration stays on Google Forms; the newsletter stays on Substack. | Recommended |
 
 ## Pages
 
-| Old page (Wix) | New page | Status |
-| --- | --- | --- |
-| Home | `/` | Built |
-| Competitions | `/contests/`: both contests, with what is coming | To build |
-| RMJ Science Contest | `/rmjsc/` (same address): this year's facts, format, FAQ, past winners, past papers | To build |
-| Summit STEM Triathlon | `/sst/` (same address), same structure | To build |
-| Classes, Past Classes | `/classes/`: upcoming classes, the 2023 series and its materials | To build |
-| Our Team | `/about/`: mission, history, current team, past teams, how to join (`#join`) | To build |
-| Sponsors | `/sponsors/`: supporters, what sponsorship pays for, how to sponsor or donate | To build |
-| Donate | Part of `/sponsors/`; `/donate/` should redirect there | To build |
-| Contact | `/contact/`: one email address, Discord, Instagram | To build |
-| (none) | `/archive/`: past papers and solutions by contest and year | To build |
-| Newsletter | Substack sign-up links; `/newsletter` keeps redirecting to Substack | To set up |
-
-Old addresses to keep working or redirect when the domain switches: `/rmjsc`, `/sst`, `/sponsors`, `/newsletter`, `/qotd` (to `/archive/`), `/mobile` and `/mobile.html` (to `/`), and the Wix page names `/competitions`, `/classes`, `/past-classes`, `/our-team`, `/contact`, `/donate`. Redirects go in `public/_redirects`.
+All built: home, contests, RMJSC, Summit STEM Triathlon, classes, past papers, about (with
+joining), sponsors (with donations), contact and a not-found page. Old addresses redirect in
+`public/_redirects`: `/newsletter` (to Substack), `/donate`, `/qotd`, `/mobile`, and the Wix
+page names.
 
 ## Hosting and switching the domain
 
@@ -52,21 +45,31 @@ archallenge.org is registered on Cloudflare, and its DNS and email forwarding (i
 
 Turn on Cloudflare Web Analytics for the domain if visitor counts are wanted. It uses no cookies, so no cookie banner is needed.
 
-## Still to confirm
+## To confirm before launch
 
-- RMJSC 2027: venue, start and end times, grade range (the home page says "Grades 7 to 9"), registration form link and opening date.
-- The next Summit STEM Triathlon date and grade range.
-- The 2026-27 team: names, roles, schools and photos for `/about/`.
-- Which supporters to list, and logo files for anyone who gave $250 or more.
-- One contact email (three are in use) and one Discord invite (several are in circulation).
-- Participant numbers per event, if any numbers are to be shown.
-- Who receives donations, and how. ARC is incorporated but not a registered charity, so no tax receipts.
-- Whether "Proposed by Danny Wang" stays on the sample problem.
-- Whether winners' names may be published on results pages.
+- **RMJSC 2027:** venue, times, grade rules, team size (shown as 3, as in past years), and the
+  sign-up link and opening date.
+- **Study guide:** the topics on `/rmjsc/` come from the current planning guide. Confirm they
+  can be public.
+- **Triathlon:** next date and grade range.
+- **Team:** this year's names, roles and schools, with permission, for `/about/`.
+- **Supporters:** who may be listed (CNOOC and ABCRC were not on the old site), and logo files
+  for anyone who gave $250 or more.
+- **Sponsorship levels:** confirm they can be public. They are from the sponsorship package.
+- **Emails:** `info@` and `sponsor@archallenge.org` are used. Check both still forward.
+- **Discord:** pick one permanent invite.
+- **Past papers:** the Triathlon and 2023 class folders were public on the old site. Add the
+  public RMJSC folder link if it should be linked.
+- **Donations:** how people can give. The site says to email. ARC is not a registered charity,
+  so no tax receipts.
+- **Phone number:** the old site listed one. It is not on the new site.
+- **Sample problem credit:** "Proposed by Danny Wang" is shown, as on the paper.
 
 ## Checks before each release
 
-- The home page on a 390px-wide phone shows the next event's date, place, cost and button without scrolling.
-- No sideways scrolling from 320px to 1920px wide.
+- At 390px wide, the home page shows the next event's date, place, cost and button without
+  scrolling.
+- No sideways scrolling from 320px to 1920px.
 - Everything is visible with JavaScript off and with reduced motion on.
-- Link previews: `public/og-default.jpg` (1200 by 630) is the shared image; pages can pass their own.
+- Link previews: `public/og-default.jpg` (1200 by 630).
+- Test in Safari and in WeChat's built-in browser on a real phone.
