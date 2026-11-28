@@ -1,0 +1,331 @@
+// The morphing surface: ARC's mountain range, drawn as a surface plot, that turns into other
+// things ARC students work on. One mesh; the heights are computed in the vertex shader.
+
+import {
+  BufferAttribute,
+  BufferGeometry,
+  CatmullRomCurve3,
+  ExtrudeGeometry,
+  Mesh,
+  PerspectiveCamera,
+  Scene,
+  ShaderMaterial,
+  Shape,
+  TubeGeometry,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import { surfaceVertex, surfaceFragment, accentVertex, accentFragment } from './shaders.js';
+
+const HALF_X = 5.1;
+const HALF_Z = 3.0;
+const FOV = 24;
+
+// How the camera looks at each shape. el: height angle, yaw: turn, fit: the box kept in frame.
+const VIEWS = {
+  peaks: { id: 0, el: 0.15, yaw: 0, target: [0.05, 2.12, 0], fit: [9.5, 5.75], sway: 0 },
+  waves: { id: 1, el: 0.66, yaw: -0.24, target: [0, 0.35, 0], fit: [9.0, 5.2], sway: 0.1 },
+  plot: { id: 2, el: 0.46, yaw: 0.5, target: [0, 0.85, 0], fit: [8.4, 5.2], sway: 0.2 },
+  blocks: { id: 3, el: 0.62, yaw: 0.46, target: [0, 0.72, 0], fit: [7.9, 5.3], sway: 0.13 },
+  gears: { id: 4, el: 0.9, yaw: 0, target: [0, 0.2, 0], fit: [7.6, 4.9], sway: 0.05 },
+};
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => t * t * (3 - 2 * t);
+
+function gridGeometry(cols, rows) {
+  const positions = new Float32Array((cols + 1) * (rows + 1) * 3);
+  let p = 0;
+  // Rows run from the back to the front, so the see-through edges blend in the right order.
+  for (let j = 0; j <= rows; j++) {
+    const z = -HALF_Z + (2 * HALF_Z * j) / rows;
+    for (let i = 0; i <= cols; i++) {
+      positions[p++] = -HALF_X + (2 * HALF_X * i) / cols;
+      positions[p++] = 0;
+      positions[p++] = z;
+    }
+  }
+  const index = new Uint32Array(cols * rows * 6);
+  let k = 0;
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const a = j * (cols + 1) + i;
+      const b = a + cols + 1;
+      index.set([a, b, a + 1, b, b + 1, a + 1], k);
+      k += 6;
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(positions, 3));
+  geometry.setIndex(new BufferAttribute(index, 1));
+  return geometry;
+}
+
+function accentMaterial() {
+  return new ShaderMaterial({
+    vertexShader: accentVertex,
+    fragmentShader: accentFragment,
+    uniforms: { uOpacity: { value: 1 } },
+    transparent: true,
+  });
+}
+
+// The logo's four-point sparkle.
+function starMesh() {
+  const s = new Shape();
+  const k = 0.13;
+  s.moveTo(0, 1.08);
+  s.quadraticCurveTo(k, k, 0.82, 0);
+  s.quadraticCurveTo(k, -k, 0, -1.08);
+  s.quadraticCurveTo(-k, -k, -0.82, 0);
+  s.quadraticCurveTo(-k, k, 0, 1.08);
+  const geometry = new ExtrudeGeometry(s, {
+    depth: 0.14,
+    bevelEnabled: true,
+    bevelThickness: 0.07,
+    bevelSize: 0.045,
+    bevelSegments: 3,
+    curveSegments: 18,
+  });
+  geometry.center();
+  return new Mesh(geometry, accentMaterial());
+}
+
+// The logo's arc, traced from the mark. It thins towards the far end like a star's trail.
+function arcMesh() {
+  const curve = new CatmullRomCurve3(
+    [
+      [-2.5, 3.66],
+      [-1.74, 4.37],
+      [-0.6, 4.81],
+      [0.56, 4.97],
+      [1.72, 4.83],
+      [2.82, 4.36],
+    ].map(([x, y]) => new Vector3(x, y, 0.05)),
+  );
+  const segments = 140;
+  const radial = 10;
+  const radius = 0.062;
+  const geometry = new TubeGeometry(curve, segments, radius, radial, false);
+  const position = geometry.attributes.position;
+  const centre = new Vector3();
+  const v = new Vector3();
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    curve.getPointAt(t, centre);
+    const head = 0.45 + 0.55 * Math.sin((Math.min(1, t / 0.07) * Math.PI) / 2);
+    const tail = 0.18 + 0.82 * Math.sqrt(Math.min(1, (1 - t) / 0.22));
+    const taper = (1 - 0.42 * t) * head * tail;
+    for (let j = 0; j <= radial; j++) {
+      const n = i * (radial + 1) + j;
+      v.fromBufferAttribute(position, n).sub(centre).multiplyScalar(taper).add(centre);
+      position.setXYZ(n, v.x, v.y, v.z);
+    }
+  }
+  const mesh = new Mesh(geometry, accentMaterial());
+  mesh.userData = { segments, perSegment: radial * 6 };
+  return mesh;
+}
+
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {{ sequence?: string[], intro?: boolean, reduced?: boolean, still?: boolean,
+ *           onReady?: () => void, tilt?: HTMLElement | null }} options
+ */
+export function createSurface(canvas, options = {}) {
+  const { sequence = ['peaks'], intro = false, reduced = false, still = false, onReady, tilt = null } = options;
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setClearColor(0x000000, 0);
+
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+  const light = coarse || small;
+  const cols = light ? 170 : 300;
+  const rows = light ? 104 : 180;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, light ? 1.6 : 1.8));
+
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(FOV, 1.5, 0.1, 100);
+
+  const uniforms = {
+    uFrom: { value: VIEWS[sequence[0]].id },
+    uTo: { value: VIEWS[sequence[0]].id },
+    uMix: { value: 0 },
+    uTime: { value: still ? 1.2 : 0 },
+    uRise: { value: intro && !reduced ? 0 : 1 },
+    uStep: { value: ((2 * HALF_X) / cols) * 0.55 },
+    uHalf: { value: new Vector2(HALF_X, HALF_Z) },
+  };
+  const surface = new Mesh(
+    gridGeometry(cols, rows),
+    new ShaderMaterial({ vertexShader: surfaceVertex, fragmentShader: surfaceFragment, uniforms, transparent: true }),
+  );
+  surface.frustumCulled = false;
+  scene.add(surface);
+
+  const star = starMesh();
+  const arc = arcMesh();
+  star.renderOrder = arc.renderOrder = 2;
+  scene.add(star, arc);
+
+  let width = 0;
+  let height = 0;
+  let phase = 0;
+  let targetPhase = 0;
+  let lift = 0;
+  let targetLift = 0;
+  let started = 0;
+  let last = 0;
+  let frame = 0;
+  let visible = false;
+  let ready = false;
+  let destroyed = false;
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+
+  function resize() {
+    const box = canvas.getBoundingClientRect();
+    const w = Math.round(box.width);
+    const h = Math.round(box.height);
+    if (!w || !h || (w === width && h === height)) return;
+    width = w;
+    height = h;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    request();
+  }
+
+  function viewAt(value) {
+    const i = clamp(Math.floor(value), 0, sequence.length - 1);
+    const j = Math.min(i + 1, sequence.length - 1);
+    const t = clamp(value - i, 0, 1);
+    return { a: VIEWS[sequence[i]], b: VIEWS[sequence[j]], t };
+  }
+
+  function placeCamera(a, b, t, time) {
+    const e = ease(t);
+    const tx = lerp(a.target[0], b.target[0], e);
+    const ty = lerp(a.target[1], b.target[1], e);
+    const tz = lerp(a.target[2], b.target[2], e);
+    const fitW = lerp(a.fit[0], b.fit[0], e);
+    const fitH = lerp(a.fit[1], b.fit[1], e);
+    const tan = Math.tan(((FOV / 2) * Math.PI) / 180);
+    const distance = Math.max(fitH / 2 / tan, fitW / 2 / (tan * camera.aspect));
+    const sway = reduced || still ? 0 : lerp(a.sway, b.sway, e) * Math.sin(time * 0.32);
+    const yaw = lerp(a.yaw, b.yaw, e) + sway + pointer.x * 0.12;
+    // Scrolling away from the opening tips the view over, so the flat logo shows its depth.
+    const el = clamp(lerp(a.el, b.el, e) + lift * 0.42 + pointer.y * 0.045, 0.03, 1.3);
+    camera.position.set(
+      tx + distance * Math.sin(yaw) * Math.cos(el),
+      ty + distance * Math.sin(el),
+      tz + distance * Math.cos(yaw) * Math.cos(el),
+    );
+    camera.lookAt(tx, ty, tz);
+  }
+
+  function draw(now) {
+    frame = 0;
+    if (destroyed || !width) return;
+    if (!started) started = now;
+    const dt = Math.min(0.05, (now - (last || now)) / 1000);
+    last = now;
+    const time = still ? 1.2 : (now - started) / 1000;
+    const follow = reduced || still ? 1 : 1 - Math.exp(-dt * 7);
+    phase += (targetPhase - phase) * follow;
+    if (Math.abs(targetPhase - phase) < 0.0008) phase = targetPhase;
+    lift += (targetLift - lift) * follow;
+    pointer.x += (pointer.tx - pointer.x) * (reduced ? 1 : 1 - Math.exp(-dt * 3.5));
+    pointer.y += (pointer.ty - pointer.y) * (reduced ? 1 : 1 - Math.exp(-dt * 3.5));
+
+    const { a, b, t } = viewAt(phase);
+    uniforms.uFrom.value = a.id;
+    uniforms.uTo.value = b.id;
+    uniforms.uMix.value = t;
+    uniforms.uTime.value = reduced ? 1.2 : time;
+
+    // The opening: the range rises, then the star appears and draws its arc.
+    const opening = intro && !reduced && !still;
+    const rise = opening ? clamp(time / 1.5, 0, 1) : 1;
+    uniforms.uRise.value = rise;
+    const starIn = opening ? ease(clamp((time - 0.75) / 0.45, 0, 1)) : 1;
+    const trail = opening ? ease(clamp((time - 1.0) / 1.05, 0, 1)) : 1;
+
+    // The star and arc belong to the peaks and leave when the range turns into something else.
+    const mountain = (a.id === 0 ? 1 - ease(clamp(t * 1.8, 0, 1)) : 0) + (b.id === 0 && a.id !== 0 ? ease(clamp((t - 0.45) / 0.55, 0, 1)) : 0);
+    const presence = a.id === 0 && b.id === 0 ? 1 : clamp(mountain, 0, 1);
+    star.visible = arc.visible = presence > 0.01;
+    star.material.uniforms.uOpacity.value = presence * starIn;
+    arc.material.uniforms.uOpacity.value = presence;
+    const bob = reduced || still ? 0 : Math.sin(time * 1.3) * 0.045;
+    star.position.set(-2.78, 3.36 + bob, 0.1);
+    const pulse = 1 + (reduced || still ? 0 : Math.sin(time * 2.2) * 0.035);
+    star.scale.setScalar(0.33 * pulse * (0.4 + 0.6 * starIn));
+    star.rotation.set(0, (1 - starIn) * 2.4 + pointer.x * 0.5, 0.14);
+    arc.geometry.setDrawRange(0, Math.floor(trail * arc.userData.segments) * arc.userData.perSegment);
+
+    placeCamera(a, b, t, time);
+    renderer.render(scene, camera);
+
+    if (!ready) {
+      ready = true;
+      onReady?.();
+    }
+    if (visible && !reduced && !still) request();
+  }
+
+  function request() {
+    if (!frame && !destroyed) frame = requestAnimationFrame(draw);
+  }
+
+  const resizer = new ResizeObserver(resize);
+  resizer.observe(canvas);
+
+  const watcher = new IntersectionObserver(
+    ([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) {
+        last = 0;
+        request();
+      }
+    },
+    { rootMargin: '80px' },
+  );
+  watcher.observe(canvas);
+
+  const onPointer = (event) => {
+    if (event.pointerType === 'touch') return;
+    pointer.tx = clamp((event.clientX / window.innerWidth) * 2 - 1, -1, 1);
+    pointer.ty = clamp((event.clientY / window.innerHeight) * 2 - 1, -1, 1);
+  };
+  if (!reduced && !still) (tilt || window).addEventListener('pointermove', onPointer, { passive: true });
+
+  const onLost = (event) => event.preventDefault();
+  canvas.addEventListener('webglcontextlost', onLost);
+  canvas.addEventListener('webglcontextrestored', request);
+
+  resize();
+  request();
+
+  return {
+    /** A position along the sequence; 1.5 is halfway between the second and third shapes. */
+    setPhase(value) {
+      targetPhase = clamp(value, 0, sequence.length - 1);
+      request();
+    },
+    /** 0 at rest, 1 once the opening has scrolled away. */
+    setLift(value) {
+      targetLift = clamp(value, 0, 1);
+      request();
+    },
+    destroy() {
+      destroyed = true;
+      cancelAnimationFrame(frame);
+      resizer.disconnect();
+      watcher.disconnect();
+      (tilt || window).removeEventListener('pointermove', onPointer);
+      renderer.dispose();
+    },
+  };
+}

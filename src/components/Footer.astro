@@ -2,52 +2,67 @@
 import { site } from '../data/site';
 
 const year = new Date().getFullYear();
+
+const columns = [
+  {
+    heading: 'Programs',
+    links: [
+      { label: 'Science Contest (RMJSC)', href: '/rmjsc/' },
+      { label: 'Summit STEM Triathlon', href: '/sst/' },
+      { label: 'Classes', href: '/classes/' },
+      { label: 'Past papers', href: '/archive/' },
+    ],
+  },
+  {
+    heading: 'ARC',
+    links: [
+      { label: 'About us', href: '/about/' },
+      { label: 'Join the team', href: '/about/#join' },
+      { label: 'Sponsor or donate', href: '/sponsors/' },
+      { label: 'Contact', href: '/contact/' },
+    ],
+  },
+  {
+    heading: 'Follow',
+    links: [
+      { label: 'Newsletter', href: site.newsletter },
+      { label: 'Instagram', href: site.instagram },
+      { label: 'Discord', href: site.discord },
+      { label: site.email, href: `mailto:${site.email}` },
+    ],
+  },
+];
 ---
 
 <footer class="site-footer on-night">
   <div class="wrap top">
     <div class="about">
-      <img src="/logo-on-dark.svg" alt="" width="150" height="84" loading="lazy" />
-      <p>
-        {site.name} is a nonprofit run by students in Calgary, Alberta. We make free STEM contests and
-        classes for young people.
-      </p>
+      <img src="/logo-on-dark.svg" alt={site.name} width="168" height="94" loading="lazy" />
+      <p>A student-run nonprofit in Calgary, Alberta, making free STEM contests and classes for young people.</p>
     </div>
 
     <nav aria-label="Footer" class="columns">
-      <div>
-        <h2>What we run</h2>
-        <ul role="list">
-          <li><a href="/rmjsc/">Junior Science Contest</a></li>
-          <li><a href="/sst/">Summit STEM Triathlon</a></li>
-          <li><a href="/classes/">Classes</a></li>
-          <li><a href="/archive/">Past papers</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>ARC</h2>
-        <ul role="list">
-          <li><a href="/about/">About and team</a></li>
-          <li><a href="/about/#join">Join the team</a></li>
-          <li><a href="/sponsors/">Sponsor or donate</a></li>
-          <li><a href="/contact/">Contact</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Follow</h2>
-        <ul role="list">
-          <li><a href={site.newsletter}>Newsletter</a></li>
-          <li><a href={site.instagram}>Instagram</a></li>
-          <li><a href={site.discord}>Discord</a></li>
-          <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
-        </ul>
-      </div>
+      {
+        columns.map((column) => (
+          <div>
+            <h2>{column.heading}</h2>
+            <ul role="list">
+              {column.links.map((link) => (
+                <li>
+                  <a href={link.href}>{link.label}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
     </nav>
   </div>
 
   <div class="wrap">
     <p class="bottom">
-      {`© ${year} ${site.name}.`} An incorporated Alberta nonprofit run by student volunteers in Calgary.
+      <span>{`© ${year} ${site.name}`}</span>
+      <span>An incorporated Alberta nonprofit, run by student volunteers.</span>
     </p>
   </div>
 </footer>
@@ -55,7 +70,6 @@ const year = new Date().getFullYear();
 <style>
   .site-footer {
     position: relative;
-    z-index: 1;
     background: var(--night);
     color: var(--on-night);
     font-size: var(--text-sm);
@@ -63,66 +77,75 @@ const year = new Date().getFullYear();
 
   .top {
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr);
-    gap: var(--space-8);
-    padding-block: var(--space-8) var(--space-7);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--s8);
+    padding-block: clamp(3.5rem, 6vw, 5rem) var(--s7);
   }
 
   .about img {
-    width: 9.5rem;
+    width: 10.5rem;
     height: auto;
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--s5);
   }
 
   .about p {
-    max-width: 30em;
+    max-width: 22em;
     color: var(--on-night-2);
   }
 
   .columns {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-6);
+    gap: var(--s6);
   }
 
   h2 {
-    margin-bottom: var(--space-2);
+    margin-bottom: var(--s3);
     font-size: var(--text-sm);
-    font-weight: 600;
-    font-stretch: 100%;
+    font-weight: 700;
     letter-spacing: 0;
-    line-height: 1.4;
-    color: var(--teal-logo);
+    color: var(--teal);
   }
 
   a {
     display: inline-block;
-    padding-block: 0.625rem;
-    line-height: 1.5;
+    padding-block: 0.55rem;
+    line-height: 1.45;
     color: var(--on-night);
     text-decoration: none;
-    transition: color var(--dur-fast) var(--ease-out);
+    overflow-wrap: anywhere;
   }
 
   a:hover {
-    color: var(--teal-logo);
+    color: var(--teal);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
 
   .bottom {
-    padding-block: var(--space-5);
-    border-top: 1px solid rgb(169 191 189 / 0.18);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s2) var(--s6);
+    padding-block: var(--s5) var(--s6);
+    border-top: 1px solid var(--night-line);
     color: var(--on-night-2);
   }
 
-  @media (max-width: 52rem) {
+  @media (max-width: 56rem) {
     .top {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-7);
-      padding-block: var(--space-7) var(--space-6);
+      gap: var(--s7);
+    }
+  }
+
+  @media (max-width: 36rem) {
+    .columns {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .columns {
-      grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+    .columns > div:last-child {
+      grid-column: 1 / -1;
     }
   }
 </style>

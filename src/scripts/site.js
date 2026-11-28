@@ -1,0 +1,227 @@
+// Site behaviour: smooth scrolling, scroll-linked motion and the 3D surfaces.
+// Anything this file hides, this file also shows again, and it only hides things that are
+// still below the screen when it runs. If it fails, nothing stays hidden.
+import Lenis from 'lenis';
+
+const root = document.documentElement;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = (t) => t * t * (3 - 2 * t);
+
+// Smooth wheel scrolling. Touch scrolling stays native. In-page links glide to their target.
+function smoothScroll() {
+  if (reduce) return;
+  const lenis = new Lenis({ lerp: 0.12, smoothWheel: true });
+  const raf = (time) => {
+    lenis.raf(time);
+    requestAnimationFrame(raf);
+  };
+  requestAnimationFrame(raf);
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link || link.classList.contains('skip-link') || link.hash.length < 2) return;
+    const target = document.getElementById(link.hash.slice(1));
+    if (!target) return;
+    event.preventDefault();
+    const header = document.querySelector('.site-header');
+    lenis.scrollTo(target, { offset: -(header ? header.offsetHeight : 0), duration: 1.1 });
+    history.pushState(null, '', link.hash);
+  });
+}
+
+// "57 days to go". Left hidden once the day has passed.
+function countdown() {
+  for (const el of document.querySelectorAll('[data-countdown]')) {
+    const [y, m, d] = el.dataset.countdown.split('-').map(Number);
+    const now = new Date();
+    const days = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+    if (days < 0) continue;
+    el.textContent = days > 1 ? `${days} days to go` : days === 1 ? 'Tomorrow' : 'Today';
+    el.hidden = false;
+  }
+}
+
+// Items marked data-reveal arrive as they reach the screen, one after another within a group.
+function reveals() {
+  if (reduce || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(
+    (entries) => {
+      let order = 0;
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const el = entry.target;
+        io.unobserve(el);
+        const delay = Math.min(order++, 5) * 90;
+        el.style.setProperty('--reveal-delay', `${delay}ms`);
+        el.classList.add('reveal-go');
+        el.classList.remove('reveal-wait');
+        setTimeout(() => {
+          el.classList.remove('reveal-go');
+          el.style.removeProperty('--reveal-delay');
+        }, delay + 1000);
+      }
+    },
+    { rootMargin: '0px 0px -7% 0px' },
+  );
+  for (const el of document.querySelectorAll('[data-reveal]')) {
+    if (el.getBoundingClientRect().top < innerHeight * 0.92) continue;
+    el.classList.add('reveal-wait');
+    io.observe(el);
+  }
+}
+
+function draws() {
+  if (reduce || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        io.unobserve(entry.target);
+        entry.target.classList.add('draw-go');
+        entry.target.classList.remove('draw-wait');
+      }
+    },
+    { threshold: 0.6 },
+  );
+  for (const el of document.querySelectorAll('[data-draw]')) {
+    if (el.getBoundingClientRect().top < innerHeight * 0.9) continue;
+    el.classList.add('draw-wait');
+    io.observe(el);
+  }
+}
+
+// The 3D surfaces. The library loads only when a surface is about to be seen.
+const surfaces = new WeakMap();
+
+function mountSurfaces() {
+  const hosts = [...document.querySelectorAll('[data-surface]')];
+  if (!hosts.length || !root.classList.contains('webgl')) return;
+  let library;
+  const load = () => (library ??= import('../scene/surface.js'));
+  const mount = (host) => {
+    load()
+      .then(({ createSurface }) => {
+        const instance = createSurface(host.querySelector('canvas'), {
+          sequence: host.dataset.surface.split(' '),
+          intro: 'intro' in host.dataset && scrollY < 80,
+          reduced: reduce,
+          onReady: () => host.classList.add('is-live'),
+        });
+        surfaces.set(host, instance);
+        update();
+      })
+      .catch(() => host.classList.add('is-failed'));
+  };
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        io.unobserve(entry.target);
+        mount(entry.target);
+      }
+    },
+    { rootMargin: '700px 0px' },
+  );
+  for (const host of hosts) {
+    if ('eager' in host.dataset) mount(host);
+    else io.observe(host);
+  }
+}
+
+// Everything tied to the scroll position is worked out in one pass per frame.
+let header;
+let parallax = [];
+let timelines = [];
+let stories = [];
+let lifts = [];
+let queued = false;
+
+function update() {
+  queued = false;
+  const vh = innerHeight;
+  header?.toggleAttribute('data-scrolled', scrollY > 4);
+
+  for (const host of lifts) {
+    surfaces.get(host)?.setLift(clamp(scrollY / (host.offsetHeight * 0.95)));
+  }
+
+  if (!reduce) {
+    for (const el of parallax) {
+      const box = el.parentElement.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > vh) continue;
+      const offset = (box.top + box.height / 2 - vh / 2) / (vh / 2 + box.height / 2);
+      el.style.translate = `0 ${(offset * -Number(el.dataset.parallax)).toFixed(2)}%`;
+    }
+  }
+
+  for (const list of timelines) {
+    const box = list.getBoundingClientRect();
+    if (box.bottom < -vh || box.top > vh * 2) continue;
+    const progress = reduce ? 1 : clamp((vh * 0.76 - box.top) / box.height);
+    list.style.setProperty('--progress', progress.toFixed(4));
+    const reach = box.top + box.height * progress;
+    for (const item of list.children) {
+      const rect = item.getBoundingClientRect();
+      item.classList.toggle('is-ahead', progress < 1 && rect.top + rect.height / 2 > reach + 2);
+    }
+  }
+
+  for (const story of stories) {
+    const box = story.el.getBoundingClientRect();
+    if (box.bottom < -vh || box.top > vh * 2) continue;
+    // The line the text is read at: mid-screen beside the picture, lower when the picture sits above.
+    const line = vh * (matchMedia('(max-width: 56rem)').matches ? 0.74 : 0.52);
+    const centres = story.steps.map((step) => {
+      const rect = step.firstElementChild.getBoundingClientRect();
+      return rect.top + rect.height / 2;
+    });
+    let phase = 0;
+    if (line >= centres[centres.length - 1]) phase = centres.length - 1;
+    else if (line > centres[0]) {
+      let i = 0;
+      while (line > centres[i + 1]) i++;
+      const between = (line - centres[i]) / (centres[i + 1] - centres[i]);
+      phase = i + smooth(clamp((between - 0.24) / 0.52));
+    }
+    const active = Math.round(phase);
+    surfaces.get(story.surface)?.setPhase(reduce ? active : phase);
+    if (active !== story.active) {
+      story.active = active;
+      story.steps.forEach((step, i) => step.toggleAttribute('data-active', i === active));
+      story.captions.forEach((caption, i) => caption.toggleAttribute('data-active', i === active));
+    }
+  }
+}
+
+function requestUpdate() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(update);
+}
+
+function scrollLinked() {
+  header = document.querySelector('.site-header');
+  parallax = [...document.querySelectorAll('[data-parallax]')];
+  timelines = [...document.querySelectorAll('[data-timeline]')];
+  lifts = [...document.querySelectorAll('[data-lift]')];
+  stories = [...document.querySelectorAll('[data-story]')].map((el) => ({
+    el,
+    surface: el.querySelector('[data-surface]'),
+    steps: [...el.querySelectorAll('[data-step]')],
+    captions: [...el.querySelectorAll('[data-caption]')],
+    active: -1,
+  }));
+  if (stories.length) root.classList.add('story-on');
+  addEventListener('scroll', requestUpdate, { passive: true });
+  addEventListener('resize', requestUpdate, { passive: true });
+  update();
+}
+
+for (const run of [smoothScroll, countdown, reveals, draws, scrollLinked, mountSurfaces]) {
+  try {
+    run();
+  } catch (error) {
+    // One feature failing must not stop the others.
+    console.error(error);
+  }
+}

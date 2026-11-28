@@ -7,38 +7,39 @@ const reg = nextEvent.registration;
 const cta =
   reg.status === 'open'
     ? { label: `Register for ${nextEvent.shortName}`, href: reg.url }
-    : { label: 'Get updates', href: site.newsletter };
+    : { label: 'Get contest updates', href: site.newsletter };
 ---
 
 <header class="site-header">
-  <div class="wrap">
-    <div class="bar">
-      <a class="brand" href="/">
-        <img src="/logo-on-light.svg" alt="" width="84" height="47" />
-        <span>{site.name}</span>
-      </a>
+  <div class="wrap bar">
+    <a class="brand" href="/" aria-label={`${site.name}, home page`}>
+      <img src="/logo-on-light.svg" alt="" width="72" height="40" />
+      <span aria-hidden="true">Alpine Reasoning Challenge</span>
+    </a>
 
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
-        <span class="when-closed"><Icon name="menu" /></span>
-        <span class="when-open"><Icon name="close" /></span>
-        <span>Menu</span>
-      </button>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+      <span class="when-closed"><Icon name="menu" /></span>
+      <span class="when-open"><Icon name="close" /></span>
+      Menu
+    </button>
 
-      <nav id="site-nav" class="site-nav" aria-label="Main">
-        <ul>
-          {
-            nav.map((item) => (
-              <li>
-                <a href={item.href} aria-current={path === item.href ? 'page' : undefined}>
-                  {item.label}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-        <a class="button button-small" href={cta.href}>{cta.label}</a>
-      </nav>
-    </div>
+    <nav id="site-nav" class="site-nav" aria-label="Main">
+      <ul role="list">
+        {
+          nav.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                aria-current={path === item.href ? 'page' : item.also?.includes(path) ? 'true' : undefined}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <a class="button button-small" href={cta.href}>{cta.label}</a>
+    </nav>
   </div>
 </header>
 
@@ -52,75 +53,67 @@ const cta =
       toggle.setAttribute('aria-expanded', String(open));
     };
     toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+    header.addEventListener('click', (event) => {
+      if (event.target.closest('.site-nav a')) setOpen(false);
+    });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
         setOpen(false);
         toggle.focus();
       }
     });
-    matchMedia('(min-width: 64.0625rem)').addEventListener('change', (event) => {
+    matchMedia('(min-width: 68.0625rem)').addEventListener('change', (event) => {
       if (event.matches) setOpen(false);
     });
   })();
 </script>
 
 <style>
-  /* A frosted bar that floats over the page. */
   .site-header {
     position: sticky;
     top: 0;
-    z-index: 30;
-    padding-top: var(--space-3);
+    z-index: 40;
+    background: var(--paper);
+    border-bottom: 1px solid transparent;
+    transition:
+      border-color var(--dur) var(--ease-out),
+      box-shadow var(--dur) var(--ease-out);
     view-transition-name: site-header;
+  }
+
+  .site-header:global([data-scrolled]),
+  .site-header:global([data-open]) {
+    border-bottom-color: var(--line);
+    box-shadow: 0 10px 30px -24px rgb(11 27 33 / 0.45);
   }
 
   .bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-5);
+    gap: var(--s5);
     min-height: var(--header-h);
-    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
-    border-radius: var(--radius);
-    background: rgb(255 255 255 / 0.94);
-    box-shadow:
-      inset 0 0 0 1px rgb(211 222 223 / 0.9),
-      0 1px 2px rgb(12 26 31 / 0.04);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    backdrop-filter: blur(18px) saturate(160%);
-    transition: box-shadow var(--dur) var(--ease-out);
-  }
-
-  .site-header[data-scrolled] .bar {
-    background: rgb(255 255 255 / 0.96);
-    box-shadow:
-      inset 0 0 0 1px rgb(211 222 223 / 0.9),
-      0 14px 34px -18px rgb(12 26 31 / 0.3);
-  }
-
-  @supports not (backdrop-filter: blur(1px)) {
-    .bar,
-    .site-header[data-scrolled] .bar {
-      background: rgb(255 255 255 / 0.97);
-    }
   }
 
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--s3);
     color: var(--ink);
-    font-weight: 620;
-    font-stretch: 106%;
-    font-size: 1.0625rem;
-    line-height: 1.1;
-    letter-spacing: -0.015em;
     text-decoration: none;
   }
 
   .brand img {
-    width: 4.75rem;
+    width: 4.25rem;
     height: auto;
+  }
+
+  .brand span {
+    max-width: 9.5em;
+    font-weight: 760;
+    font-size: 1rem;
+    line-height: 1.12;
+    letter-spacing: -0.012em;
   }
 
   .brand:hover {
@@ -130,60 +123,73 @@ const cta =
   .site-nav {
     display: flex;
     align-items: center;
-    gap: var(--space-5);
+    gap: var(--s5);
   }
 
-  .site-nav ul {
+  ul {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: clamp(0.25rem, 1.2vw, 1rem);
   }
 
-  .site-nav li a,
+  li a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.45rem;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  /* The underline grows from the left, and stays for the current section. */
+  li a::after {
+    content: '';
+    position: absolute;
+    left: 0.45rem;
+    right: 0.45rem;
+    bottom: 0.45rem;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--teal);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--dur) var(--ease-out);
+  }
+
+  li a:hover {
+    color: var(--ink);
+  }
+
+  li a:hover::after,
+  li a[aria-current]::after {
+    transform: scaleX(1);
+  }
+
+  li a[aria-current] {
+    color: var(--ink);
+  }
+
   .site-nav .button {
     white-space: nowrap;
   }
 
-  .site-nav li a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.5rem;
-    padding: 0 0.8rem;
-    border-radius: var(--radius-sm);
-    color: var(--ink-2);
-    font-size: var(--text-sm);
-    font-weight: 520;
-    text-decoration: none;
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out);
-  }
-
-  .site-nav li a:hover {
-    background: rgb(12 26 31 / 0.05);
-    color: var(--ink);
-  }
-
-  .site-nav li a[aria-current='page'] {
-    color: var(--ink);
-    background: rgb(11 117 102 / 0.08);
-  }
-
   .menu-toggle {
     display: none;
-    flex: none;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--s2);
     min-height: 2.75rem;
-    padding: 0 var(--space-4);
+    padding: 0 var(--s4);
     border: 0;
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--line);
+    border-radius: var(--r-sm);
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--line-2);
     color: var(--ink);
-    font: inherit;
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
   }
 
@@ -200,31 +206,23 @@ const cta =
     display: inline-flex;
   }
 
-  @media (max-width: 64rem) {
-    .site-header {
-      position: relative;
-      padding-top: var(--space-2);
+  @media (max-width: 68rem) {
+    :global(html:not(.js)) .site-header {
+      position: static;
     }
 
     .bar {
       flex-wrap: wrap;
-      gap: var(--space-3);
-      min-height: 3.5rem;
-      padding-left: var(--space-4);
-    }
-
-    .brand {
-      flex: 1 1 0;
-      min-width: 0;
-      font-size: 1rem;
+      gap: var(--s3);
+      min-height: 4rem;
     }
 
     .brand img {
-      width: 4rem;
+      width: 3.75rem;
     }
 
     .brand span {
-      max-width: 9.5em;
+      font-size: 0.9375rem;
     }
 
     :global(.js) .menu-toggle {
@@ -235,8 +233,10 @@ const cta =
       flex-basis: 100%;
       flex-direction: column;
       align-items: stretch;
-      gap: var(--space-3);
-      padding: 0 var(--space-2) var(--space-3);
+      gap: var(--s4);
+      padding-bottom: var(--s5);
+      max-height: calc(100svh - 4rem);
+      overflow-y: auto;
     }
 
     :global(.js) .site-nav {
@@ -247,50 +247,37 @@ const cta =
       display: flex;
     }
 
-    .site-nav ul {
+    ul {
       flex-direction: column;
       align-items: stretch;
       gap: 0;
     }
 
-    .site-nav li a {
+    li a {
       display: flex;
-      min-height: 3rem;
-      padding: 0 var(--space-2);
-      border-top: 1px solid var(--line-soft);
-      border-radius: 0;
-      font-size: var(--text-base);
+      min-height: 3.25rem;
+      padding-inline: 0;
+      border-bottom: 1px solid var(--line);
+      font-size: var(--text-lg);
     }
 
-    .site-nav li a[aria-current='page'] {
-      background: none;
-      color: var(--teal);
+    li a::after {
+      display: none;
     }
 
-    .site-nav .button {
-      align-self: flex-start;
+    li a[aria-current] {
+      color: var(--teal-ink);
     }
 
-    :global(html:not(.js)) .site-nav ul {
+    :global(html:not(.js)) ul {
       flex-direction: row;
       flex-wrap: wrap;
+      gap: 0 var(--s4);
     }
 
-    :global(html:not(.js)) .site-nav li a {
-      border-top: 0;
-    }
-  }
-
-  @media (max-width: 18rem) {
-    .brand {
-      flex: 1 1 100%;
-      flex-wrap: wrap;
-    }
-  }
-
-  @media (forced-colors: active) {
-    .bar {
-      border: 1px solid CanvasText;
+    :global(html:not(.js)) li a {
+      border: 0;
+      font-size: var(--text-sm);
     }
   }
 </style>

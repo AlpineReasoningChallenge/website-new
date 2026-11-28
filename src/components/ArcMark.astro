@@ -1,0 +1,23 @@
+---
+// The shooting star and arc from the logo, as a line that draws itself when it scrolls into view.
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<svg class:list={['arc-mark', className]} viewBox="0 0 440 130" fill="none" aria-hidden="true" data-draw>
+  <path
+    class="arc-line"
+    pathLength="1"
+    d="M52 96C86 52 150 18 238 14c68-3 128 12 188 46"
+    stroke="currentColor"
+    stroke-width="7"
+    stroke-linecap="round"
+  />
+  <path
+    class="arc-star"
+    d="M18 82c5 17 8 22 25 27-17 3-21 7-23 21-4-14-8-19-20-22 13-4 16-10 18-26z"
+    fill="currentColor"
+  />
+</svg>

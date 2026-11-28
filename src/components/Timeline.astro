@@ -1,0 +1,91 @@
+---
+// A vertical timeline whose line fills in as you scroll down it.
+interface Props {
+  items: { time: string; title: string }[];
+  label: string;
+}
+const { items, label } = Astro.props;
+---
+
+<ol class="timeline" role="list" aria-label={label} data-timeline>
+  {
+    items.map((item) => (
+      <li>
+        <span class="time">{item.time}</span>
+        <span class="dot" aria-hidden="true" />
+        <span class="title">{item.title}</span>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .timeline {
+    --time-w: 3.5rem;
+    position: relative;
+  }
+
+  /* The track, and the part already scrolled past drawn over it. */
+  .timeline::before,
+  .timeline::after {
+    content: '';
+    position: absolute;
+    top: 1.45rem;
+    bottom: 1.45rem;
+    left: calc(var(--time-w) + 1.5rem - 1px);
+    width: 2px;
+    background: var(--line-2);
+  }
+
+  .timeline::after {
+    background: var(--teal-ink);
+    transform: scaleY(var(--progress, 1));
+    transform-origin: top;
+  }
+
+  li {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: var(--time-w) 1rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--s4);
+    min-height: 2.9rem;
+  }
+
+  .time {
+    text-align: right;
+    color: var(--ink-3);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dot {
+    justify-self: center;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background: var(--teal);
+    box-shadow:
+      0 0 0 2px var(--teal-ink),
+      0 0 0 5px var(--timeline-bg, var(--paper));
+    transition:
+      background-color var(--dur) var(--ease-out),
+      box-shadow var(--dur) var(--ease-out),
+      scale var(--dur) var(--ease-pop);
+  }
+
+  li:global(.is-ahead) .dot {
+    background: var(--timeline-bg, var(--paper));
+    box-shadow:
+      0 0 0 2px var(--line-2),
+      0 0 0 5px var(--timeline-bg, var(--paper));
+    scale: 0.85;
+  }
+
+  .title {
+    color: var(--ink);
+    font-weight: 600;
+  }
+</style>

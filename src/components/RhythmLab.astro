@@ -1,0 +1,602 @@
+---
+// "Cabinet", from the Algorithmic Thinking round of the 2026 Summit STEM Triathlon, with a
+// board for building rhythms. The board never shows how many rhythms exist: that is part 1.
+// Answers 21, 27 and 36 were checked by listing every rhythm.
+const parts = [
+  {
+    points: 1,
+    answer: 21,
+    text: 'State the number of ways Jimmy can compose a piece that is 7 beats long, using any combination of short and long notes.',
+  },
+  {
+    points: 3,
+    answer: null,
+    text: 'The number above is a Fibonacci number. Can you prove why this problem is related to the Fibonacci sequence? (The Fibonacci sequence starts 1, 1, and then each term is the sum of the two previous terms; thus, the first few terms are 1, 1, 2, 3, 5, 8, 13, 21, …)',
+  },
+  {
+    points: 5,
+    answer: 27,
+    text: 'How many different rhythms fill exactly 9 beats if Jimmy must use an even number of long notes?',
+  },
+  {
+    points: 7,
+    answer: 36,
+    text: 'Jimmy would like his music to be less bland, so he has decided that he cannot use 3 short notes in a row. How many valid rhythms fill exactly 10 beats?',
+  },
+];
+---
+
+<div class="lab" data-rhythm-lab>
+  <article class="problem">
+    <header>
+      <h3>Cabinet</h3>
+      <p class="source">Summit STEM Triathlon 2026, Algorithmic Thinking. Proposed by Danny Wang.</p>
+    </header>
+    <p class="statement">
+      Jimmy is composing a piece of music. In his piece, he would like to create a rhythm that only uses short
+      notes, which have a length of 1 beat each, and long notes, which have a length of 2 beats each. Note
+      that notes in his rhythm cannot overlap (only one note at a time may be played) and there can be no gaps
+      between each note (once a note ends, another note must immediately begin, unless the piece has ended).
+    </p>
+
+    <ol class="parts" role="list">
+      {
+        parts.map((part, i) => (
+          <li>
+            <span class="points">{part.points === 1 ? '1 point' : `${part.points} points`}</span>
+            <p>{part.text}</p>
+            {part.answer !== null && (
+              <form class="check" data-answer={part.answer} novalidate hidden>
+                <label class="visually-hidden" for={`answer-${i}`}>
+                  Your answer to part {i + 1}
+                </label>
+                <input id={`answer-${i}`} type="text" inputmode="numeric" autocomplete="off" placeholder="Answer" />
+                <button type="submit" class="button button-line button-small">
+                  Check
+                </button>
+                <span class="result" role="status" />
+              </form>
+            )}
+          </li>
+        ))
+      }
+    </ol>
+
+    <details class="solutions">
+      <summary>Show the answers</summary>
+      <div>
+        <p>Part 1: 21 rhythms. Part 3: 27 rhythms. Part 4: 36 rhythms.</p>
+        <p>
+          For part 2, look at the last note. If it is short, what comes before it is a rhythm one beat shorter. If
+          it is long, what comes before it is a rhythm two beats shorter. So each count is the sum of the two
+          before it.
+        </p>
+      </div>
+    </details>
+  </article>
+
+  <div class="board-column">
+    <div class="board" aria-labelledby="board-title" role="group">
+      <h3 id="board-title">Try it: fill 7 beats</h3>
+      <p class="hint">Tap notes until the bar is full. Each different rhythm you make is kept below.</p>
+
+      <div class="track" data-track aria-hidden="true">
+        <span class="note long" style="--span:2">2</span>
+        <span class="note" style="--span:1">1</span>
+        <span class="note" style="--span:1">1</span>
+        <span class="note long" style="--span:2">2</span>
+        <span class="note" style="--span:1">1</span>
+      </div>
+
+      <div class="keys" hidden>
+        <button type="button" class="key" data-add="1">
+          <span class="swatch short" aria-hidden="true"></span> Short, 1 beat
+        </button>
+        <button type="button" class="key" data-add="2">
+          <span class="swatch long" aria-hidden="true"></span> Long, 2 beats
+        </button>
+        <button type="button" class="key key-undo" data-undo aria-label="Remove the last note">
+          <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7.5 5L4 8.500 7.500 12M4 8.500h7.5a4 4 0 010 8H9"></path>
+          </svg>
+        </button>
+      </div>
+
+      <p class="message" data-message aria-live="polite">Here is one way to fill the bar: long, short, short, long, short.</p>
+
+      <div class="found-area" hidden>
+        <p class="found-count">Rhythms you’ve found: <strong data-count>0</strong></p>
+        <button type="button" class="reset" data-reset hidden>Start over</button>
+        <ul class="found" role="list" data-found aria-label="Rhythms you have found"></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const BEATS = 7;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  for (const lab of document.querySelectorAll<HTMLElement>('[data-rhythm-lab]')) {
+    const $ = <T extends Element = HTMLElement>(selector: string) => lab.querySelector<HTMLElement & T>(selector)!;
+    const track = $('[data-track]');
+    const keys = $('.keys');
+    const message = $('[data-message]');
+    const list = $('[data-found]');
+    const count = $('[data-count]');
+    const reset = $('[data-reset]');
+    const found = new Set<string>();
+    let notes: number[] = [];
+    let busy = false;
+    const total = () => notes.reduce((a, b) => a + b, 0);
+
+    const noteElement = (length: number) => {
+      const el = document.createElement('span');
+      el.className = length === 2 ? 'note long' : 'note';
+      el.style.setProperty('--span', String(length));
+      el.textContent = String(length);
+      return el;
+    };
+
+    const sync = () => {
+      const left = BEATS - total();
+      for (const key of lab.querySelectorAll<HTMLButtonElement>('[data-add]')) {
+        key.setAttribute('aria-disabled', String(busy || Number(key.dataset.add) > left));
+      }
+      $('[data-undo]').setAttribute('aria-disabled', String(busy || notes.length === 0));
+    };
+
+    const spell = (rhythm: number[]) => rhythm.map((n) => (n === 2 ? 'long' : 'short')).join(', ');
+
+    const keep = () => {
+      const code = notes.join('');
+      if (found.has(code)) {
+        message.textContent = 'You already found that one. Change the order or the mix.';
+        if (!reduce) {
+          track.animate(
+            [{ translate: '0' }, { translate: '-7px' }, { translate: '7px' }, { translate: '-3px' }, { translate: '0' }],
+            { duration: 360, easing: 'ease-out' },
+          );
+        }
+        list.querySelector(`[data-code="${code}"]`)?.animate([{ scale: 1.18 }, { scale: 1 }], { duration: 600 });
+      } else {
+        found.add(code);
+        const item = document.createElement('li');
+        item.dataset.code = code;
+        item.setAttribute('aria-label', spell(notes));
+        for (const n of notes) item.append(noteElement(n));
+        const from = track.getBoundingClientRect();
+        list.prepend(item);
+        count.textContent = String(found.size);
+        message.textContent = `New rhythm: ${spell(notes)}.`;
+        reset.hidden = false;
+        if (!reduce) {
+          const to = item.getBoundingClientRect();
+          item.animate(
+            [
+              { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+              { transform: 'none' },
+            ],
+            { duration: 560, easing: 'cubic-bezier(0.34, 1.2, 0.5, 1)' },
+          );
+        }
+      }
+      notes = [];
+      track.replaceChildren();
+      busy = false;
+      sync();
+    };
+
+    lab.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>('button[data-add], button[data-undo], button[data-reset]');
+      if (!button || button.getAttribute('aria-disabled') === 'true') return;
+      if (button.hasAttribute('data-reset')) {
+        found.clear();
+        notes = [];
+        list.replaceChildren();
+        track.replaceChildren();
+        count.textContent = '0';
+        message.textContent = 'Cleared. Build your first rhythm.';
+        reset.hidden = true;
+      } else if (button.hasAttribute('data-undo')) {
+        notes.pop();
+        track.lastElementChild?.remove();
+        message.textContent = `${BEATS - total()} beats to go.`;
+      } else {
+        const length = Number(button.dataset.add);
+        notes.push(length);
+        const el = noteElement(length);
+        track.append(el);
+        if (!reduce) el.animate([{ scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 300, easing: 'cubic-bezier(0.34, 1.4, 0.5, 1)' });
+        const left = BEATS - total();
+        message.textContent = left ? `${left} ${left === 1 ? 'beat' : 'beats'} to go.` : 'Full bar.';
+        if (!left) {
+          busy = true;
+          setTimeout(keep, reduce ? 0 : 420);
+        }
+      }
+      sync();
+    });
+
+    // The example rhythm stays until the first tap.
+    let example = true;
+    keys.addEventListener(
+      'click',
+      () => {
+        if (!example) return;
+        example = false;
+        track.replaceChildren();
+      },
+      { capture: true },
+    );
+    keys.hidden = false;
+    $('.found-area').hidden = false;
+    for (const key of lab.querySelectorAll<HTMLButtonElement>('[data-add]')) key.setAttribute('aria-disabled', 'false');
+    $('[data-undo]').setAttribute('aria-disabled', 'true');
+
+    // Answer boxes
+    for (const form of lab.querySelectorAll<HTMLFormElement>('form.check')) {
+      const input = form.querySelector('input')!;
+      const result = form.querySelector('.result')!;
+      form.hidden = false;
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const value = input.value.trim();
+        if (!value) return;
+        const right = Number(value) === Number(form.dataset.answer);
+        delete form.dataset.state;
+        void form.offsetWidth;
+        form.dataset.state = right ? 'right' : 'wrong';
+        result.textContent = right ? 'Correct!' : 'Not yet. Try again.';
+      });
+      input.addEventListener('input', () => {
+        delete form.dataset.state;
+        result.textContent = '';
+      });
+    }
+  }
+</script>
+
+<style>
+  .lab {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+
+  .problem header {
+    margin-bottom: var(--s4);
+  }
+
+  .problem h3 {
+    font-size: var(--text-h3);
+  }
+
+  .source {
+    margin-top: var(--s1);
+    color: var(--ink-3);
+    font-size: var(--text-sm);
+  }
+
+  .statement {
+    color: var(--ink);
+  }
+
+  .parts {
+    margin-top: var(--s5);
+    border-top: 1px solid var(--line-2);
+  }
+
+  .parts li {
+    padding-block: var(--s5);
+    border-bottom: 1px solid var(--line-2);
+  }
+
+  .points {
+    display: block;
+    margin-bottom: var(--s1);
+    color: var(--teal-ink);
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+
+  .parts p {
+    color: var(--ink);
+  }
+
+  .check {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2) var(--s3);
+    margin-top: var(--s3);
+  }
+
+  .check[hidden] {
+    display: none;
+  }
+
+  .check input {
+    width: 8rem;
+    min-height: 2.5rem;
+    padding: 0 var(--s3);
+    border: 1.5px solid #8ea4a8;
+    border-radius: var(--r-sm);
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .check input::placeholder {
+    color: var(--ink-3);
+  }
+
+  .check input:focus-visible {
+    outline: 2px solid var(--teal-ink);
+    outline-offset: 1px;
+    border-color: var(--teal-ink);
+  }
+
+  .result {
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+
+  .check:global([data-state='right']) input {
+    border-color: var(--teal-ink);
+    background: var(--teal-wash);
+  }
+
+  .check:global([data-state='right']) .result {
+    color: var(--teal-ink);
+  }
+
+  .check:global([data-state='wrong']) .result {
+    color: var(--danger);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .check:global([data-state='wrong']) input {
+      animation: wobble 320ms ease-out;
+    }
+  }
+
+  @keyframes wobble {
+    25% {
+      translate: -5px 0;
+    }
+    65% {
+      translate: 4px 0;
+    }
+  }
+
+  .solutions {
+    margin-top: var(--s4);
+  }
+
+  .solutions summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--teal-ink);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .solutions div > p {
+    margin-top: var(--s3);
+    color: var(--ink);
+  }
+
+  .board-column {
+    position: sticky;
+    top: calc(var(--header-h) + 1.5rem);
+  }
+
+  .board {
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border-radius: var(--r-lg);
+    background: var(--paper);
+    box-shadow:
+      0 0 0 1px var(--line),
+      var(--shadow-1);
+  }
+
+  .hint {
+    margin-top: var(--s2);
+    font-size: var(--text-sm);
+  }
+
+  .track,
+  .found :global(li) {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-auto-flow: column;
+  }
+
+  /* The empty bar shows its seven beats. */
+  .track {
+    gap: 5px;
+    margin-top: var(--s5);
+    padding: 7px;
+    height: 4.75rem;
+    border-radius: var(--r);
+    background:
+      repeating-linear-gradient(
+          to right,
+          transparent 0 calc((100% - 6 * 5px) / 7),
+          var(--paper) calc((100% - 6 * 5px) / 7) calc((100% - 6 * 5px) / 7 + 5px)
+        )
+        content-box,
+      var(--mist-2);
+  }
+
+  .track :global(.note),
+  .found :global(.note) {
+    grid-column: span var(--span);
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    background: var(--teal);
+    color: var(--ink);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .track :global(.note.long),
+  .found :global(.note.long) {
+    background: var(--teal-ink);
+    color: #fff;
+  }
+
+  .keys {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: var(--s2);
+    margin-top: var(--s4);
+  }
+
+  .keys[hidden],
+  .found-area[hidden],
+  .reset[hidden] {
+    display: none;
+  }
+
+  .key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55em;
+    min-height: 3.25rem;
+    padding: 0.4rem 0.75rem;
+    border: 1.5px solid var(--line-2);
+    border-bottom-width: 4px;
+    border-radius: var(--r);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition:
+      border-color var(--dur-fast) var(--ease-out),
+      translate 80ms var(--ease-out),
+      opacity var(--dur-fast) var(--ease-out);
+  }
+
+  .key:hover {
+    border-color: var(--teal-ink);
+  }
+
+  .key:active {
+    translate: 0 2px;
+    border-bottom-width: 2px;
+  }
+
+  .key[aria-disabled='true'] {
+    opacity: 0.42;
+    cursor: default;
+  }
+
+  .key[aria-disabled='true']:hover {
+    border-color: var(--line-2);
+  }
+
+  .key-undo {
+    width: 3.25rem;
+    padding: 0;
+  }
+
+  .swatch {
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 3px;
+    background: var(--teal);
+  }
+
+  .swatch.long {
+    width: 1.5rem;
+    background: var(--teal-ink);
+  }
+
+  .message {
+    min-height: 3.25em;
+    margin-top: var(--s4);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .found-area {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-top: var(--s3);
+    border-top: 1px solid var(--line);
+  }
+
+  .found-count {
+    font-size: var(--text-sm);
+  }
+
+  .found-count strong {
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .reset {
+    min-height: 2.5rem;
+    border: 0;
+    background: none;
+    color: var(--teal-ink);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  .found {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: var(--s2);
+    max-height: 11.5rem;
+    margin-top: var(--s3);
+    padding: 2px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .found:empty {
+    display: none;
+  }
+
+  .found :global(li) {
+    gap: 2px;
+    height: 1.5rem;
+    transform-origin: top left;
+  }
+
+  .found :global(.note) {
+    border-radius: 3px;
+    font-size: 0;
+  }
+
+  @media (max-width: 56rem) {
+    .lab {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* On narrow screens the board comes first, so there is something to touch. */
+    .board-column {
+      position: static;
+      order: -1;
+    }
+  }
+</style>

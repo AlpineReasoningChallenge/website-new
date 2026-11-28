@@ -1,197 +1,145 @@
-/* ARC motion. Imported after global.css.
-   The resting state of every element is its normal, fully visible style. Motion only adds a
-   starting state (keyframes with a backwards fill, or a class the script adds and removes).
-   No JavaScript, reduced motion or an old browser means a complete static page.
-   The 3D scene (src/scene/arc-scene.js) is the one moving thing; everything else stays quiet. */
+/* Motion. The resting style of everything is its normal, visible state. Motion only adds a
+   starting state, from a class the script adds and removes, or from an animation with a backwards
+   fill. Without JavaScript, with reduced motion, or in an old browser, the page is complete.
+   (The 3D scene is in src/scene/, and its scroll logic in src/scripts/site.js.) */
 
-:root {
-  --ease-settle: cubic-bezier(0.3, 0.55, 0.05, 1); /* a spring with no bounce */
-  --dur-enter: 900ms;
-  --rise: 18px;
-  --rise-word: 0.32em;
-  --blur-word: 8px;
-  --stagger-word: 42ms;
-}
-
-@media (max-width: 52rem) {
-  :root {
-    --rise: 10px;
-  }
-}
-
-@keyframes arc-rise-blur {
-  from {
-    opacity: 0;
-    translate: 0 var(--rise-word);
-    filter: blur(var(--blur-word));
-  }
-}
-
+/* 1. Opening: the first screen settles into place once. */
 @keyframes arc-rise {
   from {
     opacity: 0;
-    translate: 0 var(--rise);
+    translate: 0 1.1rem;
   }
 }
 
-/* Never fully transparent, so the browser still counts the text as painted. */
-@keyframes arc-rise-soft {
+/* Never fully see-through, so the browser still counts the headline as painted. */
+@keyframes arc-rise-text {
   from {
     opacity: 0.01;
-    translate: 0 var(--rise);
+    translate: 0 0.9rem;
   }
-}
-
-@keyframes arc-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes arc-drop {
-  from {
-    opacity: 0;
-    translate: 0 -6px;
-  }
-}
-
-@keyframes arc-shake {
-  20% {
-    translate: -4px 0;
-  }
-  60% {
-    translate: 4px 0;
-  }
-}
-
-@keyframes arc-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-
-/* 1. Opening: the headline arrives word by word, then the rest of the first screen. */
-
-.intro-title .word {
-  display: inline-block;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .intro-title .word {
-    animation: arc-rise-blur var(--dur-enter) var(--ease-settle) backwards;
-    animation-delay: calc(40ms + var(--i, 0) * var(--stagger-word));
-  }
-
-  .intro {
-    animation: arc-rise var(--dur-enter) var(--ease-settle) backwards;
+  .enter {
+    animation: arc-rise 900ms var(--ease-out) backwards;
     animation-delay: var(--d, 0ms);
   }
 
-  .lede.intro {
-    animation-name: arc-rise-soft;
+  h1.enter,
+  p.enter {
+    animation-name: arc-rise-text;
   }
 }
 
-/* 2. The one heading marked data-reveal rises in once as it reaches the screen (the script adds the classes). */
-
-.reveal-pending {
+/* 2. Pictures and grouped items arrive as they reach the screen. The script adds the classes. */
+.reveal-wait {
   opacity: 0;
-  translate: 0 var(--rise);
+  translate: 0 1.75rem;
 }
 
-.reveal-in {
+.reveal-go {
   transition:
-    opacity var(--dur-enter) var(--ease-settle) var(--reveal-delay, 0ms),
-    translate var(--dur-enter) var(--ease-settle) var(--reveal-delay, 0ms);
+    opacity 700ms var(--ease-out) var(--reveal-delay, 0ms),
+    translate 900ms var(--ease-out) var(--reveal-delay, 0ms);
 }
 
-/* 3. Small feedback. */
-
-@media (prefers-reduced-motion: no-preference) {
-  .beats.is-leaving > span {
-    animation: arc-fade-out 140ms var(--ease-out) forwards;
-  }
-
-  .beats.is-arriving > span {
-    animation: arc-rise 420ms var(--ease-settle) backwards;
-    animation-delay: calc(var(--n, 0) * 40ms);
-  }
-
-  .check.is-wrong input {
-    animation: arc-shake 280ms var(--ease-out);
-  }
-
-  details[open] > .details-body {
-    animation: arc-rise 480ms var(--ease-settle) backwards;
-  }
-
-  .site-header[data-open] .site-nav {
-    animation: arc-drop var(--dur) var(--ease-settle) backwards;
-  }
+/* 3. The logo's arc draws itself. */
+.draw-wait .arc-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
 }
 
-/* 4. The 3D scene: its canvas fades in over the still image once the first frame is drawn. */
-
-.scene-canvas {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 600ms var(--ease-out);
+.draw-wait .arc-star {
+  scale: 0;
+  rotate: -90deg;
 }
 
-.scene-on .scene-canvas {
-  opacity: 1;
+.arc-star {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
-.scene-on .stage-still {
-  opacity: 0;
+.draw-go .arc-line {
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 1100ms cubic-bezier(0.6, 0, 0.2, 1) 350ms;
 }
 
-@media (max-width: 64rem) {
-  .scene-canvas {
-    display: none;
-  }
+.draw-go .arc-star {
+  transition:
+    scale 600ms var(--ease-pop) 100ms,
+    rotate 700ms var(--ease-out) 100ms;
 }
 
-/* 5. Page to page: a plain crossfade where the browser supports it. */
-
+/* 4. Page to page: the header stays put, shared photos glide to their new place, the rest crossfades. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
     navigation: auto;
   }
 }
 
+::view-transition-group(*) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.22, 0.9, 0.24, 1);
+}
+
+@keyframes arc-page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes arc-page-in {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
 ::view-transition-old(root) {
-  animation: arc-fade-out 150ms var(--ease-out) both;
+  animation: arc-page-out 160ms ease-in both;
 }
 
 ::view-transition-new(root) {
-  animation: 220ms var(--ease-out) 60ms both reverse arc-fade-out;
+  animation: arc-page-in 380ms cubic-bezier(0.22, 0.9, 0.24, 1) 90ms both;
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 5. Small feedback. */
+@media (prefers-reduced-motion: no-preference) {
+  .disclosures details[open] > .answer {
+    animation: arc-rise 420ms var(--ease-out) backwards;
+  }
 }
 
 /* 6. Safety. */
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation: none !important;
-    transition: none !important;
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
 }
 
 @media print {
-  .reveal-pending {
+  .reveal-wait {
     opacity: 1 !important;
     translate: none !important;
   }
 
-  .scene-canvas {
+  .surface > canvas {
     display: none;
+  }
+
+  .surface > img {
+    opacity: 1 !important;
   }
 }

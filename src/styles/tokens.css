@@ -1,66 +1,79 @@
-/* Design tokens: every colour, size, space and motion value on the site comes from here.
-   The palette comes from ARC's logo: its teal, and the night sky behind it as the ink.
+/* Design tokens. Every colour, size, space and motion value on the site comes from here.
+   The palette is ARC's logo: its bright teal, and the night sky it sits on as the ink.
    Breakpoints (media queries cannot read custom properties):
-   64rem  header switches to the menu button; the 3D scene only runs above this
-   52rem  two-column layouts stack
+   68rem  header switches to the menu button
+   56rem  two-column layouts stack
    36rem  phone-only adjustments */
 
 :root {
   color-scheme: light;
 
-  /* Colour */
-  --ground: #eef3f3; /* the one page colour: cool frost */
-  --surface: #ffffff; /* panels that hold content */
-  --surface-soft: #f6f9f9; /* hover fills */
-  --line: #d3dedf;
-  --line-soft: #e2e9ea;
-  --ink: #0c1a1f; /* night spruce, from the sky behind the logo */
-  --ink-2: #42535a; /* secondary text */
-  --ink-3: #5b6b71; /* captions and labels */
-  --teal: #0b7566; /* buttons, links, the date */
-  --teal-deep: #085a4f; /* hover */
-  --teal-logo: #52d5bf; /* the logo's own teal: on night only, and in the 3D scene */
-  --teal-wash: #d9f1eb;
-  --night: #0b1a1f; /* footer */
-  --on-night: #e4efee;
-  --on-night-2: #a9bfbd;
+  /* Surfaces */
+  --paper: #ffffff;
+  --mist: #f2f6f6; /* alternate section tint */
+  --mist-2: #e8eff0;
+  --line: #dde6e7;
+  --line-2: #c5d3d5;
+
+  /* Ink, taken from the logo's night sky */
+  --ink: #0b1b21;
+  --ink-2: #3a4e56;
+  --ink-3: #54686f;
+
+  /* Teal. --teal is the logo's own colour: use it as a fill with ink text on top.
+     It is too light for text on white; use --teal-ink for that. */
+  --teal: #52d5bf;
+  --teal-hover: #3fc9b2;
+  --teal-ink: #08695b;
+  --teal-ink-hover: #054c42;
+  --teal-wash: #e2f6f2;
+
+  /* Night: the footer only */
+  --night: #0a171d;
+  --night-line: #1e333b;
+  --on-night: #e7f1f0;
+  --on-night-2: #9db4b6;
+
+  --danger: #9d2f17;
 
   /* Type */
-  --font: 'Mona Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --text-xs: 0.8125rem;
   --text-sm: 0.9375rem;
   --text-base: 1.0625rem;
-  --text-lg: clamp(1.125rem, 1.06rem + 0.3vw, 1.25rem);
-  --text-h3: clamp(1.25rem, 1.15rem + 0.45vw, 1.45rem);
-  --text-h2: clamp(2rem, 1.3rem + 2.4vw, 3.125rem);
-  --text-h1: clamp(2.5rem, 1.4rem + 3.9vw, 4.375rem);
+  --text-lg: clamp(1.125rem, 1.08rem + 0.2vw, 1.25rem);
+  --text-h3: clamp(1.25rem, 1.17rem + 0.35vw, 1.5rem);
+  --text-h2: clamp(1.875rem, 1.45rem + 1.7vw, 2.75rem);
+  --text-h1: clamp(2.4rem, 1.5rem + 3.3vw, 4.125rem);
+  --text-title: clamp(2.2rem, 1.65rem + 2.2vw, 3.375rem);
 
   /* Space */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
-  --space-8: 4.5rem;
-  --section: clamp(5rem, 3rem + 7vw, 9.5rem);
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --s8: 4rem;
+  --section: clamp(4.5rem, 2.75rem + 5.5vw, 7.5rem);
 
-  /* Shape and depth (shadows are tinted toward the ink, never neutral grey) */
-  --radius-lg: 22px;
-  --radius: 14px;
-  --radius-sm: 10px;
-  --shadow-1: 0 1px 2px rgb(12 26 31 / 0.05), 0 4px 16px -6px rgb(12 26 31 / 0.1);
-  --shadow-2: 0 1px 2px rgb(12 26 31 / 0.05), 0 22px 48px -18px rgb(12 26 31 / 0.22);
+  /* Shape and depth */
+  --r-sm: 6px;
+  --r: 10px;
+  --r-lg: 16px;
+  --shadow-1: 0 1px 2px rgb(11 27 33 / 0.05), 0 10px 26px -14px rgb(11 27 33 / 0.18);
+  --shadow-2: 0 2px 6px rgb(11 27 33 / 0.05), 0 28px 60px -28px rgb(11 27 33 / 0.34);
 
   /* Layout */
-  --wrap: 76rem;
-  --gutter: clamp(1rem, 4vw, 2.5rem);
-  --header-h: 4.25rem;
+  --wrap: 75rem;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --header-h: 4.5rem;
 
   /* Motion */
-  --ease-out: cubic-bezier(0.25, 1, 0.5, 1);
-  --ease-glide: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.22, 0.9, 0.24, 1);
+  --ease-pop: cubic-bezier(0.34, 1.32, 0.5, 1);
   --dur-fast: 160ms;
-  --dur: 300ms;
+  --dur: 320ms;
+  --dur-slow: 800ms;
 }

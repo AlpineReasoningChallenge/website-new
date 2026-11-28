@@ -1,0 +1,88 @@
+---
+import Icon from './Icon.astro';
+import ArcMark from './ArcMark.astro';
+import { site } from '../data/site';
+---
+
+<section class="cta section-tight" aria-labelledby="cta-heading">
+  <div class="wrap">
+    <div class="panel" data-reveal>
+      <ArcMark class="cta-arc" />
+      <div class="copy">
+        <h2 id="cta-heading">Hear when registration opens</h2>
+        <p>New events and sign-up links go out in our newsletter first. Questions? Ask us on Discord.</p>
+      </div>
+      <div class="actions">
+        <a class="button button-ink" href={site.newsletter}>Join the newsletter <Icon name="arrow" /></a>
+        <a class="button button-line" href={site.instagram}>Instagram</a>
+        <a class="button button-line" href={site.discord}>Discord</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .panel {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--s6) var(--s7);
+    overflow: hidden;
+    padding: clamp(2rem, 1.2rem + 3.4vw, 4rem);
+    border-radius: var(--r-lg);
+    background: var(--teal);
+    color: var(--ink);
+  }
+
+  .panel :global(.cta-arc) {
+    position: absolute;
+    top: clamp(0.75rem, 2vw, 1.5rem);
+    right: clamp(1rem, 4vw, 3.5rem);
+    width: clamp(12rem, 30vw, 24rem);
+    color: var(--ink);
+    opacity: 0.9;
+  }
+
+  .copy {
+    position: relative;
+    max-width: 32rem;
+  }
+
+  p {
+    margin-top: var(--s3);
+    color: var(--ink);
+    font-size: var(--text-lg);
+    line-height: 1.5;
+  }
+
+  .actions {
+    position: relative;
+  }
+
+  .actions :global(.button-line) {
+    box-shadow: inset 0 0 0 1.5px rgb(11 27 33 / 0.42);
+  }
+
+  .actions :global(.button-line:hover) {
+    --bg: rgb(255 255 255 / 0.4);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  .panel :global(:focus-visible) {
+    outline-color: var(--ink);
+  }
+
+  @media (max-width: 68rem) {
+    .panel {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .panel :global(.cta-arc) {
+      position: static;
+      width: 10rem;
+      margin-bottom: calc(var(--s4) * -1);
+    }
+  }
+</style>

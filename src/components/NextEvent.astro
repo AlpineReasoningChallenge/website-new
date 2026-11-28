@@ -1,0 +1,270 @@
+---
+import Icon from './Icon.astro';
+import { nextEvent, site, formatDate } from '../data/site';
+
+interface Props {
+  /** Heading level used for the event name. */
+  heading?: 'h2' | 'h3';
+  /** Text before the event name, for example "Next:". */
+  prefix?: string;
+}
+const { heading: Heading = 'h2', prefix = 'Next:' } = Astro.props;
+const reg = nextEvent.registration;
+const iso = nextEvent.isoDate;
+---
+
+<section class="next" aria-labelledby="next-heading">
+  <p class="date">
+    <time datetime={iso}>
+      <span class="weekday">{formatDate(iso, { weekday: 'long' })}</span>
+      <span class="month">{formatDate(iso, { month: 'short' }).replace('.', '')}</span>
+      <span class="day">{formatDate(iso, { day: 'numeric' })}</span>
+      <span class="year">{formatDate(iso, { year: 'numeric' })}</span>
+    </time>
+  </p>
+
+  <div class="body">
+    <Heading id="next-heading" class="name">
+      <a href={nextEvent.href}>{prefix} {nextEvent.name}</a>
+    </Heading>
+    <ul class="facts" role="list">
+      <li class="when"><Icon name="calendar" /> {formatDate(iso, { weekday: 'long', month: 'long', day: 'numeric' })}</li>
+      <li><Icon name="pin" /> {nextEvent.place}</li>
+      <li><Icon name="team" /> {nextEvent.team}</li>
+      <li><Icon name="free" /> {nextEvent.cost}</li>
+    </ul>
+  </div>
+
+  <div class="act">
+    <p class="count" data-countdown={iso} hidden></p>
+    {
+      reg.status === 'open' && (
+        <a class="button" href={reg.url}>
+          Register now <Icon name="arrow" />
+        </a>
+      )
+    }
+    {
+      reg.status === 'soon' && (
+        <>
+          <a class="button" href={site.newsletter}>
+            Email me when it opens <Icon name="arrow" />
+          </a>
+          <p class="status">Registration isn’t open yet.</p>
+        </>
+      )
+    }
+    {
+      reg.status === 'closed' && (
+        <>
+          <a class="button button-line" href={nextEvent.href}>
+            Event details <Icon name="arrow" />
+          </a>
+          <p class="status">Registration is closed.</p>
+        </>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .next {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: stretch;
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    background: var(--paper);
+    box-shadow:
+      0 0 0 1px var(--line),
+      var(--shadow-2);
+  }
+
+  .date {
+    display: grid;
+    place-content: center;
+    min-width: 8.5rem;
+    padding: var(--s4) var(--s5);
+    background: var(--teal);
+    color: var(--ink);
+    text-align: center;
+  }
+
+  time {
+    display: grid;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .month,
+  .year {
+    font-weight: 700;
+    font-size: var(--text-sm);
+  }
+
+  .weekday {
+    display: none;
+  }
+
+  .day {
+    font-size: clamp(2.5rem, 2rem + 1.8vw, 3.25rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .body {
+    display: grid;
+    align-content: center;
+    gap: var(--s2);
+    padding: var(--s4) var(--s6);
+  }
+
+  .next :global(.name) {
+    font-size: var(--text-h3);
+    font-weight: 730;
+  }
+
+  .next :global(.name a) {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--dur-fast) var(--ease-out);
+  }
+
+  .next :global(.name a:hover) {
+    text-decoration-color: var(--teal);
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s5);
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+  }
+
+  .facts li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+  }
+
+  .facts :global(.icon) {
+    color: var(--teal-ink);
+  }
+
+  .act {
+    display: grid;
+    align-content: center;
+    justify-items: stretch;
+    gap: var(--s2);
+    padding: var(--s3) var(--s5) var(--s3) 0;
+    text-align: center;
+  }
+
+  .count {
+    color: var(--ink);
+    font-weight: 700;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .count[hidden] {
+    display: none;
+  }
+
+  .status {
+    color: var(--ink-3);
+    font-size: var(--text-xs);
+  }
+
+  @media (max-width: 68rem) {
+    .next {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .date {
+      min-width: 6.5rem;
+    }
+
+    .act {
+      grid-column: 1 / -1;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      justify-items: start;
+      gap: var(--s2) var(--s4);
+      padding: var(--s4) var(--s5) var(--s5);
+      border-top: 1px solid var(--line);
+      text-align: left;
+    }
+
+    .count {
+      grid-column: 1 / -1;
+    }
+
+    .count + :global(.button) {
+      justify-self: start;
+    }
+  }
+
+  @media (max-width: 36rem) {
+    .next {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .date {
+      padding: var(--s2) var(--s4);
+    }
+
+    time {
+      display: flex;
+      justify-content: center;
+      align-items: baseline;
+      gap: 0.4em;
+    }
+
+    .month,
+    .year,
+    .weekday {
+      font-size: var(--text-base);
+    }
+
+    /* The date strip carries the weekday, so the list below can drop its date line. */
+    .weekday {
+      display: inline;
+      font-weight: 700;
+    }
+
+    .facts li.when {
+      display: none;
+    }
+
+    .day {
+      font-size: 1.9rem;
+    }
+
+    .body {
+      padding: var(--s4);
+    }
+
+    .facts {
+      display: grid;
+      gap: var(--s1);
+    }
+
+    .act {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: stretch;
+      padding: 0 var(--s4) var(--s4);
+      border-top: 0;
+      text-align: center;
+    }
+
+    .count {
+      display: none;
+    }
+  }
+</style>
