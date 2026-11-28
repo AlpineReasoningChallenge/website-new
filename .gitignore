@@ -11,3 +11,6 @@ npm-debug.log*
 .impeccable/build/
 .impeccable/mocks/
 .impeccable/config.local.json
+
+# Private context for whoever works on the site (Drive links, accounts, research). Never commit.
+context/

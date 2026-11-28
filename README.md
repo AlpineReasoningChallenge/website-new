@@ -35,6 +35,7 @@ npm run preview   # serves dist/ exactly as it will be deployed
 | `DESIGN.md` | The design system: colours, type, components, motion and the rules for new pages. Read it before building a page. |
 | `PRODUCT.md` | Who the site is for, what ARC is, and the owner's decisions about the look. |
 | `docs/site-plan.md` | The full page plan, the domain switch-over steps and the open questions. |
+| `context/` | Private background notes: Drive links, file IDs, accounts, research, decisions. Not in git (see `.gitignore`); ask the site owner for a copy. |
 | `.impeccable/` | Design notes used by the Impeccable design tool (the home page's direction brief and the design-system data). |
 
 ## Common edits
