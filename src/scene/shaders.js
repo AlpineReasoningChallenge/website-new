@@ -75,10 +75,16 @@ float gearOutline(vec2 q, float radius, float teeth, float angle) {
   return max(body, -window);
 }
 
+float bigGear(vec2 p) {
+  return gearOutline(p - ${v2(GEARS.big.at)}, ${num(GEARS.big.radius)}, ${num(GEARS.big.teeth)}, uGears.x);
+}
+
+float smallGear(vec2 p) {
+  return gearOutline(p - ${v2(GEARS.small.at)}, ${num(GEARS.small.radius)}, ${num(GEARS.small.teeth)}, uGears.y);
+}
+
 float gearsOutline(vec2 p) {
-  return min(
-    gearOutline(p - ${v2(GEARS.big.at)}, ${num(GEARS.big.radius)}, ${num(GEARS.big.teeth)}, uGears.x),
-    gearOutline(p - ${v2(GEARS.small.at)}, ${num(GEARS.small.radius)}, ${num(GEARS.small.teeth)}, uGears.y));
+  return min(bigGear(p), smallGear(p));
 }
 
 // The step up to each gear's hub.
@@ -192,7 +198,9 @@ vec3 blocksColour(vec2 p, vec3 n, float up) {
 }
 
 vec3 gearsColour(vec2 p, vec3 n, float up) {
-  float small = step(length(p - ${v2(GEARS.small.at)}) - ${num(GEARS.small.radius)}, length(p - ${v2(GEARS.big.at)}) - ${num(GEARS.big.radius)});
+  // A point belongs to whichever gear's own outline it is closer to. Judging by the gears'
+  // circles instead paints the tips of meshing teeth in the other gear's colour.
+  float small = step(smallGear(p), bigGear(p));
   vec3 cap = mix(mix(${rgb(PALETTE.teal[0])}, ${rgb(PALETTE.frost[0])}, small), mix(${rgb(PALETTE.nightTeal[0])}, ${rgb(PALETTE.nightFrost[0])}, small), uNight);
   vec3 side = mix(mix(${rgb(PALETTE.teal[1])}, ${rgb(PALETTE.frost[1])}, small), mix(${rgb(PALETTE.nightTeal[1])}, ${rgb(PALETTE.nightFrost[1])}, small), uNight);
   vec3 deep = mix(mix(${rgb(PALETTE.teal[2])}, ${rgb(PALETTE.frost[2])}, small), mix(${rgb(PALETTE.nightTeal[2])}, ${rgb(PALETTE.nightFrost[2])}, small), uNight);
@@ -466,9 +474,16 @@ vec2 ontoEdge(float id, vec2 p) {
   // Most points are nowhere near an edge, and can stop here without working out a direction.
   float d = outline(id, p);
   if (abs(d) > uReach && !(d < 0.0 && abs(hubOutline(p)) <= uReach)) return p;
+  // Where two teeth nearly meet there is only room for one point between them. It goes to the
+  // middle, so each gear's wall comes down on its own side instead of one reaching across.
+  if (d > 0.0) {
+    float a = bigGear(p);
+    float b = smallGear(p);
+    if (a < uReach && b < uReach) return p + nearestEdge(id, p).yz * abs(a - b) * 0.5;
+  }
   // Points near a corner go exactly to it. Otherwise corners would change shape from frame to
   // frame as the gears turn through the mesh, and their edges would shimmer.
-  bool second = abs(length(p - ${v2(GEARS.small.at)}) - ${num(GEARS.small.radius)}) < abs(length(p - ${v2(GEARS.big.at)}) - ${num(GEARS.big.radius)});
+  bool second = abs(smallGear(p)) < abs(bigGear(p));
   vec2 axle = second ? ${v2(GEARS.small.at)} : ${v2(GEARS.big.at)};
   vec2 corner = axle + (second
     ? gearCorner(p - axle, ${num(GEARS.small.radius)}, ${num(GEARS.small.teeth)}, uGears.y)
@@ -635,7 +650,8 @@ vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact, floa
 #ifndef SOLIDS
   return paperColour;
 #else
-  float covered = footprint(d);
+  // A steep face this close to an outline is a wall, and walls are solid all the way across.
+  float covered = max(footprint(d), (1.0 - smoothstep(0.55, 0.85, flatN.y)) * (1.0 - smoothstep(0.06, 0.09, d)));
   if (covered <= 0.0) return paperColour;
   vec3 normal = solidNormal(id, p, flatN, n, settled);
   vec3 solid = id < 3.5 ? blocksColour(p, normal, h) : gearsColour(p, normal, h);

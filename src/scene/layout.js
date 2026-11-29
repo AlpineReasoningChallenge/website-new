@@ -14,7 +14,10 @@ export const BLOCKS = {
 };
 
 const AXIS_BIG = [-1.2, 0.1];
-const REACH = 2.87; // the two pitch circles just touch
+// A touch further apart than the pitch circles (2.86), so that a tooth tip never comes closer to
+// the other gear than 0.077. That is more than the longest edge in the phone mesh (0.070); any
+// closer and the surface joins the two gears with a web.
+const REACH = 2.94;
 const TURN = -0.07; // the line between the axles, measured on the paper
 
 export const GEARS = {
