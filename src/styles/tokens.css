@@ -99,35 +99,36 @@
   --dur-slow: 800ms;
 }
 
-/* Dark: the logo's night sky. The theme is set on <html> before the page paints (Base.astro). */
+/* Dark: the logo's own setting, teal on near-black. The greys carry only a hint of teal, so the
+   teal is the one strong colour. The theme is set on <html> before the page paints (Base.astro). */
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --paper: #09151c;
-  --mist: #0d1d25;
-  --mist-2: #142832;
-  --card: #10222b;
-  --line: #1d343e;
-  --line-2: #2f4f5a;
+  --paper: #0b0f10;
+  --mist: #101617;
+  --mist-2: #192122;
+  --card: #151c1d;
+  --line: #242d2f;
+  --line-2: #3a4749;
   --veil: rgb(255 255 255 / 0.06);
-  --field-border: #52757f;
+  --field-border: #5f7275;
 
-  --ink: #eef7f6;
-  --ink-2: #bbced0;
-  --ink-3: #8fa9ad;
+  --ink: #f0f5f4;
+  --ink-2: #c0cbca;
+  --ink-3: #94a4a3;
 
-  --strong: #eef7f6;
-  --strong-hover: #cde4e2;
-  --on-strong: #09151c;
+  --strong: #e8efee;
+  --strong-hover: #ccd9d7;
+  --on-strong: #0b0f10;
 
   --teal-hover: #74e1ce;
   --teal-ink: #67ddc9;
   --teal-ink-hover: #9debdc;
-  --teal-wash: #11313a;
+  --teal-wash: #112825;
   --note-long: #137261;
   --on-note-long: #ffffff;
 
-  --panel: #0f3039;
+  --panel: #0f2a28;
   --on-panel: #eef7f6;
   --panel-arc: #52d5bf;
   --panel-line: rgb(238 247 246 / 0.34);
@@ -135,8 +136,9 @@
   --panel-button: #52d5bf;
   --panel-on-button: #07171d;
 
-  --night: #050e13;
-  --night-line: #1a2e36;
+  --night: #07090a;
+  --night-line: #1b2426;
+  --on-night-2: #99a9a8;
 
   --danger: #ffa08a;
 

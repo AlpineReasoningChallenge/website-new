@@ -138,7 +138,7 @@ const isNight = () => root.dataset.theme === 'dark';
 function applyTheme(theme) {
   root.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = theme === 'dark' ? '#09151c' : '#ffffff';
+  if (meta) meta.content = theme === 'dark' ? '#0b0f10' : '#ffffff';
   for (const button of document.querySelectorAll('[data-theme-toggle]')) {
     const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
     button.setAttribute('aria-label', label);
