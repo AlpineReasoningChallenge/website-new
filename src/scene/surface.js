@@ -35,10 +35,14 @@ import {
   accentFragment,
 } from './shaders.js';
 import { createSolids } from './solids.js';
+import { gearAngles } from './layout.js';
 
 const HALF_X = 5.1;
 const HALF_Z = 3.0;
 const FOV = 24;
+// The first and last tenth of a move to or from the blocks or gears swaps the crisp solid for
+// the surface's own copy of it, which is what does the morphing.
+const HANDOVER = 0.1;
 
 // How the camera looks at each shape. el: height angle, yaw: turn, fit: the box kept in frame.
 const VIEWS = {
@@ -251,6 +255,9 @@ export function createSurface(canvas, options = {}) {
     uNight: { value: night ? 1 : 0 },
     uSun: { value: new Vector3(-0.52, 0.66, 0.54) },
     uRipple: { value: new Vector3(0, 0, 99) },
+    uCopy: { value: new Vector2(1, 1) },
+    uInset: { value: new Vector2(0, 0) },
+    uGears: { value: new Vector2(0, 0) },
     uFrom: { value: VIEWS[sequence[0]].id },
     uTo: { value: VIEWS[sequence[0]].id },
     uMix: { value: 0 },
@@ -378,11 +385,29 @@ export function createSurface(canvas, options = {}) {
     const { a, b, t } = viewAt(phase);
     uniforms.uFrom.value = a.id;
     uniforms.uTo.value = b.id;
-    // Next to a solid shape the surface waits (or finishes early), so the two never cross.
-    const solidA = a.id !== b.id && a.id >= 3;
-    const solidB = a.id !== b.id && b.id >= 3;
-    uniforms.uMix.value = solidA && !solidB ? clamp((t - 0.34) / 0.66, 0, 1) : solidB && !solidA ? clamp(t / 0.66, 0, 1) : t;
     uniforms.uTime.value = reduced ? 1.2 : time;
+    const angles = gearAngles(uniforms.uTime.value);
+    uniforms.uGears.value.set(angles[0], angles[1]);
+
+    // The handover. Leaving blocks or gears: the surface's copy rises inside the solid, the solid
+    // shrinks away, and the copy morphs. Arriving: the copy finishes morphing, the solid grows
+    // around it, and the copy sinks inside.
+    const moving = a !== b;
+    const leaves = moving && a.id >= 3;
+    const enters = moving && b.id >= 3;
+    const from = leaves ? HANDOVER : 0;
+    const to = enters ? 1 - HANDOVER : 1;
+    uniforms.uMix.value = clamp((t - from) / (to - from), 0, 1);
+    const half = HANDOVER / 2;
+    const growA = a.id >= 3 ? (moving ? clamp((HANDOVER - t) / half, 0, 1) : 1) : 0;
+    const growB = enters ? clamp((t - (1 - HANDOVER)) / half, 0, 1) : 0;
+    uniforms.uCopy.value.set(
+      a.id >= 3 ? (moving ? clamp(t / half, 0, 1) : 0) : 1,
+      b.id >= 3 ? (moving ? clamp((1 - t) / half, 0, 1) : 0) : 1,
+    );
+    // Shrink the copy by about a mesh cell while the solid is around it.
+    const inset = Math.max(0.045, ((2 * HALF_X) / cols) * 0.9);
+    uniforms.uInset.value.set(growA * inset, growB * inset);
 
     // The opening: the range rises, then the star shoots in and leaves its arc behind it.
     const opening = intro && !reduced && !still;
@@ -422,14 +447,9 @@ export function createSurface(canvas, options = {}) {
     glow.scale.setScalar((2.1 + flying * 0.9) * pulse);
     glow.material.opacity = shown * (night ? 1 : flying * 0.85);
 
-    // Solids sink away before the next surface rises, and rise only once the paper is nearly flat.
     for (const [key, solid] of Object.entries(solids)) {
       const id = Number(key);
-      let presence = 0;
-      if (a.id === b.id) presence = a.id === id ? 1 : 0;
-      else if (a.id === id) presence = clamp(1 - t / 0.5, 0, 1);
-      else if (b.id === id) presence = clamp((t - 0.5) / 0.48, 0, 1);
-      solid.update(presence, uniforms.uTime.value, uniforms.uRipple.value);
+      solid.update(a.id === id ? growA : b.id === id ? growB : 0, angles, uniforms.uRipple.value);
     }
 
     placeCamera(a, b, t, time);

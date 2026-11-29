@@ -1,4 +1,110 @@
 // GLSL for the morphing surface. Shape ids: 0 peaks, 1 waves, 2 plot, 3 blocks, 4 gears.
+import { BLOCKS, GEARS, PALETTE, SOLID_SUN } from './layout.js';
+
+const num = (v) => v.toFixed(4);
+const v2 = ([x, y]) => `vec2(${num(x)}, ${num(y)})`;
+const rgb = (hex) => `vec3(${[16, 8, 0].map((s) => num(((hex >> s) & 255) / 255)).join(', ')})`;
+
+// Pascal's triangle and the gears as heights, so the surface can morph into and out of them.
+// 'inset' shrinks them slightly while the crisp solid is taking over, so they stay inside it.
+const solidShapes = /* glsl */ `
+float choose(float n, float k) {
+  float c = 1.0;
+  for (int i = 1; i <= 6; i++) {
+    if (float(i) <= k + 0.5) c *= (n - k + float(i)) / float(i);
+  }
+  return c;
+}
+
+// The column nearest a point: its centre and its full height.
+vec3 blockAt(vec2 p) {
+  float row = clamp(floor((p.y - (${num(BLOCKS.backZ)})) / ${num(BLOCKS.spacingZ)} + 0.5), 0.0, 6.0);
+  float col = clamp(floor(p.x / ${num(BLOCKS.spacingX)} + row * 0.5 + 0.5), 0.0, row);
+  vec2 centre = vec2((col - row * 0.5) * ${num(BLOCKS.spacingX)}, ${num(BLOCKS.backZ)} + row * ${num(BLOCKS.spacingZ)});
+  return vec3(centre, ${num(BLOCKS.base)} + choose(row, col) * ${num(BLOCKS.unit)});
+}
+
+// Rises from 0 to 1 over about a mesh cell where d crosses zero.
+float edgeStep(float d) {
+  return smoothstep(-0.022, 0.022, d);
+}
+
+float blocksShape(vec2 p, float inset) {
+  vec3 block = blockAt(p);
+  vec2 d = abs(p - block.xy) - (${v2([BLOCKS.halfX, BLOCKS.halfZ])} - inset);
+  return (1.0 - edgeStep(max(d.x, d.y))) * block.z;
+}
+
+float gearShape(vec2 q, float radius, float teeth, float angle, float inset) {
+  float r = length(q);
+  float local = atan(-q.y, q.x) - angle;
+  float pitch = 6.2831853 / teeth;
+  // The inset narrows each tooth from the sides as well as from its tip.
+  float fromTooth = abs(fract(local / pitch - 0.4 + 0.5) - 0.5) + inset / (radius * pitch);
+  float rim = radius - ${num(GEARS.tooth)} + ${num(2 * GEARS.tooth)} * clamp((0.23 - fromTooth) / 0.11, 0.0, 1.0);
+  float body = (1.0 - edgeStep(r - rim + inset)) * edgeStep(r - ${num(GEARS.bore)} - inset);
+  // Five windows between the hub and the rim leave five spokes.
+  float sector = 6.2831853 / 5.0;
+  float fromSpoke = abs(fract((local - ${num(GEARS.spokeStart)}) / sector + 0.5) - 0.5) * sector;
+  float window = edgeStep(r - ${num(GEARS.windowInner)} + inset)
+    * (1.0 - edgeStep(r - (radius - ${num(GEARS.rimWidth)}) - inset))
+    * edgeStep(r * sin(min(fromSpoke, 1.5707963)) - ${num(GEARS.spokeHalf)} + inset);
+  float hub = 1.0 - edgeStep(r - ${num(GEARS.hub)} + inset);
+  return body * (1.0 - window) * mix(${num(GEARS.bodyTop)}, ${num(GEARS.hubTop)}, hub);
+}
+
+float gearsShape(vec2 p, vec2 angles, float inset) {
+  float big = gearShape(p - ${v2(GEARS.big.at)}, ${num(GEARS.big.radius)}, ${num(GEARS.big.teeth)}, angles.x, inset);
+  float small = gearShape(p - ${v2(GEARS.small.at)}, ${num(GEARS.small.radius)}, ${num(GEARS.small.teeth)}, angles.y, inset);
+  return max(big, small);
+}
+`;
+
+// The same colours and light as the crisp solids, so swapping one for the other is hard to see.
+const solidColours = /* glsl */ `
+vec3 solidShade(vec3 cap, vec3 side, vec3 deep, vec3 n, float up) {
+  float diffuse = clamp(dot(n, normalize(vec3(${SOLID_SUN.map(num).join(', ')}))), 0.0, 1.0);
+  float top = smoothstep(0.55, 0.96, n.y);
+  vec3 wall = mix(deep, side, smoothstep(0.0, 0.82, diffuse));
+  wall *= mix(0.86, 1.0, smoothstep(0.0, 1.0, up));
+  return mix(wall, cap * (0.93 + 0.1 * diffuse), top);
+}
+
+// 1 where a column or a gear stands (and just around it), 0 on the open paper between them.
+float footprint(float id, vec2 p) {
+  if (id < 2.5) return 0.0;
+  float away;
+  if (id < 3.5) {
+    vec2 d = abs(p - blockAt(p).xy) - ${v2([BLOCKS.halfX, BLOCKS.halfZ])};
+    away = max(d.x, d.y);
+  } else {
+    away = min(length(p - ${v2(GEARS.big.at)}) - ${num(GEARS.big.radius + GEARS.tooth)},
+      length(p - ${v2(GEARS.small.at)}) - ${num(GEARS.small.radius + GEARS.tooth)});
+  }
+  return 1.0 - smoothstep(0.02, 0.07, away);
+}
+
+vec3 blocksColour(vec2 p, vec3 n, float up) {
+  float height = blockAt(p).z;
+  float mid = smoothstep(0.35, 1.35, height);
+  float tall = smoothstep(1.7, 2.6, height);
+  vec3 cap = mix(mix(mix(${rgb(PALETTE.pale[0])}, ${rgb(PALETTE.teal[0])}, mid), ${rgb(PALETTE.deep[0])}, tall),
+    mix(mix(${rgb(PALETTE.nightPale[0])}, ${rgb(PALETTE.nightTeal[0])}, mid), ${rgb(PALETTE.nightDeep[0])}, tall), uNight);
+  vec3 side = mix(mix(mix(${rgb(PALETTE.pale[1])}, ${rgb(PALETTE.teal[1])}, mid), ${rgb(PALETTE.deep[1])}, tall),
+    mix(mix(${rgb(PALETTE.nightPale[1])}, ${rgb(PALETTE.nightTeal[1])}, mid), ${rgb(PALETTE.nightDeep[1])}, tall), uNight);
+  vec3 deep = mix(mix(mix(${rgb(PALETTE.pale[2])}, ${rgb(PALETTE.teal[2])}, mid), ${rgb(PALETTE.deep[2])}, tall),
+    mix(mix(${rgb(PALETTE.nightPale[2])}, ${rgb(PALETTE.nightTeal[2])}, mid), ${rgb(PALETTE.nightDeep[2])}, tall), uNight);
+  return solidShade(cap, side, deep, n, up);
+}
+
+vec3 gearsColour(vec2 p, vec3 n, float up) {
+  float small = step(length(p - ${v2(GEARS.small.at)}) - ${num(GEARS.small.radius)}, length(p - ${v2(GEARS.big.at)}) - ${num(GEARS.big.radius)});
+  vec3 cap = mix(mix(${rgb(PALETTE.teal[0])}, ${rgb(PALETTE.frost[0])}, small), mix(${rgb(PALETTE.nightTeal[0])}, ${rgb(PALETTE.nightFrost[0])}, small), uNight);
+  vec3 side = mix(mix(${rgb(PALETTE.teal[1])}, ${rgb(PALETTE.frost[1])}, small), mix(${rgb(PALETTE.nightTeal[1])}, ${rgb(PALETTE.nightFrost[1])}, small), uNight);
+  vec3 deep = mix(mix(${rgb(PALETTE.teal[2])}, ${rgb(PALETTE.frost[2])}, small), mix(${rgb(PALETTE.nightTeal[2])}, ${rgb(PALETTE.nightFrost[2])}, small), uNight);
+  return solidShade(cap, side, deep, n, up);
+}
+`;
 
 const noise = /* glsl */ `
 vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
@@ -134,11 +240,17 @@ float bakedHeight(vec2 p) {
   return t.r + t.a;
 }
 
-float shapeHeight(float id, vec2 p, float t) {
+${solidShapes}
+
+// copy: how much of a blocks or gears shape the surface is drawing (0 once the solid has it).
+float shapeHeight(float id, vec2 p, float t, float copy, float inset) {
   if (id < 0.5) return bakedHeight(p);
   if (id < 1.5) return wavesShape(p, t);
   if (id < 2.5) return plotShape(p);
-  return 0.0; // 3 and 4: flat graph paper under the solids (see solids.js)
+  if (copy <= 0.0) return 0.0;
+  float h = id < 3.5 ? blocksShape(p, inset) : gearsShape(p, uGears, inset);
+  // A hair lower while the solid is there too, so their tops never fight.
+  return h * copy * (inset > 0.0 ? 0.985 : 1.0);
 }
 `;
 
@@ -178,6 +290,9 @@ uniform float uStep;
 uniform sampler2D uPeaks;
 uniform vec2 uHalf;
 uniform vec3 uRipple; // where it started (x, z) and its age in seconds
+uniform vec2 uCopy; // for the shapes being left and entered
+uniform vec2 uInset;
+uniform vec2 uGears; // the gears' angles
 varying float vWave;
 varying vec3 vPos;
 varying vec3 vNormalW;
@@ -197,9 +312,9 @@ float morphAt(vec2 p) {
 float heightAt(vec2 p) {
   float m = morphAt(p);
   float h;
-  if (m <= 0.0) h = shapeHeight(uFrom, p, uTime);
-  else if (m >= 1.0) h = shapeHeight(uTo, p, uTime);
-  else h = mix(shapeHeight(uFrom, p, uTime), shapeHeight(uTo, p, uTime), m);
+  if (m <= 0.0) h = shapeHeight(uFrom, p, uTime, uCopy.x, uInset.x);
+  else if (m >= 1.0) h = shapeHeight(uTo, p, uTime, uCopy.y, uInset.y);
+  else h = mix(shapeHeight(uFrom, p, uTime, uCopy.x, uInset.x), shapeHeight(uTo, p, uTime, uCopy.y, uInset.y), m);
   // The opening: the range grows out of the grid, middle first.
   float rise = clamp(uRise * 1.5 - abs(p.x) * 0.095, 0.0, 1.0);
   return h * (1.0 - pow(1.0 - rise, 3.0));
@@ -228,6 +343,7 @@ void main() {
 `;
 
 export const surfaceFragment = /* glsl */ `
+uniform vec2 uGears;
 uniform float uFrom;
 uniform float uTo;
 uniform vec2 uHalf;
@@ -259,6 +375,9 @@ const vec3 N_LOW = vec3(0.055, 0.155, 0.19);
 const vec3 N_CREST = vec3(0.68, 0.96, 0.9);
 const vec3 N_AIR = vec3(0.036, 0.083, 0.11);
 const vec3 N_GRID = vec3(0.33, 0.8, 0.72);
+
+${solidShapes}
+${solidColours}
 
 // (height, left-face share, spurs and rock)
 vec3 peaksAt(vec2 p) {
@@ -313,7 +432,7 @@ vec3 mountainColor(vec2 p, vec3 meshNormal, float exact) {
   return col * (1.0 + max(cavity, -0.5) * 0.06);
 }
 
-vec3 shapeColor(float id, vec3 n, float h, vec2 p, float exact) {
+vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact) {
   if (id < 0.5) return mountainColor(p, n, exact);
   vec3 light = normalize(vec3(0.55, 0.78, 0.42));
   if (id < 2.5) {
@@ -329,8 +448,9 @@ vec3 shapeColor(float id, vec3 n, float h, vec2 p, float exact) {
     vec3 moon = mix(moonBase * vec3(0.4, 0.5, 0.56), moonBase * 1.08, lit);
     return mix(day, moon, uNight);
   }
-  // The flat sheet under the solids takes the page's own colour, so it never flashes in a morph.
-  return mix(SNOW, N_AIR, uNight);
+  // Blocks and gears: flat paper takes the page's own colour, so it never flashes in a morph.
+  vec3 solid = id < 3.5 ? blocksColour(p, flatN, h) : gearsColour(p, flatN, h);
+  return mix(mix(SNOW, N_AIR, uNight), solid, smoothstep(0.01, 0.07, h) * footprint(id, p));
 }
 
 // Shapes drawn on graph paper: only the raised parts are solid.
@@ -341,10 +461,16 @@ float onPaper(float id) {
 void main() {
   vec3 n = normalize(vNormalW);
 
+  // Columns and gear teeth are lit mostly by their flat faces, softened a little so that walls
+  // crossing the mesh at a slant don't come out striped.
+  vec3 flatN = normalize(cross(dFdx(vPos), dFdy(vPos)));
+  if (flatN.y < 0.0) flatN = -flatN;
+  flatN = normalize(mix(flatN, n, 0.55));
+
   // Per-pixel mountain detail only holds while the surface really is the mountains.
   float risen = smoothstep(0.9, 1.0, vRise);
-  vec3 colFrom = shapeColor(uFrom, n, vH, vPos.xz, (1.0 - smoothstep(0.0, 0.3, vM)) * risen);
-  vec3 colTo = shapeColor(uTo, n, vH, vPos.xz, smoothstep(0.7, 1.0, vM) * risen);
+  vec3 colFrom = shapeColor(uFrom, n, flatN, vH, vPos.xz, (1.0 - smoothstep(0.0, 0.3, vM)) * risen);
+  vec3 colTo = shapeColor(uTo, n, flatN, vH, vPos.xz, smoothstep(0.7, 1.0, vM) * risen);
   vec3 col = mix(colFrom, colTo, vM);
 
   // Plot lines every quarter unit, held to about one screen pixel.
@@ -358,18 +484,20 @@ void main() {
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   vec3 lineCol = mix(lum < 0.62 ? vec3(1.0) : GRID, N_GRID, uNight);
   float lineStrength = mix(lum < 0.62 ? 0.24 : 0.17, 0.2, uNight);
-  // No plot lines across the mountain faces, where they would read as scratches.
+  // No plot lines across the mountain faces, where they would read as scratches, or on the
+  // raised parts of the columns and gears.
   float mountain = mix(1.0 - step(0.5, uFrom), 1.0 - step(0.5, uTo), vM);
-  lineStrength *= 1.0 - mountain;
+  float blocky = mix(footprint(uFrom, vPos.xz), footprint(uTo, vPos.xz), vM) * smoothstep(0.012, 0.075, vH);
+  lineStrength *= (1.0 - mountain) * (1.0 - blocky);
   col = mix(col, lineCol, line * lineStrength);
 
   // Soft shade where slopes meet the paper, and a little air towards the back.
-  col *= mix(1.0, mix(0.93, 1.0, smoothstep(0.0, 0.5, vH)), paper);
-  col = mix(col, mix(vec3(1.0), N_AIR, uNight), smoothstep(-0.9, -3.0, vPos.z) * mix(0.42, 0.55, uNight));
+  col *= mix(1.0, mix(0.93, 1.0, smoothstep(0.0, 0.5, vH)), paper * (1.0 - blocky));
+  col = mix(col, mix(vec3(1.0), N_AIR, uNight), smoothstep(-0.9, -3.0, vPos.z) * mix(0.42, 0.55, uNight) * (1.0 - blocky));
 
   // The sheet fades out at its edges, but solid columns and gears stay whole.
   float edge = 1.0 - smoothstep(0.74, 1.0, length(vPos.xz / uHalf));
-  edge = mix(edge, 1.0, mountain * (1.0 - ground));
+  edge = mix(edge, 1.0, max(mountain * (1.0 - ground), blocky));
   float alpha = mix(1.0, line * mix(0.2, 0.17, uNight), ground);
   col = mix(col, mix(GRID, N_GRID, uNight), ground);
   // The ripple lights up as it passes, most visibly on the graph paper.
