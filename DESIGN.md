@@ -66,6 +66,16 @@ commas and colons ("9 : 00").
 `src/scene/surface.js` draws one graph-paper sheet whose heights are computed on the GPU
 (`shaders.js`), so it can morph between shapes.
 
+**Lines:** graph paper only on flat paper. Curved shapes (`waves`, `plot`) carry contour lines,
+like a map: they follow the shape. A square grid draped over a curved surface looked messy to
+the owner, and lines that switched between white and dark along their length read as scratches.
+So each line is only a darker (at night, lighter) shade of what it crosses, and its height is
+worked out per pixel (`levelOf`), so it stays smooth.
+
+**The gears:** each pixel takes its colour from whichever gear's own outline is nearer, and the
+axles sit far enough apart (`REACH` in `layout.js`) that a tooth never comes within a mesh
+cell of the other gear.
+
 **Every change of shape must be a true morph:** one shape turns directly into the next. Never
 flatten to blank paper and then bring the next shape up. The owner noticed this at once.
 

@@ -321,11 +321,15 @@ vec3 peaksData(vec2 p) {
 }
 `;
 
-const shapes = /* glsl */ `
+// The two smooth shapes. The fragment shader uses them too, to draw their contour lines.
+const curves = /* glsl */ `
 // 1. Two sources making an interference pattern (science).
 float wavesShape(vec2 p, float t) {
-  float d1 = length(p - vec2(-1.65, -0.35));
-  float d2 = length(p - vec2(1.65, -0.35));
+  // Rounded off at each source, where a plain distance comes to a sharp point.
+  vec2 a = p - vec2(-1.65, -0.35);
+  vec2 b = p - vec2(1.65, -0.35);
+  float d1 = sqrt(dot(a, a) + 0.07);
+  float d2 = sqrt(dot(b, b) + 0.07);
   float w = sin(d1 * 5.4 - t * 2.6) / (1.0 + d1 * 0.5) + sin(d2 * 5.4 - t * 2.6) / (1.0 + d2 * 0.5);
   return 0.56 + 0.3 * w;
 }
@@ -335,6 +339,9 @@ float plotShape(vec2 p) {
   float r = length(p * vec2(0.98, 1.12)) * 2.75 + 0.0001;
   return 0.66 + 2.35 * sin(r) / r;
 }
+`;
+
+const shapes = /* glsl */ `
 
 // The mountains never change, so they are worked out once into a texture.
 float bakedHeight(vec2 p) {
@@ -407,6 +414,7 @@ ${settling}
 #ifdef SOLIDS
 ${solidShapes}
 #endif
+${curves}
 ${shapes}
 
 // The morph sweeps across from left to right instead of moving everything at once.
@@ -537,6 +545,7 @@ export const surfaceFragment = /* glsl */ `
 uniform vec2 uPixels; // the canvas size in pixels
 uniform vec2 uMargin; // how much of it, at each side and at top and bottom, the sheet fades over
 uniform vec2 uGears;
+uniform float uTime;
 uniform float uFrom;
 uniform float uTo;
 uniform vec2 uHalf;
@@ -574,6 +583,15 @@ ${settling}
 ${solidShapes}
 ${solidColours}
 #endif
+${curves}
+
+// The height that contour lines are drawn from: worked out exactly for the smooth shapes, so the
+// lines stay smooth where the mesh's flat triangles would make them wobble.
+float levelOf(float id) {
+  if (id > 0.5 && id < 1.5) return wavesShape(vPos.xz, uTime) + vWave * 0.3;
+  if (id > 1.5 && id < 2.5) return plotShape(vPos.xz) + vWave * 0.3;
+  return vPos.y;
+}
 
 // (height, left-face share, spurs and rock)
 vec3 peaksAt(vec2 p) {
@@ -692,7 +710,7 @@ void main() {
     : colFrom;
   vec3 col = mix(colFrom, colTo, vM);
 
-  // Plot lines every quarter unit, held to about one screen pixel.
+  // Graph paper every quarter unit, held to about one screen pixel. It only shows on flat paper.
   vec2 coord = vPos.xz / 0.25;
   vec2 g = abs(fract(coord - 0.5) - 0.5) / max(fwidth(coord), vec2(0.0001));
   float line = 1.0 - clamp(min(g.x, g.y), 0.0, 1.0);
@@ -706,22 +724,27 @@ void main() {
   float wall = (1.0 - smoothstep(0.55, 0.85, flatN.y)) * standing;
   float ground = (1.0 - smoothstep(0.012, 0.075, vH)) * paper * (1.0 - wall);
 
-  float lum = dot(col, vec3(0.299, 0.587, 0.114));
-  vec3 lineCol = mix(lum < 0.62 ? vec3(1.0) : GRID, N_GRID, uNight);
-  float lineStrength = mix(lum < 0.62 ? 0.24 : 0.17, 0.2, uNight);
-  // No plot lines across the mountain faces, where they would read as scratches, or on the
-  // raised parts of the columns and gears.
+  // Curved surfaces are marked with contour lines, like a map: they follow the shape instead of
+  // cutting across it. Each is a darker (at night, lighter) shade of whatever it crosses, so it
+  // looks the same from end to end. None on the mountains or the raised columns and gears.
+  float levels = mix(levelOf(uFrom), levelOf(uTo), vM) / 0.1;
+  float spread = max(fwidth(levels), 0.0001);
+  float contour = 1.0 - clamp(abs(fract(levels - 0.5) - 0.5) / spread - 0.1, 0.0, 1.0);
+  // They fade where they would crowd into a smear, and where the surface is too flat for them.
+  contour *= (1.0 - smoothstep(0.3, 0.6, spread)) * smoothstep(0.012, 0.045, spread);
   float mountain = mix(1.0 - step(0.5, uFrom), 1.0 - step(0.5, uTo), vM);
   float blocky = standing * max(smoothstep(0.012, 0.075, vH), wall);
-  lineStrength *= (1.0 - mountain) * (1.0 - blocky);
-  col = mix(col, lineCol, line * lineStrength);
+  vec3 inked = mix(col * vec3(0.62, 0.8, 0.79), mix(col, N_CREST, 0.55), uNight);
+  col = mix(col, inked, contour * mix(0.86, 0.7, uNight) * (1.0 - mountain) * (1.0 - blocky) * (1.0 - ground));
 
   // Soft shade where slopes meet the paper, and a little air towards the back.
   col *= mix(1.0, mix(0.93, 1.0, smoothstep(0.0, 0.5, vH)), paper * (1.0 - blocky));
   col = mix(col, mix(vec3(1.0), N_AIR, uNight), smoothstep(-0.9, -3.0, vPos.z) * mix(0.42, 0.55, uNight) * (1.0 - blocky));
 
-  // The sheet fades out at its edges, but solid columns and gears stay whole.
-  float edge = 1.0 - smoothstep(0.74, 1.0, length(vPos.xz / uHalf));
+  // The sheet fades out at its edges, but solid columns and gears stay whole. The smooth shapes
+  // fade over a narrower band: a wide one leaves their rim looking smudged.
+  float curved = mix(step(0.5, uFrom) * step(uFrom, 2.5), step(0.5, uTo) * step(uTo, 2.5), vM);
+  float edge = 1.0 - smoothstep(mix(0.74, 0.84, curved), mix(1.0, 0.99, curved), length(vPos.xz / uHalf));
   edge = mix(edge, 1.0, max(mountain * (1.0 - ground), blocky));
   float alpha = mix(1.0, line * mix(0.2, 0.17, uNight), ground);
   col = mix(col, mix(GRID, N_GRID, uNight), ground);
