@@ -1,5 +1,5 @@
-// GLSL for the morphing surface. Shape ids: 0 peaks, 1 waves, 2 plot, 3 blocks, 4 gears.
-import { BLOCKS, GEARS, PALETTE, SOLID_SUN } from './layout.js';
+// GLSL for the morphing surface. Shape ids: 0 peaks, 1 waves, 2 plot, 3 blocks, 4 gears, 5 fib.
+import { BLOCKS, FIB, FIB_HALF, FIB_TILES, FIB_UNIT, GEARS, PALETTE, SOLID_SUN } from './layout.js';
 
 const num = (v) => v.toFixed(4);
 const v2 = ([x, y]) => `vec2(${num(x)}, ${num(y)})`;
@@ -13,6 +13,52 @@ const solidShapes = /* glsl */ `
 // Solids come in two kinds: the gears, and shapes made of upright boxes (Pascal's triangle).
 bool isGears(float id) {
   return id > 3.5 && id < 4.5;
+}
+
+bool isFib(float id) {
+  return id > 4.5;
+}
+
+// The Fibonacci staircase: unit blocks on a grid, grouped into squares. Each square's lower-left
+// corner and side, in blocks, and its height; then the circle its piece of the spiral lies on.
+const vec4 FIB_TILE[6] = vec4[6](
+  ${FIB_TILES.map((t) => `vec4(${num(t.corner[0])}, ${num(t.corner[1])}, ${num(t.side)}, ${num(t.height)})`).join(',\n  ')});
+const vec4 FIB_TURN[6] = vec4[6](
+  ${FIB.map((s) => `vec4(${num(s.pivot[0])}, ${num(s.pivot[1])}, ${num(s.radius)}, ${num(s.from)})`).join(',\n  ')});
+uniform float uFibClock; // seconds since the staircase began to grow
+uniform vec3 uFibTap; // where it was last tapped (x, z) and how many seconds ago
+uniform vec2 uFibWave; // where the wave of rising blocks is along the spiral (0 to 6), and its strength
+
+// The centre of the block nearest a point.
+vec2 fibBlock(vec2 p) {
+  vec2 at = vec2(p.x / ${num(FIB_UNIT)} - 2.5, 2.0 - p.y / ${num(FIB_UNIT)});
+  vec2 cell = clamp(floor(at), vec2(-9.0, -2.0), vec2(3.0, 5.0)) + 0.5;
+  return vec2((cell.x + 2.5) * ${num(FIB_UNIT)}, -(cell.y - 2.0) * ${num(FIB_UNIT)});
+}
+
+// A block's height: its square's step, plus a lift while the wave passes. How far along the spiral
+// a block is comes from its angle round the circle of its square.
+float fibHeight(vec2 p) {
+  vec2 centre = fibBlock(p);
+  vec2 cell = vec2(centre.x / ${num(FIB_UNIT)} - 2.5, 2.0 - centre.y / ${num(FIB_UNIT)});
+  for (int i = 0; i < 6; i++) {
+    vec2 inside = cell - FIB_TILE[i].xy;
+    if (min(inside.x, inside.y) > 0.0 && max(inside.x, inside.y) < FIB_TILE[i].z) {
+      vec2 from = centre - FIB_TURN[i].xy;
+      float turned = mod(FIB_TURN[i].w - atan(-from.y, from.x) + 0.785398, 6.2831853) - 0.785398;
+      float along = float(i) + clamp(turned / 1.5707963, 0.0, 1.0);
+      // They grow in the order of the numbers, block after block round each quarter circle, so a
+      // whole square never appears all at once.
+      float since = uFibClock - 0.05 - (5.0 - float(i)) * 0.19 - 0.42 * (along - float(i));
+      float grown = smoothstep(0.0, 0.62, since);
+      float gap = (uFibWave.x - along) / 0.34;
+      // A tap sends a ring outwards. Each block rises with it whole, so every edge stays sharp.
+      float ring = (length(centre - uFibTap.xy) - uFibTap.z * 3.2) / 0.34;
+      float tapped = uFibTap.z < 2.6 ? exp(-ring * ring) * exp(-uFibTap.z * 0.95) : 0.0;
+      return FIB_TILE[i].w * grown + 0.36 * uFibWave.y * exp(-gap * gap) + 0.3 * tapped;
+    }
+  }
+  return 0.0;
 }
 
 float choose(float n, float k) {
@@ -39,19 +85,21 @@ float blockHeight(vec2 p) {
   return ${num(BLOCKS.base)} + choose(cell.x, cell.y) * ${num(BLOCKS.unit)};
 }
 
-// For a shape made of boxes: the box nearest a point, as its centre and half its size.
-vec4 boxAt(float id, vec2 p) {
-  return vec4(cellCentre(cellAt(p)), ${v2([BLOCKS.halfX, BLOCKS.halfZ])});
-}
-
-float boxHeight(float id, vec2 p) {
-  return blockHeight(p);
-}
-
 // Outlines: the distance to the edge of a shape, negative inside it and positive outside.
 float boxDistance(vec2 p, vec4 box) {
   vec2 d = abs(p - box.xy) - box.zw;
   return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+}
+
+// For a shape made of boxes: the box nearest a point, as its centre and half its size.
+vec4 boxAt(float id, vec2 p) {
+  if (isFib(id)) return vec4(fibBlock(p), ${v2([FIB_HALF, FIB_HALF])});
+  return vec4(cellCentre(cellAt(p)), ${v2([BLOCKS.halfX, BLOCKS.halfZ])});
+}
+
+float boxHeight(float id, vec2 p) {
+  if (isFib(id)) return fibHeight(p);
+  return blockHeight(p);
 }
 
 // Half width r1 at y = -half and r2 at y = +half (after Inigo Quilez).
@@ -167,7 +215,11 @@ float footprint(float d) {
 // A soft shadow on the paper, falling away from the light.
 float contactShadow(float id, vec2 p) {
   if (id < 2.5) return 0.0;
-  return 1.0 - smoothstep(-0.02, 0.2, outline(id, p - vec2(0.11, 0.08)));
+  vec2 from = p - vec2(0.11, 0.08);
+  float shade = 1.0 - smoothstep(-0.02, 0.2, outline(id, from));
+  // A block that has barely grown casts barely any shadow.
+  if (isFib(id) && shade > 0.0) shade *= smoothstep(0.02, 0.24, fibHeight(from));
+  return shade;
 }
 
 // At rest, tops face straight up and walls take their direction from the true outline, so curved
@@ -537,6 +589,8 @@ void main() {
   float age = uRipple.z;
   float front = (length(p - uRipple.xy) - age * 3.2) / 0.24;
   float wave = age < 2.6 ? exp(-front * front) * exp(-age * 0.95) : 0.0;
+  // The staircase answers a tap with its own blocks (see fibHeight), not by bending the sheet.
+  if ((m < 0.5 ? uFrom : uTo) > 4.5) wave = 0.0;
   vWave = wave;
   h += wave * 0.3;
   vM = m;
@@ -668,7 +722,7 @@ vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact, floa
   float covered = max(footprint(d), (1.0 - smoothstep(0.55, 0.85, flatN.y)) * (1.0 - smoothstep(0.06, 0.09, d)));
   if (covered <= 0.0) return paperColour;
   vec3 normal = solidNormal(id, p, flatN, n, settled);
-  vec3 solid = isGears(id) ? gearsColour(p, normal, h) : boxColour(boxHeight(id, p), normal, h);
+  vec3 solid = isGears(id) ? gearsColour(p, normal, h) : boxColour(boxHeight(id, p) * (isFib(id) ? 1.55 : 1.0), normal, h);
   solid += 0.075 * bevel(id, p, d, flatN.y, settled);
   float raised = max(smoothstep(0.01, 0.07, h), 1.0 - smoothstep(0.55, 0.85, flatN.y));
   return mix(paperColour, solid, raised * covered);

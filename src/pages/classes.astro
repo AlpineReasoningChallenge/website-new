@@ -27,7 +27,15 @@ const sessions = [
       <a class="button" href={site.newsletter}>Hear about new classes <Icon name="arrow" /></a>
       <a class="button button-line" href="#past">See past classes</a>
     </Fragment>
-    <Surface slot="media" sequence={['plot']} alt="A three-dimensional plot of the surface z = sin r / r." eager />
+    <Surface
+      slot="media"
+      sequence={['fib']}
+      alt="One hundred and four blocks in Fibonacci squares of sizes 1, 1, 2, 3, 5 and 8, stepping up towards the middle, with a spiral climbing over them."
+      caption={'Fibonacci squares: 1² + 1² + 2² + 3² + 5² + 8² =\u00a08\u00a0×\u00a013.'}
+      hint="Tap to send a ripple."
+      intro
+      eager
+    />
   </PageHero>
 
   <section class="section" aria-labelledby="upcoming-heading">

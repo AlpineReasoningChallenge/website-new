@@ -10,8 +10,12 @@ interface Props {
   eager?: boolean;
   /** Tip the view over as the page scrolls away from it. */
   lift?: boolean;
+  /** A line under the picture saying what it shows. */
+  caption?: string;
+  /** What a tap does. Shown only while the 3D is running and moving. */
+  hint?: string;
 }
-const { sequence, alt, intro = false, class: className, eager = false, lift = false } = Astro.props;
+const { sequence, alt, intro = false, class: className, eager = false, lift = false, caption, hint } = Astro.props;
 ---
 
 <div
@@ -26,6 +30,14 @@ const { sequence, alt, intro = false, class: className, eager = false, lift = fa
   <img class="surface-still night" src={`/surface/${sequence[0]}-night.webp`} alt={alt} width="1200" height="800" loading="lazy" decoding="async" />
   <canvas aria-hidden="true"></canvas>
 </div>
+{
+  caption && (
+    <p class="surface-caption">
+      {caption}
+      {hint && <span class="surface-hint">{hint}</span>}
+    </p>
+  )
+}
 
 <style is:global>
   .surface {
@@ -84,6 +96,29 @@ const { sequence, alt, intro = false, class: className, eager = false, lift = fa
   @keyframes surface-still-late {
     to {
       opacity: 1;
+    }
+  }
+
+  .surface-caption {
+    margin-top: var(--s2);
+    text-align: center;
+    font-size: var(--text-sm);
+    font-style: italic;
+    color: var(--ink-2);
+  }
+
+  .surface-hint {
+    display: none;
+  }
+
+  .surface.is-live ~ .surface-caption .surface-hint {
+    display: block;
+  }
+
+  /* With reduced motion the picture holds still and a tap does nothing. */
+  @media (prefers-reduced-motion: reduce) {
+    .surface.is-live ~ .surface-caption .surface-hint {
+      display: none;
     }
   }
 

@@ -46,6 +46,40 @@ export function gearAngles(time) {
   return [big, small];
 }
 
+// The Fibonacci squares 1, 1, 2, 3, 5 and 8, built from unit blocks: 1 + 1 + 4 + 9 + 25 + 64 =
+// 104, which is also the 8 by 13 rectangle they fill. Each square stands a step higher than the
+// one outside it. Listed from the outside of the spiral inwards, in block units with y pointing
+// away from the viewer: lower-left corner, side, and the centre its quarter circle turns about.
+export const FIB_TILES = [
+  { corner: [-9, -2], side: 8, pivot: [-1, -2], height: 0.28 },
+  { corner: [-1, 1], side: 5, pivot: [-1, 1], height: 0.46 },
+  { corner: [1, -2], side: 3, pivot: [1, 1], height: 0.64 },
+  { corner: [-1, -2], side: 2, pivot: [1, 0], height: 0.84 },
+  { corner: [-1, 0], side: 1, pivot: [0, 0], height: 1.04 },
+  { corner: [0, 0], side: 1, pivot: [0, 0], height: 1.24 },
+];
+export const FIB_UNIT = 0.52;
+// The gap between blocks is wider than two cells of the phone mesh (0.10), or their walls break up.
+export const FIB_HALF = (FIB_UNIT - 0.12) / 2;
+/** From block units to a place on the sheet. */
+export const fibPlace = ([x, y]) => [(x + 2.5) * FIB_UNIT, -(y - 2) * FIB_UNIT];
+
+export const FIB = FIB_TILES.map((tile, i) => ({
+  pivot: fibPlace(tile.pivot),
+  radius: tile.side * FIB_UNIT,
+  /** The angle where the spiral enters this square; it turns a quarter circle clockwise. */
+  from: Math.PI - (Math.PI / 2) * i,
+  height: tile.height,
+}));
+
+/** The point a distance along the spiral: 0 is its outer end, FIB.length its middle. */
+export function spiralAt(s) {
+  const i = Math.min(FIB.length - 1, Math.max(0, Math.floor(s)));
+  const square = FIB[i];
+  const angle = square.from - (s - i) * (Math.PI / 2);
+  return [square.pivot[0] + square.radius * Math.cos(angle), square.pivot[1] - square.radius * Math.sin(angle)];
+}
+
 // Top, lit side and shaded side, by day and by night.
 export const PALETTE = {
   pale: [0xdcf5ef, 0x84d3c4, 0x1f8f7d],

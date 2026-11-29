@@ -110,6 +110,16 @@ straight line.
 | `plot` | z = sin r / r | Mathematics |
 | `blocks` | Pascal's triangle, rows 0 to 6 | Algorithmic thinking |
 | `gears` | 18 teeth driving 12 | Engineering |
+| `fib` | Fibonacci squares 1 to 8 as 104 unit blocks, with a wave and the logo's star drawing the spiral | Classes |
+
+**New shapes belong to the same family:** drawn on this graph-paper sheet, as smooth teal
+surfaces or crisp blocks with soft shadows. A separate 3D scene with its own look was turned
+down. Each page's shapes are different from the home page's.
+
+**The staircase** (`fib`) grows block by block when it appears, then loops: the star flies up the
+spiral drawing it, and the blocks under it rise in a wave. A tap lifts whole blocks in a ring
+(`fibHeight`); it never bends the sheet. The line must clear the blocks at every moment, so
+check the clearance if you change heights or timing.
 
 Use it with `<Surface sequence={['peaks']} alt="…" />`. A sequence of several shapes can be
 moved through by scrolling (`data-story` on the home page) or by tabs (`data-tabs` on the

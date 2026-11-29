@@ -34,7 +34,7 @@ import {
   accentVertex,
   accentFragment,
 } from './shaders.js';
-import { gearAngles } from './layout.js';
+import { FIB, gearAngles, spiralAt } from './layout.js';
 
 const HALF_X = 5.1;
 const HALF_Z = 3.0;
@@ -48,11 +48,121 @@ const VIEWS = {
   plot: { id: 2, el: 0.46, yaw: 0.5, target: [0, 0.85, 0], fit: [8.9, 5.3], sway: 0.2, frame: [0.11, 0.08] },
   blocks: { id: 3, el: 0.62, yaw: 0.46, target: [0.1, 0.5, 0.42], fit: [8.7, 5.8], sway: 0.11, frame: [0.08, 0.06] },
   gears: { id: 4, el: 0.9, yaw: 0, target: [0, 0.2, 0], fit: [7.8, 5.0], sway: 0.05, frame: [0.08, 0.06] },
+  fib: { id: 5, el: 0.74, yaw: -0.38, target: [0, 0.45, 0.35], fit: [9.9, 6.53], sway: 0.07, frame: [0.08, 0.06] },
 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => t * t * (3 - 2 * t);
+
+// The Fibonacci staircase at a moment. When it opens, the squares grow in the order of the
+// numbers. Then, over and over, the star flies up the spiral: each square lifts as it passes, and
+// the line it draws stays a while before fading. finished shows it complete, for still pictures.
+const FIB_START = 2.3;
+const FIB_CYCLE = 9;
+const FIB_END = 6.7; // the wave carries on past the middle until it has died away
+function fibState(time, growing, finished) {
+  const n = FIB.length;
+  const lap = finished || time < FIB_START ? null : ((time - FIB_START) / FIB_CYCLE) % 1;
+  // How far the wave has travelled; the star and the line it draws stop at the middle.
+  const wave = lap === null ? 0 : FIB_END * ease(clamp(lap / 0.62, 0, 1));
+  const along = finished ? n : Math.min(n, wave);
+  const strength = finished ? 1 : lap === null ? 0 : 1 - ease(clamp((lap - 0.86) / 0.14, 0, 1));
+  const lifting = lap === null ? 0 : ease(clamp(lap / 0.08, 0, 1)) * (1 - ease(clamp((lap - 0.55) / 0.12, 0, 1)));
+  const clock = growing ? time : 100;
+  const shine = finished ? 1 : lap === null ? 0 : ease(clamp(lap / 0.05, 0, 1)) * (1 - ease(clamp((lap - 0.86) / 0.08, 0, 1)));
+  return { wave, along, lifting, clock, strength, shine };
+}
+
+/** The height that clears the blocks, a distance along the spiral. Each square's stretch climbs
+ *  to the next square's step by the time it gets there, as one smooth curve with no kinks. */
+function fibClear(state, s) {
+  const last = FIB.length - 1;
+  // The star only sets off once every block has grown, so the full heights will do.
+  const at = (k) => FIB[clamp(k, 0, last)].height;
+  const i = Math.min(last, Math.max(0, Math.floor(s)));
+  const u = clamp(s - i, 0, 1);
+  // A Catmull-Rom curve through the height at the start of each square.
+  const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+  const step =
+    0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u);
+  // A block rises by how far along the spiral its own middle is, which can be half a square away
+  // from the line passing over it. So the line stays fully raised that far either side of the wave.
+  const apart = Math.max(0, Math.abs(state.wave - s) - 0.45);
+  return step + 0.36 * state.lifting * Math.exp(-((apart / 0.4) ** 2)) + 0.19;
+}
+
+/** Room for the line and star while a tapped ring of blocks passes under them. */
+function tapLift(tap, x, z) {
+  if (!tap || tap.z > 2.6) return 0;
+  // A block's middle can be this far from a point over its corner.
+  const apart = Math.max(0, Math.abs(Math.hypot(x - tap.x, z - tap.y) - tap.z * 3.2) - 0.4);
+  return 0.3 * Math.exp(-((apart / 0.4) ** 2)) * Math.exp(-tap.z * 0.95);
+}
+
+// The line the star draws up the spiral: a tube like the logo's arc, thin where it began and
+// fuller towards the star. Its points are moved each frame to ride over the blocks.
+function fibTrail() {
+  const segments = 220;
+  const radial = 10;
+  const geometry = new BufferGeometry();
+  const positions = new Float32Array((segments + 1) * (radial + 1) * 3);
+  const normals = new Float32Array(positions.length);
+  const index = [];
+  for (let i = 0; i < segments; i++) {
+    for (let j = 0; j < radial; j++) {
+      const a = i * (radial + 1) + j;
+      const b = a + radial + 1;
+      index.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  geometry.setAttribute('position', new BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new BufferAttribute(normals, 3));
+  geometry.setIndex(index);
+  const mesh = new Mesh(geometry, accentMaterial());
+  mesh.frustumCulled = false;
+  const point = new Vector3();
+  const ahead = new Vector3();
+  const tangent = new Vector3();
+  const side = new Vector3();
+  const lift = new Vector3();
+  const UP = new Vector3(0, 1, 0);
+  const onSpiral = (state, s, into) => {
+    const [x, z] = spiralAt(s);
+    return into.set(x, fibClear(state, s) + tapLift(state.tap, x, z), z);
+  };
+  mesh.userData.shape = (state) => {
+    const reach = Math.max(0.001, state.along);
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments;
+      const s = reach * t;
+      onSpiral(state, s, point);
+      onSpiral(state, Math.min(FIB.length, s + 0.01), ahead);
+      if (ahead.distanceToSquared(point) < 1e-10) onSpiral(state, s - 0.01, ahead).sub(point).negate().add(point);
+      tangent.subVectors(ahead, point).normalize();
+      side.crossVectors(tangent, UP).normalize();
+      lift.crossVectors(side, tangent);
+      // Pointed at both ends, thickening towards the star.
+      const radius = 0.05 * (0.42 + 0.58 * t) * Math.min(1, t * 22) * Math.min(1, (1 - t) * 30 + 0.2);
+      for (let j = 0; j <= radial; j++) {
+        const turn = (j / radial) * Math.PI * 2;
+        const n = (i * (radial + 1) + j) * 3;
+        const nx = Math.cos(turn) * side.x + Math.sin(turn) * lift.x;
+        const ny = Math.cos(turn) * side.y + Math.sin(turn) * lift.y;
+        const nz = Math.cos(turn) * side.z + Math.sin(turn) * lift.z;
+        normals[n] = nx;
+        normals[n + 1] = ny;
+        normals[n + 2] = nz;
+        positions[n] = point.x + nx * radius;
+        positions[n + 1] = point.y + ny * radius;
+        positions[n + 2] = point.z + nz * radius;
+      }
+    }
+    geometry.attributes.position.needsUpdate = true;
+    geometry.attributes.normal.needsUpdate = true;
+  };
+  return mesh;
+}
 
 function gridGeometry(cols, rows) {
   const positions = new Float32Array((cols + 1) * (rows + 1) * 3);
@@ -258,6 +368,9 @@ export function createSurface(canvas, options = {}) {
     uReach: { value: Math.hypot((2 * HALF_X) / cols, (2 * HALF_Z) / rows) * 1.02 },
     uCell: { value: new Vector2((2 * HALF_X) / cols, (2 * HALF_Z) / rows) },
     uGears: { value: new Vector2(0, 0) },
+    uFibClock: { value: 100 },
+    uFibTap: { value: new Vector3(0, 0, 99) },
+    uFibWave: { value: new Vector2(0, 0) },
     uFrom: { value: VIEWS[sequence[0]].id },
     uTo: { value: VIEWS[sequence[0]].id },
     uMix: { value: 0 },
@@ -283,6 +396,12 @@ export function createSurface(canvas, options = {}) {
   star.renderOrder = arc.renderOrder = 2;
   star.material.uniforms.uNight.value = arc.material.uniforms.uNight.value = night ? 1 : 0;
   scene.add(glow, star, arc);
+  const trail = sequence.includes('fib') ? fibTrail() : null;
+  if (trail) {
+    trail.renderOrder = 2;
+    trail.material.uniforms.uNight.value = night ? 1 : 0;
+    scene.add(trail);
+  }
 
   // Draw once with each version now, then wipe the canvas. A graphics chip can leave part of the
   // work of building a shader until it first draws with it, which would drop a frame mid-scroll.
@@ -398,7 +517,8 @@ export function createSurface(canvas, options = {}) {
 
     // The opening: the range rises, then the star shoots in and leaves its arc behind it.
     const opening = intro && !reduced && !still;
-    const rise = opening ? clamp(time / 1.5, 0, 1) : 1;
+    // The staircase has its own way of growing, one square at a time.
+    const rise = opening && sequence[0] !== 'fib' ? clamp(time / 1.5, 0, 1) : 1;
     uniforms.uRise.value = rise;
     const entrance = opening ? clamp((time - 0.85) / 1.35, 0, 1) : 1;
     const landed = opening ? clamp((time - 2.2) / 0.5, 0, 1) : 1;
@@ -407,6 +527,7 @@ export function createSurface(canvas, options = {}) {
     const drift = reduced || still ? 0 : Math.sin(time * 0.21) * 0.07;
     uniforms.uSun.value.set(-0.52 + pointer.x * 0.62 + lift * 0.7 + drift, 0.66 - pointer.y * 0.2, 0.54);
     uniforms.uRipple.value.z = (now - rippleAt) / 1000;
+    uniforms.uFibTap.value.copy(uniforms.uRipple.value);
 
     // The star and arc belong to the peaks and leave when the range turns into something else.
     const mountain = (a.id === 0 ? 1 - ease(clamp(t * 1.8, 0, 1)) : 0) + (b.id === 0 && a.id !== 0 ? ease(clamp((t - 0.45) / 0.55, 0, 1)) : 0);
@@ -433,6 +554,35 @@ export function createSurface(canvas, options = {}) {
     glow.position.set(star.position.x, star.position.y, star.position.z - 0.05);
     glow.scale.setScalar((2.1 + flying * 0.9) * pulse);
     glow.material.opacity = shown * (night ? 1 : flying * 0.85);
+
+    // The Fibonacci staircase borrows the star, which leads a wave of rising blocks up its spiral.
+    const staircase = (a.id === 5 ? 1 - t : 0) + (b.id === 5 && a !== b ? t : 0);
+    if (trail) trail.visible = false;
+    if (staircase > 0) {
+      const state = fibState(time, opening && sequence[0] === 'fib', reduced || still);
+      state.tap = uniforms.uRipple.value;
+      uniforms.uFibClock.value = state.clock;
+      uniforms.uFibWave.value.set(state.wave, state.lifting);
+      const there = clamp(staircase * 2 - 1, 0, 1);
+      trail.visible = state.along > 0.05 && state.strength * there > 0.01;
+      if (trail.visible) {
+        trail.userData.shape(state);
+        trail.material.uniforms.uOpacity.value = state.strength * there;
+      }
+      const seen = state.shine * there;
+      if (seen > 0.01) {
+        const [x, z] = spiralAt(state.along);
+        star.position.set(x, fibClear(state, state.along) + tapLift(state.tap, x, z) + 0.1, z);
+        star.visible = true;
+        star.material.uniforms.uOpacity.value = seen;
+        star.scale.setScalar(0.23);
+        star.rotation.set(-0.35, 0, reduced || still ? 0.14 : 0.14 - state.along * 1.9);
+        glow.visible = night;
+        glow.position.set(x, star.position.y, z - 0.05);
+        glow.scale.setScalar(1.3);
+        glow.material.opacity = seen;
+      }
+    }
 
     uniforms.uMargin.value.set(lerp(a.frame[0], b.frame[0], ease(t)), lerp(a.frame[1], b.frame[1], ease(t)));
     placeCamera(a, b, t, time);
@@ -516,6 +666,7 @@ export function createSurface(canvas, options = {}) {
     setNight(value) {
       night = Boolean(value);
       uniforms.uNight.value = star.material.uniforms.uNight.value = arc.material.uniforms.uNight.value = night ? 1 : 0;
+      if (trail) trail.material.uniforms.uNight.value = uniforms.uNight.value;
       cancelAnimationFrame(frame);
       draw(performance.now());
     },
