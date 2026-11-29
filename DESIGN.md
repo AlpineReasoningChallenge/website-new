@@ -117,7 +117,8 @@ straight line.
 | --- | --- | --- |
 | `peaks` | The logo's three mountains, with its star and arc | ARC |
 | `waves` | Two-source interference | Science |
-| `plot` | z = sin r / r | Mathematics |
+| `swirl` | A spiral wave: three arms turning out of a middle peak | Mathematics |
+| `plot` | z = sin r / r. Not used now; the owner found it too basic. To restore, switch the `maths` line in `index.astro` | (kept) |
 | `blocks` | Pascal's triangle, rows 0 to 6 | Algorithmic thinking |
 | `gears` | 18 teeth driving 12 | Engineering |
 | `fib` | Fibonacci squares 1 to 8 as 104 unit blocks, with a wave and the logo's star drawing the spiral | Classes |

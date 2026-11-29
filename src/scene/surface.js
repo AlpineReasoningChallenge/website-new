@@ -50,6 +50,7 @@ const VIEWS = {
   blocks: { id: 3, solid: true, el: 0.62, yaw: 0.46, target: [0.1, 0.5, 0.42], fit: [8.7, 5.8], sway: 0.11, frame: [0.08, 0.06] },
   gears: { id: 4, solid: true, el: 0.9, yaw: 0, target: [0, 0.2, 0], fit: [7.8, 5.0], sway: 0.05, frame: [0.08, 0.06] },
   fib: { id: 5, solid: true, el: 0.74, yaw: -0.38, target: [0, 0.45, 0.35], fit: [9.9, 6.53], sway: 0.07, frame: [0.08, 0.06] },
+  swirl: { id: 10, el: 0.56, yaw: 0.46, target: [0, 0.82, 0], fit: [8.9, 5.3], sway: 0.18, frame: [0.11, 0.08] },
   saddle: { id: 6, el: 0.6, yaw: 0.36, target: [0, 0.85, 0], fit: [8.6, 5.3], sway: 0.14, frame: [0.11, 0.08] },
   plate: { id: 7, solid: true, el: 0.82, yaw: 0.5, target: [0.5, 0.8, 0.75], fit: [8.4, 5.38], sway: 0.1, frame: [0.08, 0.06] },
   maze: { id: 9, solid: true, el: 0.94, yaw: -0.24, target: [-0.05, 1, 0.55], fit: [10.3, 6.59], sway: 0.07, frame: [0.08, 0.06] },

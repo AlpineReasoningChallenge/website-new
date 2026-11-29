@@ -38,6 +38,11 @@ const event = {
   organizer: { '@type': 'Organization', name: site.name, url: site.url },
 };
 
+// The 3D shape beside the Mathematics step. To bring the old one back, comment out the first
+// line and uncomment the second. (Its code and still pictures are all still here.)
+const maths = { shape: 'swirl', caption: 'A spiral wave: sin(4r − 3θ − 2t), winding out from a middle peak' };
+// const maths = { shape: 'plot', caption: 'The surface z = sin r / r' };
+
 const steps = [
   {
     field: 'Science',
@@ -47,7 +52,7 @@ const steps = [
   {
     field: 'Mathematics',
     title: 'Prove it.',
-    caption: 'The surface z = sin r / r',
+    caption: maths.caption,
   },
   {
     field: 'Algorithmic thinking',
@@ -176,7 +181,7 @@ const steps = [
           <div class="stage-inner">
             <Surface
               class="story-surface"
-              sequence={['waves', 'plot', 'blocks', 'gears', 'peaks']}
+              sequence={['waves', maths.shape, 'blocks', 'gears', 'peaks']}
               alt="A three-dimensional surface that changes shape to match each kind of problem."
             />
             <p class="captions" aria-hidden="true">
@@ -211,8 +216,8 @@ const steps = [
                 A “super prime” is a prime <i>p</i> where 2<i>p</i> + 1 is also prime. From the 2026 Summit STEM
                 Triathlon.
               </p>
-              <img class="step-still day" src="/surface/plot.webp" alt="" width="1200" height="800" loading="lazy" />
-              <img class="step-still night" src="/surface/plot-night.webp" alt="" width="1200" height="800" loading="lazy" />
+              <img class="step-still day" src={`/surface/${maths.shape}.webp`} alt="" width="1200" height="800" loading="lazy" />
+              <img class="step-still night" src={`/surface/${maths.shape}-night.webp`} alt="" width="1200" height="800" loading="lazy" />
             </div>
           </li>
           <li data-step>

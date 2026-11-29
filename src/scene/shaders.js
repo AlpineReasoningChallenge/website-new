@@ -1,5 +1,5 @@
 // GLSL for the morphing surface. Shape ids: 0 peaks, 1 waves, 2 plot, 3 blocks, 4 gears, 5 fib,
-// 6 saddle, 7 plate, 8 lost, 9 maze.
+// 6 saddle, 7 plate, 8 lost, 9 maze, 10 swirl.
 // Each version of the shader is built with HAS_<NAME> defined for the shapes its page uses, so a
 // page doesn't carry code for shapes it never shows.
 import {
@@ -41,8 +41,12 @@ bool isPlate(float id) {
   return id > 6.5 && id < 7.5;
 }
 
+bool isSwirl(float id) {
+  return id > 9.5 && id < 10.5;
+}
+
 bool isSmooth(float id) {
-  return (id > 0.5 && id < 2.5) || isSaddle(id);
+  return (id > 0.5 && id < 2.5) || isSaddle(id) || isSwirl(id);
 }
 
 bool isSolid(float id) {
@@ -719,6 +723,20 @@ float plotShape(vec2 p) {
   return 0.66 + 2.35 * sin(r) / r;
 }
 
+// 10. A spiral wave (mathematics): three arms winding out of a middle peak, turning as they run
+// outwards. It levels off towards the rim.
+float swirlShape(vec2 p, float t) {
+  vec2 q = p * vec2(0.98, 1.12);
+  float r = length(q);
+  float around = atan(q.y, q.x + 0.00001);
+  // The arms die away to nothing at the middle, so nothing turns sharply there.
+  float near = r * r / (r * r + 0.45);
+  float reach = near * sqrt(near) * exp(-pow(r / 2.6, 4.0));
+  float peak = (2.02 + 0.12 * sin(1.7 * t)) * exp(-r * r / 0.36);
+  float arms = 0.8 * reach * sin(4.0 * r - 3.0 * around - 2.0 * t);
+  return 0.64 + peak + arms;
+}
+
 // 6. A monkey saddle, z = x^3 - 3xy^2 (r^3 cos 3a in polar form), turning slowly. It levels off
 // towards the rim, so the sheet never ends in a torn edge.
 float saddleShape(vec2 p, float t) {
@@ -741,6 +759,7 @@ float shapeHeight(float id, vec2 p, vec2 grid, float t, float settled) {
   if (id < 1.5) return wavesShape(p, t);
   if (id < 2.5) return plotShape(p);
   if (isSaddle(id)) return saddleShape(p, t);
+  if (isSwirl(id)) return swirlShape(p, t);
 #ifdef SOLIDS
   if (isSolid(id)) return solidHeight(id, grid, 1.0 - settled);
 #endif
@@ -1032,6 +1051,7 @@ vec3 smoothRange(float id) {
   if (id < 1.5) return vec3(0.18, 0.98, 0.3);
   // The saddle's level rim stays pale, like the curve's, so its soft edge doesn't look smudged.
   if (isSaddle(id)) return vec3(0.9, 1.9, 0.34);
+  if (isSwirl(id)) return vec3(0.46, 1.86, 0.68);
   return vec3(0.28, 2.2, 0.75);
 }
 
@@ -1124,7 +1144,7 @@ void main() {
   // solid grey smudge.
   if (isSmooth(uFrom) != isSmooth(uTo) && !isPeaks(uFrom) && !isPeaks(uTo)) {
     float going = isSmooth(uFrom) ? vM : 1.0 - vM;
-    ground = max(ground, smoothstep(0.5, 0.96, going) * (1.0 - standing) * (1.0 - wall) * (1.0 - smoothstep(0.1, 0.62, vH)));
+    ground = max(ground, smoothstep(0.38, 0.84, going) * (1.0 - standing) * (1.0 - wall) * (1.0 - smoothstep(0.2, 0.84, vH)));
   }
 
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
@@ -1144,8 +1164,12 @@ void main() {
   // The sheet fades out at its edges, but solid columns and gears stay whole.
   float edge = 1.0 - smoothstep(0.74, 1.0, length(vPos.xz / uHalf));
   edge = mix(edge, 1.0, max(mountain * (1.0 - ground), blocky));
-  float alpha = mix(1.0, line * mix(0.2, 0.17, uNight), ground);
-  col = mix(col, mix(GRID, N_GRID, uNight), ground);
+  float inked = line * mix(0.2, 0.17, uNight);
+  float alpha = mix(1.0, inked, ground);
+  // During a morph, large areas are only partly paper. There, colour and see-through have to be
+  // blended together: mixing them one at a time leaves a dim wash of the grid's dark colour.
+  float share = uFrom == uTo || vM <= 0.0 || vM >= 1.0 ? ground : ground * inked / max(alpha, 0.0001);
+  col = mix(col, mix(GRID, N_GRID, uNight), share);
   // Where the columns and gears stand on the paper, they cast a soft shadow.
   float shade = 0.0;
 #ifdef SOLIDS
