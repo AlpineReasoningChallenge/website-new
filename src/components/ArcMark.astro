@@ -6,7 +6,12 @@ interface Props {
 const { class: className } = Astro.props;
 ---
 
-<svg class:list={['arc-mark', className]} viewBox="0 0 440 130" fill="none" aria-hidden="true" data-draw>
+{
+  /* The star sits straight on from the end of the line, as in the 3D logo: the line leaves (52, 96)
+     heading 52 degrees below level, and the star's middle is 31 units further along. If you change
+     either end, keep them in line. */
+}
+<svg class:list={['arc-mark', className]} viewBox="0 0 440 144" fill="none" aria-hidden="true" data-draw>
   <path
     class="arc-line"
     pathLength="1"
@@ -17,7 +22,7 @@ const { class: className } = Astro.props;
   />
   <path
     class="arc-star"
-    d="M18 82c5 17 8 22 25 27-17 3-21 7-23 21-4-14-8-19-20-22 13-4 16-10 18-26z"
+    d="M31.8 94.5c5 17 8 22 25 27-17 3-21 7-23 21-4-14-8-19-20-22 13-4 16-10 18-26z"
     fill="currentColor"
   />
 </svg>

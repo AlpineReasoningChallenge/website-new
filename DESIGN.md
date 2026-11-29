@@ -189,7 +189,7 @@ with a transparent background. Also re-make `public/og-default.jpg` if the mount
 | Rhythm board | A full bar plays itself back, note by note; sound is off until asked for |
 | Pictures and cards arriving | Add `data-reveal`, or `data-reveal="photo"` on a figure with a `.frame` to open upward (a few key items, not everything) |
 | Timelines filling in | `data-timeline` (`Timeline`, `Milestones`) |
-| The sign-up panel's arc | `ArcMark`: its star flies along the line and draws it |
+| The sign-up panel's arc | `ArcMark`: its star leads the line as it draws, then settles just beyond the end. It must sit straight on from the line, as in the 3D logo |
 | Photos drifting slightly | `data-parallax="4"` on an image inside a clipping frame |
 | Menu underline | Glides to the link under the pointer, then back to the current page |
 | Page to page | View transitions. Give matching photos the same `view-transition-name` on both pages (unique within a page) |

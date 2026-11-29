@@ -89,12 +89,18 @@ function draws() {
     if (!line || !star) return null;
     const length = line.getTotalLength();
     const rest = line.getPointAtLength(0);
+    // How far the star ends up beyond the line's last point, straight on from it.
+    const box = star.getBBox();
+    const beyond = { x: box.x + box.width / 2 - rest.x, y: box.y + box.height / 2 - rest.y };
     return (progress) => {
       const at = line.getPointAtLength((1 - progress) * length);
       line.style.strokeDasharray = '1';
       line.style.strokeDashoffset = String(-(1 - progress));
       line.style.opacity = progress > 0.001 ? '1' : '0';
-      star.style.translate = `${at.x - rest.x}px ${at.y - rest.y}px`;
+      // While the line is drawing, the star leads from its very tip. Only at the end does it move
+      // on ahead; held at that distance all the way, it would hang off to one side of the curve.
+      const ahead = smooth(clamp((progress - 0.82) / 0.18)) - 1;
+      star.style.translate = `${at.x - rest.x + beyond.x * ahead}px ${at.y - rest.y + beyond.y * ahead}px`;
       star.style.rotate = `${(1 - progress) * 420}deg`;
       star.style.opacity = String(clamp(progress * 7));
     };

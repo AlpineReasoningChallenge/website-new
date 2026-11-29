@@ -70,6 +70,11 @@
 }
 
 /* 3. The logo's arc draws itself, led by its star (src/scripts/site.js). */
+.arc-mark {
+  /* In flight the star rides on the line, so at the top of the arc it reaches past the drawing. */
+  overflow: visible;
+}
+
 .arc-star {
   transform-box: fill-box;
   transform-origin: center;
