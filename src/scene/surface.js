@@ -369,7 +369,7 @@ export function createSurface(canvas, options = {}) {
     uCell: { value: new Vector2((2 * HALF_X) / cols, (2 * HALF_Z) / rows) },
     uGears: { value: new Vector2(0, 0) },
     uFibClock: { value: 100 },
-    uFibTap: { value: new Vector3(0, 0, 99) },
+    uTap: { value: new Vector3(0, 0, 99) },
     uFibWave: { value: new Vector2(0, 0) },
     uFrom: { value: VIEWS[sequence[0]].id },
     uTo: { value: VIEWS[sequence[0]].id },
@@ -534,7 +534,7 @@ export function createSurface(canvas, options = {}) {
     const drift = reduced || still ? 0 : Math.sin(time * 0.21) * 0.07;
     uniforms.uSun.value.set(-0.52 + pointer.x * 0.62 + lift * 0.7 + drift, 0.66 - pointer.y * 0.2, 0.54);
     uniforms.uRipple.value.z = (now - rippleAt) / 1000;
-    uniforms.uFibTap.value.copy(uniforms.uRipple.value);
+    uniforms.uTap.value.copy(uniforms.uRipple.value);
 
     // The star and arc belong to the peaks and leave when the range turns into something else.
     const mountain = (a.id === 0 ? 1 - ease(clamp(t * 1.8, 0, 1)) : 0) + (b.id === 0 && a.id !== 0 ? ease(clamp((t - 0.45) / 0.55, 0, 1)) : 0);

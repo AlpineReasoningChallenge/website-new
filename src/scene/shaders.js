@@ -36,6 +36,16 @@ bool isFib(float id) {
 `;
 
 const solidShapes = /* glsl */ `
+uniform vec3 uTap; // where a shape was last tapped (x, z) and how many seconds ago
+
+// A tap sends a ring outwards through the block shapes. Each block rises with it whole, so every
+// edge stays sharp. (Bending the sheet, as on the smooth shapes, tears solid shapes apart.)
+float tapRise(vec2 centre) {
+  if (uTap.z >= 2.6) return 0.0;
+  float ring = (length(centre - uTap.xy) - uTap.z * 3.2) / 0.34;
+  return 0.3 * exp(-ring * ring) * exp(-uTap.z * 0.95);
+}
+
 #ifdef HAS_FIB
 // The Fibonacci staircase: unit blocks on a grid, grouped into squares. Each square's lower-left
 // corner and side, in blocks, and its height; then the circle its piece of the spiral lies on.
@@ -44,7 +54,6 @@ const vec4 FIB_TILE[6] = vec4[6](
 const vec4 FIB_TURN[6] = vec4[6](
   ${FIB.map((s) => `vec4(${num(s.pivot[0])}, ${num(s.pivot[1])}, ${num(s.radius)}, ${num(s.from)})`).join(',\n  ')});
 uniform float uFibClock; // seconds since the staircase began to grow
-uniform vec3 uFibTap; // where it was last tapped (x, z) and how many seconds ago
 uniform vec2 uFibWave; // where the wave of rising blocks is along the spiral (0 to 6), and its strength
 
 // The centre of the block nearest a point.
@@ -70,10 +79,7 @@ float fibHeight(vec2 p) {
       float since = uFibClock - 0.05 - (5.0 - float(i)) * 0.19 - 0.42 * (along - float(i));
       float grown = smoothstep(0.0, 0.62, since);
       float gap = (uFibWave.x - along) / 0.34;
-      // A tap sends a ring outwards. Each block rises with it whole, so every edge stays sharp.
-      float ring = (length(centre - uFibTap.xy) - uFibTap.z * 3.2) / 0.34;
-      float tapped = uFibTap.z < 2.6 ? exp(-ring * ring) * exp(-uFibTap.z * 0.95) : 0.0;
-      return FIB_TILE[i].w * grown + 0.36 * uFibWave.y * exp(-gap * gap) + 0.3 * tapped;
+      return FIB_TILE[i].w * grown + 0.36 * uFibWave.y * exp(-gap * gap);
     }
   }
   return 0.0;
@@ -119,10 +125,11 @@ vec4 boxAt(float id, vec2 p) {
 }
 
 float boxHeight(float id, vec2 p) {
+  float lift = tapRise(boxAt(id, p).xy);
 #ifdef HAS_FIB
-  if (isFib(id)) return fibHeight(p);
+  if (isFib(id)) return fibHeight(p) + lift;
 #endif
-  return blockHeight(p);
+  return blockHeight(p) + lift;
 }
 
 // Half width r1 at y = -half and r2 at y = +half (after Inigo Quilez).
@@ -614,8 +621,8 @@ void main() {
   float age = uRipple.z;
   float front = (length(p - uRipple.xy) - age * 3.2) / 0.24;
   float wave = age < 2.6 ? exp(-front * front) * exp(-age * 0.95) : 0.0;
-  // The staircase answers a tap with its own blocks (see fibHeight), not by bending the sheet.
-  if (isFib(m < 0.5 ? uFrom : uTo)) wave = 0.0;
+  // Solid shapes don't bend: block shapes lift whole blocks instead (tapRise).
+  if (isSolid(m < 0.5 ? uFrom : uTo)) wave = 0.0;
   vWave = wave;
   h += wave * 0.3;
   vM = m;
