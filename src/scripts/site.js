@@ -9,10 +9,46 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (t) => t * t * (3 - 2 * t);
 
+// The pinned story catches at each gap between its progress bars: as a new step arrives, the page
+// moves much less for the same turn of the wheel, then frees up again. It only drags on the
+// wheel and the trackpad and never stops them, so nobody can get stuck. Touch, the keyboard, the
+// scrollbar and reduced motion are left alone.
+const CATCH_LENGTH = 150; // how far past each gap the drag lasts, in pixels of page
+const CATCH_GRIP = 0.15; // how much of the wheel gets through right at the gap: lower is stickier
+
+/** How far the page should really move when the wheel asks to move it by delta from a position. */
+function catchAtGaps(from, delta) {
+  const reach = [from, from + delta].sort((a, b) => a - b);
+  const near = stories.flatMap((story) => story.gaps).filter((gap) => reach[1] > gap && reach[0] < gap + CATCH_LENGTH);
+  if (!near.length) return delta;
+  const way = Math.sign(delta);
+  let at = from;
+  // Walk there a few pixels of wheel at a time, so even one big swipe feels the drag.
+  for (let left = Math.abs(delta); left > 0; left -= 4) {
+    const past = near.map((gap) => at - gap).find((u) => u >= 0 && u < CATCH_LENGTH);
+    const share = past === undefined ? 1 : CATCH_GRIP + (1 - CATCH_GRIP) * (past / CATCH_LENGTH) ** 2;
+    at += way * Math.min(4, left) * share;
+  }
+  // Never exactly nothing: the smooth scrolling would hand the event back to the browser, which
+  // would then jump the whole way.
+  return way * Math.max(0.01, Math.abs(at - from));
+}
+
 // Smooth wheel scrolling. Touch scrolling stays native. In-page links glide to their target.
 function smoothScroll() {
   if (reduce) return;
-  const lenis = new Lenis({ lerp: 0.12, smoothWheel: true });
+  const lenis = new Lenis({
+    lerp: 0.12,
+    smoothWheel: true,
+    virtualScroll: (data) => {
+      const { event } = data;
+      // Wheel and trackpad only, and not while zooming or swiping sideways.
+      if (event.type === 'wheel' && !event.ctrlKey && Math.abs(data.deltaY) > Math.abs(data.deltaX)) {
+        data.deltaY = catchAtGaps(lenis.targetScroll, data.deltaY);
+      }
+      return true;
+    },
+  });
   const raf = (time) => {
     lenis.raf(time);
     requestAnimationFrame(raf);
@@ -345,6 +381,8 @@ function updateStory(story, vh) {
       const between = clamp((scrollY - holds[i].to) / Math.max(1, travel));
       phase = i + smooth(clamp((between - 0.05) / 0.9));
     }
+    // The gaps between the progress bars: where each later step arrives.
+    story.gaps = holds.slice(1).map((hold) => hold.from);
     story.progress.forEach((bar, i) => {
       const end = i < holds.length - 1 ? holds[i + 1].from : holds[i].to;
       bar.style.setProperty('--fill', clamp((scrollY - holds[i].from) / Math.max(1, end - holds[i].from)).toFixed(3));
@@ -362,6 +400,7 @@ function updateStory(story, vh) {
       inner.style.opacity = clamp(1 - (Math.abs(offset) - vh * (narrow ? 0.02 : 0.05)) / (vh * span)).toFixed(3);
     }
   } else {
+    story.gaps = [];
     // The line the text is read at: mid-screen beside the picture, lower when the picture sits above.
     const line = vh * (matchMedia('(max-width: 56rem)').matches ? 0.74 : 0.52);
     const centres = story.steps.map((li) => {
@@ -423,6 +462,7 @@ function scrollLinked() {
     steps: [...el.querySelectorAll('[data-step]')],
     captions: [...el.querySelectorAll('[data-caption]')],
     progress: [...el.querySelectorAll('[data-progress]')],
+    gaps: [],
     active: -1,
   }));
   if (stories.length) root.classList.add('story-on');

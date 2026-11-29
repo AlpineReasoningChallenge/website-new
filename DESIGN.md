@@ -190,7 +190,7 @@ with a transparent background. Also re-make `public/og-default.jpg` if the mount
 | Smooth wheel scrolling | Lenis; touch stays native |
 | The opening | Mountains rise, then the star shoots in and draws its arc; the headline settles once |
 | Morphing surface | Follows the scroll or the chosen tab |
-| The pinned story (“What you’ll work on”) | Each step's text sticks mid-screen while you keep scrolling, then hands over; the shape holds with it and morphs during the handover. How long it holds is `--dwell` in `index.astro` (one value for wide screens, one for phones). It's plain sticky layout: the wheel is never blocked. Where a step wouldn't fit (short windows, landscape phones), it scrolls normally |
+| The pinned story (“What you’ll work on”) | Each step's text sticks mid-screen while you keep scrolling, then hands over; the shape holds with it and morphs during the handover. How long it holds is `--dwell` in `index.astro` (one value for wide screens, one for phones). It's sticky layout, plus a catch at each gap between the progress bars: as a new step arrives, the mouse wheel and trackpad move the page much less for a short stretch (`CATCH_LENGTH` and `CATCH_GRIP` in `site.js`). The wheel is slowed, never blocked. Touch, the keyboard, the scrollbar and reduced motion are left alone. Where a step wouldn't fit (short windows, landscape phones), it scrolls normally |
 | Rhythm board | A full bar plays itself back, note by note; sound is off until asked for |
 | Pictures and cards arriving | Add `data-reveal`, or `data-reveal="photo"` on a figure with a `.frame` to open upward (a few key items, not everything) |
 | Timelines filling in | `data-timeline` (`Timeline`, `Milestones`) |
