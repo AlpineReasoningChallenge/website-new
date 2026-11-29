@@ -207,6 +207,7 @@ uniform float uTo;
 uniform vec2 uHalf;
 uniform sampler2D uPeaks;
 uniform vec2 uTexel;
+uniform float uNight;
 varying vec3 vPos;
 varying vec3 vNormalW;
 varying float vH;
@@ -221,14 +222,24 @@ const vec3 TEAL_MID = vec3(0.118, 0.655, 0.571);
 const vec3 TEAL_DEEP = vec3(0.035, 0.42, 0.36);
 const vec3 GRID = vec3(0.03, 0.34, 0.30);
 
+// By moonlight, against the logo's night sky.
+const vec3 N_SNOW = vec3(0.8, 0.9, 0.935);
+const vec3 N_SNOW_SHADE = vec3(0.175, 0.3, 0.37);
+const vec3 N_TEAL_MID = vec3(0.065, 0.46, 0.405);
+const vec3 N_TEAL_DEEP = vec3(0.025, 0.2, 0.19);
+const vec3 N_LOW = vec3(0.055, 0.155, 0.19);
+const vec3 N_CREST = vec3(0.68, 0.96, 0.9);
+const vec3 N_AIR = vec3(0.036, 0.083, 0.11);
+const vec3 N_GRID = vec3(0.33, 0.8, 0.72);
+
 vec3 peaksAt(vec2 p) {
   return texture2D(uPeaks, p / (uHalf * 2.0) + 0.5).rgb;
 }
 
-// Height plus rock texture, for lighting only.
+// Height plus rock texture, for lighting only. Moonlight shows less of the rock.
 float rockAt(vec2 p) {
   vec3 t = peaksAt(p);
-  return t.x + t.z;
+  return t.x + t.z * mix(1.0, 0.5, uNight);
 }
 
 // The logo's two-tone peaks, shaded for every pixel so the ridges stay sharp at any mesh size:
@@ -254,6 +265,19 @@ vec3 mountainColor(vec2 p, vec3 meshNormal, float exact) {
   snow = mix(snow * vec3(0.945, 0.972, 0.978), snow, smoothstep(0.1, 2.1, here.x));
   vec3 teal = mix(TEAL_DEEP, TEAL_MID, smoothstep(0.04, 0.52, diffuse));
   teal = mix(teal, TEAL, smoothstep(0.5, 0.9, diffuse));
+
+  vec3 moonSnow = mix(N_SNOW_SHADE, N_SNOW, smoothstep(0.02, 1.05, diffuse));
+  moonSnow *= mix(0.66, 1.04, smoothstep(0.05, 2.35, here.x));
+  // A second, faint light catches the slopes that face away from the moon.
+  moonSnow += vec3(0.02, 0.085, 0.085) * smoothstep(0.35, 0.95, dot(n, normalize(vec3(0.85, 0.32, -0.3))));
+  vec3 moonTeal = mix(N_TEAL_DEEP, N_TEAL_MID, smoothstep(0.04, 0.55, diffuse));
+  moonTeal = mix(moonTeal, TEAL, smoothstep(0.52, 0.94, diffuse));
+  moonTeal *= mix(0.74, 1.0, smoothstep(0.05, 2.0, here.x));
+  // Flat ground melts into the night, so a morph never shows a pale sheet.
+  moonSnow = mix(N_AIR, moonSnow, smoothstep(0.02, 0.3, here.x));
+  snow = mix(snow, moonSnow, uNight);
+  teal = mix(teal, moonTeal, uNight);
+
   // Sharpen the teal edge to about one screen pixel.
   float face = clamp((here.y - 0.5) / max(fwidth(here.y), 0.002) + 0.5, 0.0, 1.0);
   vec3 col = mix(snow, teal, face);
@@ -267,9 +291,14 @@ vec3 shapeColor(float id, vec3 n, float h, vec2 p, float exact) {
     float diffuse = clamp(dot(n, light), 0.0, 1.0);
     float lo = id < 1.5 ? 0.18 : 0.28;
     float hi = id < 1.5 ? 0.98 : 2.2;
-    vec3 base = mix(vec3(0.965, 0.988, 0.988), TEAL, smoothstep(lo, hi, h));
-    base = mix(base, TEAL_MID, smoothstep(hi, hi + (id < 1.5 ? 0.3 : 0.75), h));
-    return mix(base * vec3(0.60, 0.76, 0.77), base * 1.045, smoothstep(0.08, 0.92, diffuse));
+    float rise = smoothstep(lo, hi, h);
+    float top = smoothstep(hi, hi + (id < 1.5 ? 0.3 : 0.75), h);
+    float lit = smoothstep(0.08, 0.92, diffuse);
+    vec3 base = mix(mix(vec3(0.965, 0.988, 0.988), TEAL, rise), TEAL_MID, top);
+    vec3 day = mix(base * vec3(0.60, 0.76, 0.77), base * 1.045, lit);
+    vec3 moonBase = mix(mix(N_LOW, TEAL * 0.9, rise), N_CREST, top);
+    vec3 moon = mix(moonBase * vec3(0.4, 0.5, 0.56), moonBase * 1.08, lit);
+    return mix(day, moon, uNight);
   }
   return SNOW;
 }
@@ -297,8 +326,8 @@ void main() {
   float ground = (1.0 - smoothstep(0.012, 0.075, vH)) * paper;
 
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
-  vec3 lineCol = lum < 0.62 ? vec3(1.0) : GRID;
-  float lineStrength = lum < 0.62 ? 0.24 : 0.17;
+  vec3 lineCol = mix(lum < 0.62 ? vec3(1.0) : GRID, N_GRID, uNight);
+  float lineStrength = mix(lum < 0.62 ? 0.24 : 0.17, 0.2, uNight);
   // No plot lines across the mountain faces, where they would read as scratches.
   float mountain = mix(1.0 - step(0.5, uFrom), 1.0 - step(0.5, uTo), vM);
   lineStrength *= 1.0 - mountain;
@@ -306,13 +335,13 @@ void main() {
 
   // Soft shade where slopes meet the paper, and a little air towards the back.
   col *= mix(1.0, mix(0.93, 1.0, smoothstep(0.0, 0.5, vH)), paper);
-  col = mix(col, vec3(1.0), smoothstep(-0.9, -3.0, vPos.z) * 0.42);
+  col = mix(col, mix(vec3(1.0), N_AIR, uNight), smoothstep(-0.9, -3.0, vPos.z) * mix(0.42, 0.55, uNight));
 
   // The sheet fades out at its edges, but solid columns and gears stay whole.
   float edge = 1.0 - smoothstep(0.74, 1.0, length(vPos.xz / uHalf));
   edge = mix(edge, 1.0, mountain * (1.0 - ground));
-  float alpha = mix(1.0, line * 0.2, ground);
-  col = mix(col, GRID, ground);
+  float alpha = mix(1.0, line * mix(0.2, 0.17, uNight), ground);
+  col = mix(col, mix(GRID, N_GRID, uNight), ground);
   gl_FragColor = vec4(col, alpha * edge);
 }
 `;
@@ -328,10 +357,13 @@ void main() {
 
 export const accentFragment = /* glsl */ `
 uniform float uOpacity;
+uniform float uNight;
 varying vec3 vNormalW;
 void main() {
   float d = clamp(dot(normalize(vNormalW), normalize(vec3(0.3, 0.75, 0.62))), 0.0, 1.0);
-  vec3 col = mix(vec3(0.035, 0.45, 0.39), vec3(0.25, 0.80, 0.70), smoothstep(0.1, 0.95, d));
+  vec3 day = mix(vec3(0.035, 0.45, 0.39), vec3(0.25, 0.80, 0.70), smoothstep(0.1, 0.95, d));
+  vec3 night = mix(vec3(0.2, 0.74, 0.65), vec3(0.74, 1.0, 0.94), smoothstep(0.1, 0.95, d));
+  vec3 col = mix(day, night, uNight);
   gl_FragColor = vec4(col, uOpacity);
 }
 `;

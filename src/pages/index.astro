@@ -8,6 +8,7 @@ import RhythmLab from '../components/RhythmLab.astro';
 import Timeline from '../components/Timeline.astro';
 import Faq from '../components/Faq.astro';
 import ArcMark from '../components/ArcMark.astro';
+import NightSky from '../components/NightSky.astro';
 import { site, nextEvent, faq, formatDate } from '../data/site';
 import { rmjsc, sst } from '../data/contests';
 import { supporters } from '../data/sponsors';
@@ -68,6 +69,7 @@ const steps = [
 
 <Base description={description} jsonLd={event}>
   <section class="hero">
+    <NightSky density={2.2} />
     <Surface
       class="hero-surface"
       sequence={['peaks']}
@@ -193,7 +195,8 @@ const steps = [
                 their own and collected the data.
               </p>
               <a class="arrow-link" href="/rmjsc/"><span>The Science Contest</span> <Icon name="arrow" /></a>
-              <img class="step-still" src="/surface/waves.webp" alt="" width="1200" height="800" loading="lazy" />
+              <img class="step-still day" src="/surface/waves.webp" alt="" width="1200" height="800" loading="lazy" />
+              <img class="step-still night" src="/surface/waves-night.webp" alt="" width="1200" height="800" loading="lazy" />
             </div>
           </li>
           <li data-step>
@@ -207,7 +210,8 @@ const steps = [
                 A “super prime” is a prime <i>p</i> where 2<i>p</i> + 1 is also prime. From the 2026 Summit STEM
                 Triathlon.
               </p>
-              <img class="step-still" src="/surface/plot.webp" alt="" width="1200" height="800" loading="lazy" />
+              <img class="step-still day" src="/surface/plot.webp" alt="" width="1200" height="800" loading="lazy" />
+              <img class="step-still night" src="/surface/plot-night.webp" alt="" width="1200" height="800" loading="lazy" />
             </div>
           </li>
           <li data-step>
@@ -219,7 +223,8 @@ const steps = [
                 design a machine that reads barcodes.
               </p>
               <a class="arrow-link" href="#problem"><span>Try the rhythm problem</span> <Icon name="arrow" /></a>
-              <img class="step-still" src="/surface/blocks.webp" alt="" width="1200" height="800" loading="lazy" />
+              <img class="step-still day" src="/surface/blocks.webp" alt="" width="1200" height="800" loading="lazy" />
+              <img class="step-still night" src="/surface/blocks-night.webp" alt="" width="1200" height="800" loading="lazy" />
             </div>
           </li>
           <li data-step>
@@ -231,7 +236,8 @@ const steps = [
                 scale and a clock.
               </p>
               <a class="arrow-link" href="/sst/"><span>The Summit STEM Triathlon</span> <Icon name="arrow" /></a>
-              <img class="step-still" src="/surface/gears.webp" alt="" width="1200" height="800" loading="lazy" />
+              <img class="step-still day" src="/surface/gears.webp" alt="" width="1200" height="800" loading="lazy" />
+              <img class="step-still night" src="/surface/gears-night.webp" alt="" width="1200" height="800" loading="lazy" />
             </div>
           </li>
           <li data-step>
@@ -240,7 +246,8 @@ const steps = [
               <h3>{steps[4].title}</h3>
               <p>No entry fee, lunch is included at contests, and you can sign up without a team.</p>
               <a class="arrow-link" href={nextEvent.href}><span>See the next contest</span> <Icon name="arrow" /></a>
-              <img class="step-still" src="/surface/peaks.webp" alt="" width="1200" height="800" loading="lazy" />
+              <img class="step-still day" src="/surface/peaks.webp" alt="" width="1200" height="800" loading="lazy" />
+              <img class="step-still night" src="/surface/peaks-night.webp" alt="" width="1200" height="800" loading="lazy" />
             </div>
           </li>
         </ol>
@@ -391,8 +398,14 @@ const steps = [
 <style>
   /* ---------- Opening ---------- */
 
+  /* At night a faint light sits on the horizon behind the mountains. */
+  :global(html[data-theme='dark']) .hero {
+    background: radial-gradient(52% 44% at 73% 66%, rgb(82 213 191 / 0.11), transparent 72%);
+  }
+
   .hero {
     position: relative;
+    isolation: isolate;
     display: grid;
     grid-template-rows: 1fr auto;
     min-height: min(calc(100svh - var(--header-h)), 52rem);
@@ -593,8 +606,8 @@ const steps = [
     padding: var(--s4);
     overflow: hidden;
     border-radius: var(--r-lg);
-    background: var(--teal);
-    color: var(--ink);
+    background: var(--panel);
+    color: var(--on-panel);
     font-size: clamp(0.9375rem, 0.82rem + 0.45vw, 1.125rem);
     font-weight: 760;
     letter-spacing: -0.012em;
@@ -602,6 +615,7 @@ const steps = [
   }
 
   .topics :global(.topics-arc) {
+    color: var(--panel-arc);
     width: 82%;
     margin: 0 0 auto auto;
   }
@@ -761,7 +775,7 @@ const steps = [
     max-width: 30rem;
     padding: var(--s5);
     border-radius: var(--r);
-    background: var(--paper);
+    background: var(--card);
     box-shadow: var(--shadow-1);
     color: var(--ink);
     font-size: var(--text-h3);
@@ -1006,7 +1020,7 @@ const steps = [
       left: 0;
       right: 0;
       height: 2.5rem;
-      background: linear-gradient(var(--mist), rgb(242 246 246 / 0));
+      background: linear-gradient(var(--mist), transparent);
       pointer-events: none;
     }
 
@@ -1080,7 +1094,8 @@ const steps = [
     padding: 0;
   }
 
-  :global(html:not(.webgl)) .step-still {
+  :global(html:not(.webgl):not([data-theme='dark'])) .step-still.day,
+  :global(html:not(.webgl)[data-theme='dark']) .step-still.night {
     display: block;
     width: 100%;
     margin-top: var(--s4);

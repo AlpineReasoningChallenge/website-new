@@ -321,9 +321,9 @@ const parts = [
     width: 8rem;
     min-height: 2.5rem;
     padding: 0 var(--s3);
-    border: 1.5px solid #8ea4a8;
+    border: 1.5px solid var(--field-border);
     border-radius: var(--r-sm);
-    background: var(--paper);
+    background: var(--card);
     color: var(--ink);
     font: inherit;
     font-variant-numeric: tabular-nums;
@@ -398,7 +398,7 @@ const parts = [
   .board {
     padding: clamp(1.25rem, 3vw, 2rem);
     border-radius: var(--r-lg);
-    background: var(--paper);
+    background: var(--card);
     box-shadow:
       0 0 0 1px var(--line),
       var(--shadow-1);
@@ -427,7 +427,7 @@ const parts = [
       repeating-linear-gradient(
           to right,
           transparent 0 calc((100% - 6 * 5px) / 7),
-          var(--paper) calc((100% - 6 * 5px) / 7) calc((100% - 6 * 5px) / 7 + 5px)
+          var(--card) calc((100% - 6 * 5px) / 7) calc((100% - 6 * 5px) / 7 + 5px)
         )
         content-box,
       var(--mist-2);
@@ -440,15 +440,15 @@ const parts = [
     place-items: center;
     border-radius: 6px;
     background: var(--teal);
-    color: var(--ink);
+    color: var(--on-teal);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
 
   .track :global(.note.long),
   .found :global(.note.long) {
-    background: var(--teal-ink);
-    color: #fff;
+    background: var(--note-long);
+    color: var(--on-note-long);
   }
 
   .keys {
@@ -474,7 +474,7 @@ const parts = [
     border: 1.5px solid var(--line-2);
     border-bottom-width: 4px;
     border-radius: var(--r);
-    background: var(--paper);
+    background: var(--card);
     color: var(--ink);
     font-size: var(--text-sm);
     font-weight: 700;
@@ -521,7 +521,7 @@ const parts = [
 
   .swatch.long {
     width: 1.5rem;
-    background: var(--teal-ink);
+    background: var(--note-long);
   }
 
   .message {

@@ -74,7 +74,7 @@ const iso = nextEvent.isoDate;
     align-items: stretch;
     overflow: hidden;
     border-radius: var(--r-lg);
-    background: var(--paper);
+    background: var(--card);
     box-shadow:
       0 0 0 1px var(--line),
       var(--shadow-2);
@@ -86,7 +86,7 @@ const iso = nextEvent.isoDate;
     min-width: 8.5rem;
     padding: var(--s4) var(--s5);
     background: var(--teal);
-    color: var(--ink);
+    color: var(--on-teal);
     text-align: center;
   }
 
@@ -118,6 +118,10 @@ const iso = nextEvent.isoDate;
     align-content: center;
     gap: var(--s2);
     padding: var(--s4) var(--s6);
+  }
+
+  .date * {
+    color: inherit;
   }
 
   .next :global(.name) {

@@ -31,8 +31,8 @@ import { site } from '../data/site';
     overflow: hidden;
     padding: clamp(2rem, 1.2rem + 3.4vw, 4rem);
     border-radius: var(--r-lg);
-    background: var(--teal);
-    color: var(--ink);
+    background: var(--panel);
+    color: var(--on-panel);
   }
 
   .panel :global(.cta-arc) {
@@ -40,7 +40,7 @@ import { site } from '../data/site';
     top: clamp(0.75rem, 2vw, 1.5rem);
     right: clamp(1rem, 4vw, 3.5rem);
     width: clamp(12rem, 30vw, 24rem);
-    color: var(--ink);
+    color: var(--panel-arc);
     opacity: 0.9;
   }
 
@@ -49,9 +49,13 @@ import { site } from '../data/site';
     max-width: 32rem;
   }
 
+  h2 {
+    color: var(--on-panel);
+  }
+
   p {
     margin-top: var(--s3);
-    color: var(--ink);
+    color: var(--on-panel);
     font-size: var(--text-lg);
     line-height: 1.5;
   }
@@ -60,17 +64,27 @@ import { site } from '../data/site';
     position: relative;
   }
 
+  .actions :global(.button-ink) {
+    --bg: var(--panel-button);
+    --fg: var(--panel-on-button);
+  }
+
+  .actions :global(.button-ink:hover) {
+    filter: brightness(1.12);
+  }
+
   .actions :global(.button-line) {
-    box-shadow: inset 0 0 0 1.5px rgb(11 27 33 / 0.42);
+    --fg: var(--on-panel);
+    box-shadow: inset 0 0 0 1.5px var(--panel-line);
   }
 
   .actions :global(.button-line:hover) {
-    --bg: rgb(255 255 255 / 0.4);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    --bg: var(--panel-veil);
+    box-shadow: inset 0 0 0 1.5px var(--on-panel);
   }
 
   .panel :global(:focus-visible) {
-    outline-color: var(--ink);
+    outline-color: var(--on-panel);
   }
 
   @media (max-width: 68rem) {

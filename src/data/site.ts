@@ -13,6 +13,10 @@ export const site = {
   discord: 'https://discord.gg/un5cdbqEAF',
 };
 
+// The look a first-time visitor gets: 'light', 'dark', or 'system' to follow their device.
+// The button in the header switches it, and their choice is remembered.
+export const defaultTheme: 'light' | 'dark' | 'system' = 'light';
+
 export const nav = [
   { label: 'Contests', href: '/contests/', also: ['/rmjsc/', '/sst/'] },
   { label: 'Classes', href: '/classes/' },

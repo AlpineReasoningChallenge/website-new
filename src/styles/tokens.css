@@ -9,26 +9,46 @@
   color-scheme: light;
 
   /* Surfaces */
-  --paper: #ffffff;
+  --paper: #ffffff; /* the page */
   --mist: #f2f6f6; /* alternate section tint */
   --mist-2: #e8eff0;
+  --card: #ffffff; /* panels that sit on the page */
   --line: #dde6e7;
   --line-2: #c5d3d5;
+  --veil: rgb(255 255 255 / 0.7); /* hover wash on outline buttons */
+  --field-border: #8ea4a8;
 
   /* Ink, taken from the logo's night sky */
   --ink: #0b1b21;
   --ink-2: #3a4e56;
   --ink-3: #54686f;
 
-  /* Teal. --teal is the logo's own colour: use it as a fill with ink text on top.
+  /* The solid dark button (a light one at night) */
+  --strong: #0b1b21;
+  --strong-hover: #17323c;
+  --on-strong: #ffffff;
+
+  /* Teal. --teal is the logo's own colour: use it as a fill with --on-teal text on top.
      It is too light for text on white; use --teal-ink for that. */
   --teal: #52d5bf;
   --teal-hover: #3fc9b2;
+  --on-teal: #07171d;
   --teal-ink: #08695b;
   --teal-ink-hover: #054c42;
   --teal-wash: #e2f6f2;
+  --note-long: #08695b; /* the long note on the rhythm board */
+  --on-note-long: #ffffff;
 
-  /* Night: the footer only */
+  /* The big sign-up panel and the classes tile: solid teal by day, a deep teal at night */
+  --panel: #52d5bf;
+  --on-panel: #07171d;
+  --panel-arc: #07171d;
+  --panel-line: rgb(7 23 29 / 0.42);
+  --panel-veil: rgb(255 255 255 / 0.4);
+  --panel-button: #07171d;
+  --panel-on-button: #ffffff;
+
+  /* Night: the footer in both themes */
   --night: #0a171d;
   --night-line: #1e333b;
   --on-night: #e7f1f0;
@@ -64,6 +84,7 @@
   --r-lg: 16px;
   --shadow-1: 0 1px 2px rgb(11 27 33 / 0.05), 0 10px 26px -14px rgb(11 27 33 / 0.18);
   --shadow-2: 0 2px 6px rgb(11 27 33 / 0.05), 0 28px 60px -28px rgb(11 27 33 / 0.34);
+  --shadow-header: 0 10px 30px -24px rgb(11 27 33 / 0.45);
 
   /* Layout */
   --wrap: 75rem;
@@ -76,4 +97,50 @@
   --dur-fast: 160ms;
   --dur: 320ms;
   --dur-slow: 800ms;
+}
+
+/* Dark: the logo's night sky. The theme is set on <html> before the page paints (Base.astro). */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --paper: #09151c;
+  --mist: #0d1d25;
+  --mist-2: #142832;
+  --card: #10222b;
+  --line: #1d343e;
+  --line-2: #2f4f5a;
+  --veil: rgb(255 255 255 / 0.06);
+  --field-border: #52757f;
+
+  --ink: #eef7f6;
+  --ink-2: #bbced0;
+  --ink-3: #8fa9ad;
+
+  --strong: #eef7f6;
+  --strong-hover: #cde4e2;
+  --on-strong: #09151c;
+
+  --teal-hover: #74e1ce;
+  --teal-ink: #67ddc9;
+  --teal-ink-hover: #9debdc;
+  --teal-wash: #11313a;
+  --note-long: #137261;
+  --on-note-long: #ffffff;
+
+  --panel: #0f3039;
+  --on-panel: #eef7f6;
+  --panel-arc: #52d5bf;
+  --panel-line: rgb(238 247 246 / 0.34);
+  --panel-veil: rgb(255 255 255 / 0.07);
+  --panel-button: #52d5bf;
+  --panel-on-button: #07171d;
+
+  --night: #050e13;
+  --night-line: #1a2e36;
+
+  --danger: #ffa08a;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -14px rgb(0 0 0 / 0.65);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / 0.3), 0 30px 60px -28px rgb(0 0 0 / 0.8);
+  --shadow-header: 0 10px 30px -22px rgb(0 0 0 / 0.9);
 }

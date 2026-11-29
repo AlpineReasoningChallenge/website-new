@@ -1,4 +1,5 @@
 ---
+import NightSky from './NightSky.astro';
 import { site } from '../data/site';
 
 const year = new Date().getFullYear();
@@ -35,6 +36,7 @@ const columns = [
 ---
 
 <footer class="site-footer on-night">
+  <NightSky show="always" density={1.3} />
   <div class="wrap top">
     <div class="about">
       <img src="/logo-on-dark.svg" alt={site.name} width="168" height="94" loading="lazy" />
@@ -70,6 +72,7 @@ const columns = [
 <style>
   .site-footer {
     position: relative;
+    isolation: isolate;
     background: var(--night);
     color: var(--on-night);
     font-size: var(--text-sm);

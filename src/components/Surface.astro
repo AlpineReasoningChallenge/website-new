@@ -21,15 +21,9 @@ const { sequence, alt, intro = false, class: className, eager = false, lift = fa
   data-eager={eager ? '' : undefined}
   data-lift={lift ? '' : undefined}
 >
-  <img
-    class="surface-still"
-    src={`/surface/${sequence[0]}.webp`}
-    alt={alt}
-    width="1200"
-    height="800"
-    loading={eager ? 'eager' : 'lazy'}
-    decoding="async"
-  />
+  <!-- One still per theme. The hidden one is never downloaded. -->
+  <img class="surface-still day" src={`/surface/${sequence[0]}.webp`} alt={alt} width="1200" height="800" loading="lazy" decoding="async" />
+  <img class="surface-still night" src={`/surface/${sequence[0]}-night.webp`} alt={alt} width="1200" height="800" loading="lazy" decoding="async" />
   <canvas aria-hidden="true"></canvas>
 </div>
 
@@ -49,6 +43,15 @@ const { sequence, alt, intro = false, class: className, eager = false, lift = fa
   .surface > img {
     object-fit: contain;
     transition: opacity 600ms var(--ease-out);
+  }
+
+  .surface > img.night,
+  :root[data-theme='dark'] .surface > img.day {
+    display: none;
+  }
+
+  :root[data-theme='dark'] .surface > img.night {
+    display: block;
   }
 
   .surface > canvas {

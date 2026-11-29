@@ -4,11 +4,14 @@ interface Props {
   title: string;
   lede: string;
 }
+import NightSky from './NightSky.astro';
+
 const { title, lede } = Astro.props;
 const hasMedia = Astro.slots.has('media');
 ---
 
 <header class="page-hero">
+  <NightSky density={0.9} />
   <div class:list={['wrap', 'grid', { split: hasMedia }]}>
     <div class="copy">
       <h1 class="enter">{title}</h1>
@@ -33,6 +36,8 @@ const hasMedia = Astro.slots.has('media');
 
 <style>
   .page-hero {
+    position: relative;
+    isolation: isolate;
     padding-block: clamp(2.25rem, 1.25rem + 3.6vw, 4.5rem) 0;
   }
 

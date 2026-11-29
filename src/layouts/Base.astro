@@ -4,7 +4,7 @@ import '../styles/motion.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CtaBand from '../components/CtaBand.astro';
-import { site } from '../data/site';
+import { site, defaultTheme } from '../data/site';
 import font from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
 
 interface Props {
@@ -67,6 +67,20 @@ const organization = {
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#ffffff" />
+    <script is:inline define:vars={{ defaultTheme }}>
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('arc-theme');
+        } catch {}
+        const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        const theme = saved === 'dark' || saved === 'light' ? saved : defaultTheme === 'system' ? system : defaultTheme;
+        const root = document.documentElement;
+        root.dataset.theme = theme;
+        root.dataset.defaultTheme = defaultTheme;
+        document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#09151c' : '#ffffff';
+      })();
+    </script>
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="en_CA" />
     <meta property="og:site_name" content={site.name} />

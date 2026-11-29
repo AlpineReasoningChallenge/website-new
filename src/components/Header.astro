@@ -13,9 +13,23 @@ const cta =
 <header class="site-header">
   <div class="wrap bar">
     <a class="brand" href="/" aria-label={`${site.name}, home page`}>
-      <img src="/logo-on-light.svg" alt="" width="72" height="40" />
+      <img class="logo-day" src="/logo-on-light.svg" alt="" width="72" height="40" />
+      <img class="logo-night" src="/logo-on-dark.svg" alt="" width="72" height="40" />
       <span aria-hidden="true">Alpine Reasoning Challenge</span>
     </a>
+
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <mask id="theme-moon">
+          <rect width="24" height="24" fill="#fff"></rect>
+          <circle class="bite" cx="12" cy="12" r="7.5" fill="#000"></circle>
+        </mask>
+        <circle class="orb" cx="12" cy="12" r="5" fill="currentColor" mask="url(#theme-moon)"></circle>
+        <g class="rays" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.600 12H22M4.900 4.900l1.7 1.7M17.400 17.400l1.7 1.7M19.100 4.900l-1.7 1.7M6.600 17.400l-1.7 1.7"></path>
+        </g>
+      </svg>
+    </button>
 
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
       <span class="when-closed"><Icon name="menu" /></span>
@@ -84,15 +98,79 @@ const cta =
   .site-header:global([data-scrolled]),
   .site-header:global([data-open]) {
     border-bottom-color: var(--line);
-    box-shadow: 0 10px 30px -24px rgb(11 27 33 / 0.45);
+    box-shadow: var(--shadow-header);
   }
 
   .bar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--s5);
+    gap: var(--s4);
     min-height: var(--header-h);
+  }
+
+  .brand {
+    margin-right: auto;
+  }
+
+  /* The theme button sits at the far end; on narrow screens it sits beside the menu button. */
+  .theme-toggle {
+    order: 3;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  .theme-toggle:hover {
+    background: var(--mist-2);
+  }
+
+  :global(html:not(.js)) .theme-toggle {
+    display: none;
+  }
+
+  /* The sun's disc grows and a bite moves across it to make the moon; the rays turn away. */
+  .theme-toggle .bite,
+  .theme-toggle .orb,
+  .theme-toggle .rays {
+    transform-origin: 12px 12px;
+    transition:
+      transform 600ms var(--ease-glide),
+      opacity 350ms var(--ease-out);
+  }
+
+  .theme-toggle .bite {
+    transform: translate(14px, -14px);
+  }
+
+  :global(html[data-theme='dark']) .theme-toggle .bite {
+    transform: translate(4.6px, -3.8px);
+  }
+
+  :global(html[data-theme='dark']) .theme-toggle .orb {
+    transform: scale(1.75);
+  }
+
+  :global(html[data-theme='dark']) .theme-toggle .rays {
+    opacity: 0;
+    transform: rotate(70deg) scale(0.4);
+  }
+
+  .logo-night,
+  :global(html[data-theme='dark']) .brand .logo-day {
+    display: none;
+  }
+
+  :global(html[data-theme='dark']) .brand .logo-night {
+    display: block;
   }
 
   .brand {
@@ -121,6 +199,7 @@ const cta =
   }
 
   .site-nav {
+    order: 2;
     display: flex;
     align-items: center;
     gap: var(--s5);
@@ -235,7 +314,16 @@ const cta =
       display: inline-flex;
     }
 
+    .theme-toggle {
+      order: 1;
+    }
+
+    .menu-toggle {
+      order: 2;
+    }
+
     .site-nav {
+      order: 4;
       flex-basis: 100%;
       flex-direction: column;
       align-items: stretch;

@@ -2,6 +2,7 @@
 // Anything this file hides, this file also shows again, and it only hides things that are
 // still below the screen when it runs. If it fails, nothing stays hidden.
 import Lenis from 'lenis';
+import { nightSky } from './sky.js';
 
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -92,6 +93,68 @@ function draws() {
 
 // The 3D surfaces. The library loads only when a surface is about to be seen.
 const surfaces = new WeakMap();
+const mounted = new Set();
+
+// Light and dark. The head script has already chosen; this runs the header button.
+const isNight = () => root.dataset.theme === 'dark';
+
+function applyTheme(theme) {
+  root.dataset.theme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = theme === 'dark' ? '#09151c' : '#ffffff';
+  for (const button of document.querySelectorAll('[data-theme-toggle]')) {
+    const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    button.setAttribute('aria-label', label);
+    button.title = label;
+  }
+  for (const instance of mounted) instance.setNight(theme === 'dark');
+  dispatchEvent(new CustomEvent('arc:theme', { detail: theme }));
+}
+
+const savedTheme = () => {
+  try {
+    return localStorage.getItem('arc-theme');
+  } catch {
+    return null;
+  }
+};
+
+function themeSwitch() {
+  applyTheme(root.dataset.theme === 'dark' ? 'dark' : 'light');
+  for (const button of document.querySelectorAll('[data-theme-toggle]')) {
+    button.addEventListener('click', () => {
+      const next = isNight() ? 'light' : 'dark';
+      try {
+        localStorage.setItem('arc-theme', next);
+      } catch {}
+      if (reduce || !document.startViewTransition) {
+        applyTheme(next);
+        return;
+      }
+      // The new look spreads out in a circle from the button.
+      const box = button.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      root.style.setProperty('--tx', `${x}px`);
+      root.style.setProperty('--ty', `${y}px`);
+      root.style.setProperty('--tr', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
+      root.classList.add('theme-switching');
+      document.startViewTransition(() => applyTheme(next)).finished.finally(() => root.classList.remove('theme-switching'));
+    });
+  }
+  // Keep other tabs, and pages restored by the back button, on the same choice.
+  const sync = () => {
+    const saved = savedTheme();
+    if (saved && saved !== root.dataset.theme) applyTheme(saved);
+  };
+  addEventListener('storage', sync);
+  addEventListener('pageshow', (event) => event.persisted && sync());
+  if (root.dataset.defaultTheme === 'system') {
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
+      if (!savedTheme()) applyTheme(event.matches ? 'dark' : 'light');
+    });
+  }
+}
 
 function mountSurfaces() {
   const hosts = [...document.querySelectorAll('[data-surface]')];
@@ -103,6 +166,7 @@ function mountSurfaces() {
       .then(({ createSurface }) => {
         const instance = createSurface(host.querySelector('canvas'), {
           sequence: host.dataset.surface.split(' '),
+          night: isNight(),
           intro: 'intro' in host.dataset && scrollY < 80,
           reduced: reduce,
           onReady: () => {
@@ -115,6 +179,7 @@ function mountSurfaces() {
           },
         });
         surfaces.set(host, instance);
+        mounted.add(instance);
         if (host.dataset.phase) instance.setPhase(Number(host.dataset.phase));
         update();
       })
@@ -167,6 +232,10 @@ function surfaceTabs() {
     });
     select(0);
   }
+}
+
+function skies() {
+  document.querySelectorAll('[data-sky]').forEach((canvas, i) => nightSky(canvas, { reduced: reduce, seed: 11 + i * 37 }));
 }
 
 // Everything tied to the scroll position is worked out in one pass per frame.
@@ -258,7 +327,7 @@ function scrollLinked() {
   update();
 }
 
-for (const run of [smoothScroll, countdown, reveals, draws, surfaceTabs, scrollLinked, mountSurfaces]) {
+for (const run of [themeSwitch, skies, smoothScroll, countdown, reveals, draws, surfaceTabs, scrollLinked, mountSurfaces]) {
   try {
     run();
   } catch (error) {

@@ -2,8 +2,10 @@
 // things ARC students work on. One mesh; the heights are computed in the vertex shader.
 
 import {
+  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
   CatmullRomCurve3,
   ExtrudeGeometry,
   FloatType,
@@ -16,6 +18,8 @@ import {
   Scene,
   ShaderMaterial,
   Shape,
+  Sprite,
+  SpriteMaterial,
   TubeGeometry,
   Vector2,
   Vector3,
@@ -126,9 +130,27 @@ function accentMaterial() {
   return new ShaderMaterial({
     vertexShader: accentVertex,
     fragmentShader: accentFragment,
-    uniforms: { uOpacity: { value: 1 } },
+    uniforms: { uOpacity: { value: 1 }, uNight: { value: 0 } },
     transparent: true,
   });
+}
+
+// At night the star carries a soft halo.
+function starGlow() {
+  const art = document.createElement('canvas');
+  art.width = art.height = 128;
+  const pen = art.getContext('2d');
+  const fade = pen.createRadialGradient(64, 64, 0, 64, 64, 64);
+  fade.addColorStop(0, 'rgba(160, 255, 232, 0.75)');
+  fade.addColorStop(0.18, 'rgba(100, 226, 202, 0.3)');
+  fade.addColorStop(1, 'rgba(82, 213, 191, 0)');
+  pen.fillStyle = fade;
+  pen.fillRect(0, 0, 128, 128);
+  const sprite = new Sprite(
+    new SpriteMaterial({ map: new CanvasTexture(art), transparent: true, depthWrite: false, blending: AdditiveBlending }),
+  );
+  sprite.renderOrder = 1;
+  return sprite;
 }
 
 // The logo's four-point sparkle.
@@ -190,13 +212,14 @@ function arcMesh() {
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ sequence?: string[], intro?: boolean, reduced?: boolean, still?: boolean,
+ * @param {{ sequence?: string[], intro?: boolean, reduced?: boolean, still?: boolean, night?: boolean,
  *           onReady?: () => void, onFail?: () => void, tilt?: HTMLElement | null }} options
  * Throws if this device can't draw the surface. onFail reports a later failure; either way the
  * caller shows the still picture instead.
  */
 export function createSurface(canvas, options = {}) {
   const { sequence = ['peaks'], intro = false, reduced = false, still = false, onReady, onFail, tilt = null } = options;
+  let night = Boolean(options.night);
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
   let broken = false;
@@ -225,6 +248,7 @@ export function createSurface(canvas, options = {}) {
   const uniforms = {
     uPeaks: { value: mountains.texture },
     uTexel: { value: mountains.texel },
+    uNight: { value: night ? 1 : 0 },
     uFrom: { value: VIEWS[sequence[0]].id },
     uTo: { value: VIEWS[sequence[0]].id },
     uMix: { value: 0 },
@@ -242,8 +266,10 @@ export function createSurface(canvas, options = {}) {
 
   const star = starMesh();
   const arc = arcMesh();
+  const glow = starGlow();
   star.renderOrder = arc.renderOrder = 2;
-  scene.add(star, arc);
+  star.material.uniforms.uNight.value = arc.material.uniforms.uNight.value = night ? 1 : 0;
+  scene.add(glow, star, arc);
 
   // Only build the solids a surface will actually show.
   const wanted = new Set(sequence.map((name) => VIEWS[name].id));
@@ -253,7 +279,7 @@ export function createSurface(canvas, options = {}) {
       delete solids[id];
       continue;
     }
-    solid.paint(false);
+    solid.paint(night);
     scene.add(solid.group);
   }
 
@@ -355,6 +381,10 @@ export function createSurface(canvas, options = {}) {
     star.scale.setScalar(0.33 * pulse * (0.4 + 0.6 * starIn));
     star.rotation.set(0, (1 - starIn) * 2.4 + pointer.x * 0.5, 0.14);
     arc.geometry.setDrawRange(0, Math.floor(trail * arc.userData.segments) * arc.userData.perSegment);
+    glow.visible = night && star.visible;
+    glow.position.set(star.position.x, star.position.y, star.position.z - 0.05);
+    glow.scale.setScalar(2.1 * pulse * (0.5 + 0.5 * starIn));
+    glow.material.opacity = presence * starIn;
 
     // Solids sink away before the next surface rises, and rise only once the paper is nearly flat.
     for (const [key, solid] of Object.entries(solids)) {
@@ -427,6 +457,14 @@ export function createSurface(canvas, options = {}) {
   request();
 
   return {
+    /** Switch between daylight and moonlight. Draws at once, so a theme change is seen whole. */
+    setNight(value) {
+      night = Boolean(value);
+      uniforms.uNight.value = star.material.uniforms.uNight.value = arc.material.uniforms.uNight.value = night ? 1 : 0;
+      for (const solid of Object.values(solids)) solid.paint(night);
+      cancelAnimationFrame(frame);
+      draw(performance.now());
+    },
     /** A position along the sequence; 1.5 is halfway between the second and third shapes. */
     setPhase(value) {
       targetPhase = clamp(value, 0, sequence.length - 1);
