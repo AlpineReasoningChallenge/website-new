@@ -46,9 +46,9 @@ const VIEWS = {
   peaks: { id: 0, el: 0.15, yaw: 0, target: [0.05, 2.19, 0], fit: [9.5, 6.14], sway: 0, frame: [0.035, 0.025] },
   waves: { id: 1, el: 0.66, yaw: -0.24, target: [0, 0.35, 0], fit: [9.4, 5.4], sway: 0.1, frame: [0.11, 0.08] },
   plot: { id: 2, el: 0.46, yaw: 0.5, target: [0, 0.85, 0], fit: [8.9, 5.3], sway: 0.2, frame: [0.11, 0.08] },
-  blocks: { id: 3, el: 0.62, yaw: 0.46, target: [0.1, 0.5, 0.42], fit: [8.7, 5.8], sway: 0.11, frame: [0.08, 0.06] },
-  gears: { id: 4, el: 0.9, yaw: 0, target: [0, 0.2, 0], fit: [7.8, 5.0], sway: 0.05, frame: [0.08, 0.06] },
-  fib: { id: 5, el: 0.74, yaw: -0.38, target: [0, 0.45, 0.35], fit: [9.9, 6.53], sway: 0.07, frame: [0.08, 0.06] },
+  blocks: { id: 3, solid: true, el: 0.62, yaw: 0.46, target: [0.1, 0.5, 0.42], fit: [8.7, 5.8], sway: 0.11, frame: [0.08, 0.06] },
+  gears: { id: 4, solid: true, el: 0.9, yaw: 0, target: [0, 0.2, 0], fit: [7.8, 5.0], sway: 0.05, frame: [0.08, 0.06] },
+  fib: { id: 5, solid: true, el: 0.74, yaw: -0.38, target: [0, 0.45, 0.35], fit: [9.9, 6.53], sway: 0.07, frame: [0.08, 0.06] },
 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -379,13 +379,20 @@ export function createSurface(canvas, options = {}) {
     uStep: { value: ((2 * HALF_X) / cols) * 0.55 },
     uHalf: { value: new Vector2(HALF_X, HALF_Z) },
   };
-  // Two versions of the same shader, sharing their uniforms. The one for Pascal's triangle and the
-  // gears also works out their outlines, which is extra work some graphics chips would do for
-  // every shape, so it is only used while one of those two is on screen.
+  // Two versions of the same shader, sharing their uniforms. The one for solid shapes also works
+  // out their outlines, which is extra work some graphics chips would do for every shape, so it
+  // is only used while a solid is on screen. Both only carry the shapes in this sequence.
+  const shapeDefines = Object.fromEntries(sequence.map((name) => [`HAS_${name.toUpperCase()}`, 1]));
   const surfaceMaterial = (defines) =>
-    new ShaderMaterial({ vertexShader: surfaceVertex, fragmentShader: surfaceFragment, uniforms, defines, transparent: true });
+    new ShaderMaterial({
+      vertexShader: surfaceVertex,
+      fragmentShader: surfaceFragment,
+      uniforms,
+      defines: { ...shapeDefines, ...defines },
+      transparent: true,
+    });
   const plain = surfaceMaterial({});
-  const withSolids = sequence.some((name) => VIEWS[name].id >= 3) ? surfaceMaterial({ SOLIDS: 1 }) : null;
+  const withSolids = sequence.some((name) => VIEWS[name].solid) ? surfaceMaterial({ SOLIDS: 1 }) : null;
   const surface = new Mesh(gridGeometry(cols, rows), withSolids ?? plain);
   surface.frustumCulled = false;
   scene.add(surface);
@@ -513,7 +520,7 @@ export function createSurface(canvas, options = {}) {
     uniforms.uGears.value.set(angles[0], angles[1]);
 
     uniforms.uMix.value = t;
-    if (withSolids) surface.material = a.id >= 3 || b.id >= 3 ? withSolids : plain;
+    if (withSolids) surface.material = a.solid || b.solid ? withSolids : plain;
 
     // The opening: the range rises, then the star shoots in and leaves its arc behind it.
     const opening = intro && !reduced && !still;
@@ -556,7 +563,7 @@ export function createSurface(canvas, options = {}) {
     glow.material.opacity = shown * (night ? 1 : flying * 0.85);
 
     // The Fibonacci staircase borrows the star, which leads a wave of rising blocks up its spiral.
-    const staircase = (a.id === 5 ? 1 - t : 0) + (b.id === 5 && a !== b ? t : 0);
+    const staircase = (a === VIEWS.fib ? 1 - t : 0) + (b === VIEWS.fib && a !== b ? t : 0);
     if (trail) trail.visible = false;
     if (staircase > 0) {
       const state = fibState(time, opening && sequence[0] === 'fib', reduced || still);

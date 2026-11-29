@@ -1,4 +1,6 @@
 // GLSL for the morphing surface. Shape ids: 0 peaks, 1 waves, 2 plot, 3 blocks, 4 gears, 5 fib.
+// Each version of the shader is built with HAS_<NAME> defined for the shapes its page uses, so a
+// page doesn't carry code for shapes it never shows.
 import { BLOCKS, FIB, FIB_HALF, FIB_TILES, FIB_UNIT, GEARS, PALETTE, SOLID_SUN } from './layout.js';
 
 const num = (v) => v.toFixed(4);
@@ -9,16 +11,32 @@ const rgb = (hex) => `vec3(${[16, 8, 0].map((s) => num(((hex >> s) & 255) / 255)
 // the surface itself draws them: while a shape is moving it is an ordinary height field, and as it
 // settles, the mesh points next to an outline slide onto it, so the walls come out straight and
 // sharp. There is only ever one version of a shape, so nothing has to be swapped in.
-const solidShapes = /* glsl */ `
-// Solids come in two kinds: the gears, and shapes made of upright boxes (Pascal's triangle).
+// What kind each shape is. The mountains are their own kind. Smooth shapes are heights over the
+// whole sheet. Solids have upright walls described by outlines: the gears, or upright boxes.
+const kinds = /* glsl */ `
+bool isPeaks(float id) {
+  return id < 0.5;
+}
+
+bool isSmooth(float id) {
+  return id > 0.5 && id < 2.5;
+}
+
+bool isSolid(float id) {
+  return !isPeaks(id) && !isSmooth(id);
+}
+
 bool isGears(float id) {
   return id > 3.5 && id < 4.5;
 }
 
 bool isFib(float id) {
-  return id > 4.5;
+  return id > 4.5 && id < 5.5;
 }
+`;
 
+const solidShapes = /* glsl */ `
+#ifdef HAS_FIB
 // The Fibonacci staircase: unit blocks on a grid, grouped into squares. Each square's lower-left
 // corner and side, in blocks, and its height; then the circle its piece of the spiral lies on.
 const vec4 FIB_TILE[6] = vec4[6](
@@ -60,6 +78,7 @@ float fibHeight(vec2 p) {
   }
   return 0.0;
 }
+#endif
 
 float choose(float n, float k) {
   float c = 1.0;
@@ -93,12 +112,16 @@ float boxDistance(vec2 p, vec4 box) {
 
 // For a shape made of boxes: the box nearest a point, as its centre and half its size.
 vec4 boxAt(float id, vec2 p) {
+#ifdef HAS_FIB
   if (isFib(id)) return vec4(fibBlock(p), ${v2([FIB_HALF, FIB_HALF])});
+#endif
   return vec4(cellCentre(cellAt(p)), ${v2([BLOCKS.halfX, BLOCKS.halfZ])});
 }
 
 float boxHeight(float id, vec2 p) {
+#ifdef HAS_FIB
   if (isFib(id)) return fibHeight(p);
+#endif
   return blockHeight(p);
 }
 
@@ -214,11 +237,13 @@ float footprint(float d) {
 
 // A soft shadow on the paper, falling away from the light.
 float contactShadow(float id, vec2 p) {
-  if (id < 2.5) return 0.0;
+  if (!isSolid(id)) return 0.0;
   vec2 from = p - vec2(0.11, 0.08);
   float shade = 1.0 - smoothstep(-0.02, 0.2, outline(id, from));
+#ifdef HAS_FIB
   // A block that has barely grown casts barely any shadow.
   if (isFib(id) && shade > 0.0) shade *= smoothstep(0.02, 0.24, fibHeight(from));
+#endif
   return shade;
 }
 
@@ -412,14 +437,13 @@ float bakedHeight(vec2 p) {
 // p is where the vertex ends up and grid is where it started: which side of an edge a vertex is
 // on is decided from where it started. settled sharpens the blocks and gears.
 float shapeHeight(float id, vec2 p, vec2 grid, float t, float settled) {
-  if (id < 0.5) return bakedHeight(p);
+  if (isPeaks(id)) return bakedHeight(p);
   if (id < 1.5) return wavesShape(p, t);
   if (id < 2.5) return plotShape(p);
 #ifdef SOLIDS
-  return solidHeight(id, grid, 1.0 - settled);
-#else
-  return 0.0;
+  if (isSolid(id)) return solidHeight(id, grid, 1.0 - settled);
 #endif
+  return 0.0;
 }
 `;
 
@@ -470,6 +494,7 @@ varying float vM;
 varying float vRise;
 
 ${noise}
+${kinds}
 ${settling}
 #ifdef SOLIDS
 ${solidShapes}
@@ -567,8 +592,8 @@ vec2 ontoEdge(float id, vec2 p) {
 void main() {
   vec2 grid = position.xz;
   float m = morphAt(grid);
-  float settledA = uFrom > 2.5 ? settledFrom(m) : 0.0;
-  float settledB = uTo > 2.5 ? settledTo(m) : 0.0;
+  float settledA = isSolid(uFrom) ? settledFrom(m) : 0.0;
+  float settledB = isSolid(uTo) ? settledTo(m) : 0.0;
   vec2 p = grid;
 #ifdef SOLIDS
   if (settledA > 0.0) p = mix(grid, ontoEdge(uFrom, grid), settledA);
@@ -576,7 +601,7 @@ void main() {
 #endif
   float h = heightAt(p, grid, m, settledA, settledB);
   // A column or gear at rest is lit from its outlines, so its vertex normals aren't needed.
-  if ((uFrom > 2.5 && m <= 0.0) || (uTo > 2.5 && m >= 1.0)) {
+  if ((isSolid(uFrom) && m <= 0.0) || (isSolid(uTo) && m >= 1.0)) {
     vNormalW = vec3(0.0, 1.0, 0.0);
   } else {
     float e = uStep;
@@ -590,7 +615,7 @@ void main() {
   float front = (length(p - uRipple.xy) - age * 3.2) / 0.24;
   float wave = age < 2.6 ? exp(-front * front) * exp(-age * 0.95) : 0.0;
   // The staircase answers a tap with its own blocks (see fibHeight), not by bending the sheet.
-  if ((m < 0.5 ? uFrom : uTo) > 4.5) wave = 0.0;
+  if (isFib(m < 0.5 ? uFrom : uTo)) wave = 0.0;
   vWave = wave;
   h += wave * 0.3;
   vM = m;
@@ -637,6 +662,7 @@ const vec3 N_CREST = vec3(0.68, 0.96, 0.9);
 const vec3 N_AIR = vec3(0.036, 0.083, 0.11);
 const vec3 N_GRID = vec3(0.33, 0.8, 0.72);
 
+${kinds}
 ${settling}
 #ifdef SOLIDS
 ${solidShapes}
@@ -696,15 +722,21 @@ vec3 mountainColor(vec2 p, vec3 meshNormal, float exact) {
   return col * (1.0 + max(cavity, -0.5) * 0.06);
 }
 
+// For a smooth shape: the heights where its colour starts to turn teal and is fully teal, and
+// how much higher it takes to reach the deepest tone.
+vec3 smoothRange(float id) {
+  if (id < 1.5) return vec3(0.18, 0.98, 0.3);
+  return vec3(0.28, 2.2, 0.75);
+}
+
 vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact, float settled, float d) {
-  if (id < 0.5) return mountainColor(p, n, exact);
+  if (isPeaks(id)) return mountainColor(p, n, exact);
   vec3 light = normalize(vec3(0.55, 0.78, 0.42));
-  if (id < 2.5) {
+  if (isSmooth(id)) {
     float diffuse = clamp(dot(n, light), 0.0, 1.0);
-    float lo = id < 1.5 ? 0.18 : 0.28;
-    float hi = id < 1.5 ? 0.98 : 2.2;
-    float rise = smoothstep(lo, hi, h);
-    float top = smoothstep(hi, hi + (id < 1.5 ? 0.3 : 0.75), h);
+    vec3 range = smoothRange(id);
+    float rise = smoothstep(range.x, range.y, h);
+    float top = smoothstep(range.y, range.y + range.z, h);
     float lit = smoothstep(0.08, 0.92, diffuse);
     vec3 base = mix(mix(vec3(0.965, 0.988, 0.988), TEAL, rise), TEAL_MID, top);
     vec3 day = mix(base * vec3(0.60, 0.76, 0.77), base * 1.045, lit);
@@ -731,7 +763,7 @@ vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact, floa
 
 // Shapes drawn on graph paper: only the raised parts are solid.
 float onPaper(float id) {
-  return (id < 0.5 || id > 2.5) ? 1.0 : 0.0;
+  return isSmooth(id) ? 0.0 : 1.0;
 }
 
 void main() {
@@ -740,13 +772,13 @@ void main() {
   // The mesh's own face directions, used for the walls of the columns and gears.
   vec3 flatN = normalize(cross(dFdx(vPos), dFdy(vPos)));
   if (flatN.y < 0.0) flatN = -flatN;
-  float settledA = uFrom > 2.5 ? settledFrom(vM) : 0.0;
-  float settledB = uTo > 2.5 ? settledTo(vM) : 0.0;
+  float settledA = isSolid(uFrom) ? settledFrom(vM) : 0.0;
+  float settledB = isSolid(uTo) ? settledTo(vM) : 0.0;
 
   // How far this pixel is from the outline of each end of the move, if it has one.
 #ifdef SOLIDS
-  float edgeA = uFrom > 2.5 ? outline(uFrom, vPos.xz) : 1.0;
-  float edgeB = uTo > 2.5 ? (uTo == uFrom ? edgeA : outline(uTo, vPos.xz)) : 1.0;
+  float edgeA = isSolid(uFrom) ? outline(uFrom, vPos.xz) : 1.0;
+  float edgeB = isSolid(uTo) ? (uTo == uFrom ? edgeA : outline(uTo, vPos.xz)) : 1.0;
 #else
   float edgeA = 1.0;
   float edgeB = 1.0;
