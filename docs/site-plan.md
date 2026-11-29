@@ -71,5 +71,6 @@ Turn on Cloudflare Web Analytics for the domain if visitor counts are wanted. It
   scrolling.
 - No sideways scrolling from 320px to 1920px.
 - Everything is visible with JavaScript off and with reduced motion on.
+- Check each page in light and in dark.
 - Link previews: `public/og-default.jpg` (1200 by 630).
 - Test in Safari and in WeChat's built-in browser on a real phone.

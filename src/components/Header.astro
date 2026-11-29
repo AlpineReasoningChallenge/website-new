@@ -34,7 +34,7 @@ const cta =
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
       <span class="when-closed"><Icon name="menu" /></span>
       <span class="when-open"><Icon name="close" /></span>
-      Menu
+      <span class="menu-word">Menu</span>
     </button>
 
     <nav id="site-nav" class="site-nav" aria-label="Main">
@@ -342,6 +342,29 @@ const cta =
 
   .menu-toggle[aria-expanded='true'] .when-open {
     display: inline-flex;
+  }
+
+  /* On phones the menu button is just its icon, so the name fits on two lines. The word is
+     still there for screen readers. */
+  @media (max-width: 30rem) {
+    :global(.js) .menu-toggle {
+      justify-content: center;
+      width: 2.75rem;
+      padding: 0;
+    }
+
+    .menu-toggle .menu-word {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .bar {
+      gap: var(--s2);
+    }
   }
 
   @media (max-width: 68rem) {

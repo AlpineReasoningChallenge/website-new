@@ -44,7 +44,7 @@ Old Wix addresses are redirected in `public/_redirects`.
 
 | File | What's in it |
 | --- | --- |
-| `site.ts` | The next event and its sign-up status, email, social links, menu, parent FAQ |
+| `site.ts` | The next event and its sign-up status, email, social links, menu, parent FAQ, default light or dark |
 | `contests.ts` | RMJSC and Triathlon: rounds, schedules, study guide, history, FAQ |
 | `sponsors.ts` | Supporters and sponsorship levels |
 | `team.ts` | Team roster and departments |
@@ -56,6 +56,9 @@ motion), `src/scripts/site.js` (scrolling and scroll effects), `src/scene/` (the
 and the 3D. `context/` holds private background notes and is not in git.
 
 ## Common edits
+
+**Choose the default look** (`src/data/site.ts`): `defaultTheme` can be `'light'`, `'dark'` or
+`'system'` (follow the visitor's device). Visitors can always switch with the header button.
 
 **Open registration** (`src/data/site.ts`): change
 
@@ -99,6 +102,7 @@ After a change, run `npm run build`, then check the page at phone width.
 - No participant names or results without consent. Most participants are minors.
 - Keep `/rmjsc/` and `/sst/` working: they are on past posters and other sites.
 - Everything must work with JavaScript off and with "reduce motion" on.
+- Check changes in both light and dark, and use colour tokens rather than literal colours.
 
 ## Deploying
 

@@ -23,15 +23,28 @@ around, and say plainly what is true today.
 
 ## Colour
 
-All of it comes from the logo. Values live in `src/styles/tokens.css`.
+All of it comes from the logo. Values live in `src/styles/tokens.css`, once for light and once
+for dark. **Use a token, never a literal colour**, so both themes keep working.
 
 | Token | Use |
 | --- | --- |
-| `--paper` white, `--mist` | Page and alternate sections |
-| `--ink`, `--ink-2`, `--ink-3` | Headings, body text, small print (ink is the logo's night sky) |
-| `--teal` #52D5BF | The logo's teal. A **fill**, with ink text on it: buttons, the date block, the sign-up panel |
-| `--teal-ink` | Links and small teal text on white (the bright teal is too light for text) |
-| `--night` | The footer |
+| `--paper`, `--mist`, `--card` | Page, alternate sections, panels |
+| `--ink`, `--ink-2`, `--ink-3` | Headings, body text, small print |
+| `--teal` #52D5BF | The logo's teal. A **fill**, with `--on-teal` text on it: buttons, the date block |
+| `--teal-ink` | Links and small teal text on the page |
+| `--strong` / `--on-strong` | The solid secondary button (dark by day, light by night) |
+| `--panel` / `--on-panel` | The sign-up panel and classes tile (bright teal by day, deep teal by night) |
+| `--night` | The footer, in both themes |
+
+### Light and dark
+
+First-time visitors get light. To change that, edit `defaultTheme` in `src/data/site.ts`
+(`'light'`, `'dark'` or `'system'`). The header button switches themes, the choice is
+remembered, and the new look spreads out in a circle from the button. A small script in
+`Base.astro` sets `data-theme` on `<html>` before the page paints, so there is no flash.
+
+Dark is the logo's night sky: navy surfaces, not green ones. `NightSky` adds twinkling stars
+and the odd shooting star behind the home page opening, inner page tops and the footer.
 
 ## Type
 
@@ -50,8 +63,9 @@ commas and colons ("9 : 00").
 
 ## The 3D surface
 
-`src/scene/surface.js` and `shaders.js` draw one mesh whose heights are computed on the GPU, so
-it can morph between shapes:
+`src/scene/surface.js` draws one graph-paper sheet whose heights are computed on the GPU
+(`shaders.js`), so it can morph between shapes. Pascal's triangle and the gears have upright
+walls, so they are real bevelled meshes (`solids.js`) that rise out of the flat sheet.
 
 | Shape | What it is | Where it stands for |
 | --- | --- | --- |
@@ -63,33 +77,42 @@ it can morph between shapes:
 
 Use it with `<Surface sequence={['peaks']} alt="…" />`. A sequence of several shapes can be
 moved through by scrolling (`data-story` on the home page) or by tabs (`data-tabs` on the
-Triathlon page). Add `intro` for the opening animation and `lift` to tip the view as the page
-scrolls.
+Triathlon page). Add `intro` for the opening and `lift` to tip the view as the page scrolls.
 
-The peaks are measured from the logo. Their left faces are teal and their right faces are snow,
-like the mark. They are drawn once into a texture, which keeps phones smooth.
+It also responds to people: the light follows the pointer, the view tilts a little, and a tap
+or click sends a ripple across the sheet.
 
-**If you change how a shape looks, re-make its still** in `public/surface/<shape>.webp`
-(1200×800, transparent background). The stills show before the 3D loads, and on devices
-without WebGL or with JavaScript off. To make one, add a temporary page with a full-window
-canvas, call `createSurface(canvas, { sequence: ['waves'], still: true })`, and screenshot it
-with a transparent background.
+**The mountains** are measured from the logo, with its teal left faces. They are worked out once
+into a texture, and their colour and light are calculated for every pixel, so edges stay
+smooth even on the coarser phone mesh. Two things made them jagged before, so avoid both:
+fine noise in the height (it makes teeth on the skyline), and an angle whose jump from +π to −π
+lands on a visible face (it makes a notched ledge).
+
+**If you change how a shape looks, re-make its stills** in `public/surface/`:
+`<shape>.webp` and `<shape>-night.webp` (1200×800, transparent). They show before the 3D loads,
+and whenever it can't run (no WebGL, no JavaScript, a lost context). To make them, add a
+temporary page with a full-window canvas, call
+`createSurface(canvas, { sequence: ['waves'], still: true, night: false })`, and screenshot it
+with a transparent background. Also re-make `public/og-default.jpg` if the mountains change.
 
 ## Motion
 
 | Motion | How |
 | --- | --- |
 | Smooth wheel scrolling | Lenis; touch stays native |
-| The opening | Mountains rise, then the star draws its arc; headline settles once |
+| The opening | Mountains rise, then the star shoots in and draws its arc; the headline settles once |
 | Morphing surface | Follows the scroll or the chosen tab |
-| Pictures and cards arriving | Add `data-reveal` (a few key items, not every paragraph) |
+| Rhythm board | A full bar plays itself back, note by note; sound is off until asked for |
+| Pictures and cards arriving | Add `data-reveal`, or `data-reveal="photo"` on a figure with a `.frame` to open upward (a few key items, not everything) |
 | Timelines filling in | `data-timeline` (`Timeline`, `Milestones`) |
-| The arc drawing itself | `ArcMark` |
+| The sign-up panel's arc | `ArcMark`: its star flies along the line and draws it |
 | Photos drifting slightly | `data-parallax="4"` on an image inside a clipping frame |
+| Menu underline | Glides to the link under the pointer, then back to the current page |
 | Page to page | View transitions. Give matching photos the same `view-transition-name` on both pages (unique within a page) |
+| Theme change | A circle that grows from the header button |
 
-Everything must still show with JavaScript off, and with "reduce motion" on nothing moves on
-its own. Motion only adds a starting state; it never hides content by default.
+Everything must still show with JavaScript off. With "reduce motion" on, nothing moves on its
+own. Motion only adds a starting state; it never hides content by default.
 
 ## Writing
 
