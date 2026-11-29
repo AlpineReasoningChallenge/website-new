@@ -494,13 +494,17 @@ vec3 solidNormal(float id, vec2 p, vec3 face, vec3 soft, float settled) {
   if (settled <= 0.0) return moving;
   vec3 exact = vec3(0.0, 1.0, 0.0);
 #ifdef HAS_PLATE
-  // The plate's top is curved, so its light follows the pattern.
-  if (isPlate(id) && face.y >= 0.8) {
+  // The plate's top is curved, so its light follows the pattern. Away from its sides that holds
+  // even where a face is steep partway through a morph, which would otherwise be lit as a wall.
+  bool top = isPlate(id) && (face.y >= 0.8 || boxDistance(p, boxAt(id, p)) < -0.09);
+  if (top) {
     vec3 wave = plateAt(p);
     exact = normalize(vec3(-${num(PLATE.relief / 2)} * wave.y, 1.0, -${num(PLATE.relief / 2)} * wave.z));
   }
+#else
+  const bool top = false;
 #endif
-  if (face.y < 0.8) {
+  if (face.y < 0.8 && !top) {
 #ifdef HAS_MAZE
     if (isMaze(id)) return normalize(mix(moving, mazeFacing(p), settled));
 #endif
@@ -541,12 +545,14 @@ vec3 boxColour(float height, vec3 n, float up) {
 
 #ifdef HAS_PLATE
 // Teal metal with white sand lying along the lines where the plate stays still.
-vec3 plateColour(vec2 p, vec3 n, float up, float faceUp) {
+vec3 plateColour(vec2 p, vec3 n, float up, float faceUp, float d) {
   vec3 cap = mix(${rgb(PALETTE.teal[0])}, ${rgb(PALETTE.nightPale[0])}, uNight);
   vec3 side = mix(${rgb(PALETTE.teal[1])}, ${rgb(PALETTE.nightPale[1])}, uNight);
   vec3 deep = mix(${rgb(PALETTE.teal[2])}, ${rgb(PALETTE.nightPale[2])}, uNight);
   vec3 metal = solidShade(cap, side, deep, n, up);
-  if (faceUp < 0.8) return metal;
+  // Only the plate's own sides go without sand. Judging every steep face would cut the sand off
+  // triangle by triangle while the plate is still forming, leaving stair-stepped edges.
+  if (faceUp < 0.8 && d > -0.09) return metal;
   vec3 wave = plateAt(p);
   float away = abs(wave.x) / max(length(wave.yz), 2.6);
   float soft = max(fwidth(away), 0.004);
@@ -1084,7 +1090,7 @@ vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact, floa
   float deepen = isFib(id) ? 1.55 : isLost(id) ? 1.75 : 1.0;
   vec3 solid = isGears(id) ? gearsColour(p, normal, h) : boxColour(boxHeight(id, p) * deepen, normal, h);
 #ifdef HAS_PLATE
-  if (isPlate(id)) solid = plateColour(p, normal, h, flatN.y);
+  if (isPlate(id)) solid = plateColour(p, normal, h, flatN.y, d);
 #endif
 #ifdef HAS_MAZE
   if (isMaze(id)) solid = mazeColour(p, normal, h);
