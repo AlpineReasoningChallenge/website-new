@@ -266,10 +266,14 @@ export function createSurface(canvas, options = {}) {
     uStep: { value: ((2 * HALF_X) / cols) * 0.55 },
     uHalf: { value: new Vector2(HALF_X, HALF_Z) },
   };
-  const surface = new Mesh(
-    gridGeometry(cols, rows),
-    new ShaderMaterial({ vertexShader: surfaceVertex, fragmentShader: surfaceFragment, uniforms, transparent: true }),
-  );
+  // Two versions of the same shader, sharing their uniforms. The one for Pascal's triangle and the
+  // gears also works out their outlines, which is extra work some graphics chips would do for
+  // every shape, so it is only used while one of those two is on screen.
+  const surfaceMaterial = (defines) =>
+    new ShaderMaterial({ vertexShader: surfaceVertex, fragmentShader: surfaceFragment, uniforms, defines, transparent: true });
+  const plain = surfaceMaterial({});
+  const withSolids = sequence.some((name) => VIEWS[name].id >= 3) ? surfaceMaterial({ SOLIDS: 1 }) : null;
+  const surface = new Mesh(gridGeometry(cols, rows), withSolids ?? plain);
   surface.frustumCulled = false;
   scene.add(surface);
 
@@ -279,6 +283,15 @@ export function createSurface(canvas, options = {}) {
   star.renderOrder = arc.renderOrder = 2;
   star.material.uniforms.uNight.value = arc.material.uniforms.uNight.value = night ? 1 : 0;
   scene.add(glow, star, arc);
+
+  // Draw once with each version now, then wipe the canvas. A graphics chip can leave part of the
+  // work of building a shader until it first draws with it, which would drop a frame mid-scroll.
+  if (withSolids) {
+    renderer.render(scene, camera);
+    surface.material = plain;
+  }
+  renderer.render(scene, camera);
+  renderer.clear();
 
   let width = 0;
   let height = 0;
@@ -381,6 +394,7 @@ export function createSurface(canvas, options = {}) {
     uniforms.uGears.value.set(angles[0], angles[1]);
 
     uniforms.uMix.value = t;
+    if (withSolids) surface.material = a.id >= 3 || b.id >= 3 ? withSolids : plain;
 
     // The opening: the range rises, then the star shoots in and leaves its arc behind it.
     const opening = intro && !reduced && !still;

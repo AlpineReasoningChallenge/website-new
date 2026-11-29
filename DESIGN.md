@@ -71,14 +71,23 @@ flatten to blank paper and then bring the next shape up. The owner noticed this 
 
 **Each shape is drawn only once, by the surface.** Pascal's triangle and the gears have upright
 walls, which a plain height field draws ragged. An earlier version swapped in separate solid
-meshes when a shape arrived, and the swap showed as a stutter just before the morph finished.
-Instead, as one of these shapes settles, mesh points near its outlines slide onto them
-(`ontoEdge` in `shaders.js`), so walls come out straight and corners sharp. Walls are lit from
-the outline itself, and the shader draws their soft shadows and bevel light. All of it eases in
-with the morph. Sizes, colours and gear angles are in `layout.js`.
+meshes when a shape arrived, and the swap showed as a stutter (a visible glitch) just before the
+morph finished. Instead, as one of these shapes settles, mesh points near its outlines slide
+onto them (`ontoEdge` in `shaders.js`), so walls come out straight and corners sharp. Walls are
+lit from the outline itself, and the shader draws their soft shadows and bevel light. All of it
+eases in with the morph. Sizes, colours and gear angles are in `layout.js`.
 
-One limit to keep: every flat strip between two edges (for example between a gear's hub and its
-spoke openings) must be wider than two mesh cells on the phone mesh, or its walls break up.
+Two limits to keep:
+
+- Every flat strip between two edges (for example between a gear's hub and its spoke openings)
+  must be wider than two mesh cells on the phone mesh, or its walls break up.
+- Gear points close to a corner go exactly to the corner (`gearCorner`). Without that, the
+  turning teeth shimmer. If you change a gear's outline, change its corners to match, and check
+  consecutive frames of the turning gears up close.
+
+The shader is built twice. Only the version with `SOLIDS` defined works out outlines, and it is
+used only while Pascal's triangle or the gears are on screen. Both are drawn once at load, so
+the switch doesn't drop a frame.
 
 Scrolling moves through a sequence in order (`setPhase`). A tab click morphs straight from
 the shape on screen to the chosen one (`morphTo`).
