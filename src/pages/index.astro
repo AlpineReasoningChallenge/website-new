@@ -756,7 +756,7 @@ const steps = [
      every step fits the space it has to stick in, so no text can get stuck out of reach.
      --dwell is how much scrolling a step holds for. */
   .story {
-    --dwell: 55svh;
+    --dwell: 88svh;
     --step-gap: 20svh;
     --stage-h: min(calc(100svh - var(--header-h)), 48rem);
     --stage-top: calc(var(--header-h) + (100svh - var(--header-h) - var(--stage-h)) / 2);
@@ -820,7 +820,8 @@ const steps = [
 
   .progress span {
     position: relative;
-    width: 2.25rem;
+    /* Shorter on phones, so all five fit side by side. */
+    width: clamp(2.25rem, 13vw, 4.5rem);
     height: 4px;
     overflow: hidden;
     border-radius: 4px;
@@ -1154,7 +1155,7 @@ const steps = [
 
     /* Pinned on a phone: the text holds just under the picture. */
     .story {
-      --dwell: 42svh;
+      --dwell: 68svh;
       --step-gap: 16svh;
     }
 
