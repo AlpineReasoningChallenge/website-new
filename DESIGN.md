@@ -64,8 +64,19 @@ commas and colons ("9 : 00").
 ## The 3D surface
 
 `src/scene/surface.js` draws one graph-paper sheet whose heights are computed on the GPU
-(`shaders.js`), so it can morph between shapes. Pascal's triangle and the gears have upright
-walls, so they are real bevelled meshes (`solids.js`) that rise out of the flat sheet.
+(`shaders.js`), so it can morph between shapes.
+
+**Every change of shape must be a true morph:** one shape turns directly into the next. Never
+flatten to blank paper and then bring the next shape up. The owner noticed this at once.
+
+Pascal's triangle and the gears have upright walls, which a height surface draws a little
+ragged. So the surface does the morphing, and once it arrives, a crisp bevelled mesh
+(`solids.js`) takes over in the last tenth of the move, handing back in the first tenth of the
+next. Both read their sizes, positions, colours and gear angles from `layout.js`. Change a
+measurement there, not in either drawing, or the swap will show.
+
+The sheet fades out inside the canvas edges (`frame` in each view), so it is never sliced by a
+straight line.
 
 | Shape | What it is | Where it stands for |
 | --- | --- | --- |
@@ -108,6 +119,7 @@ with a transparent background. Also re-make `public/og-default.jpg` if the mount
 | Smooth wheel scrolling | Lenis; touch stays native |
 | The opening | Mountains rise, then the star shoots in and draws its arc; the headline settles once |
 | Morphing surface | Follows the scroll or the chosen tab |
+| The pinned story (“What you’ll work on”) | Each step's text sticks mid-screen while you keep scrolling, then hands over; the shape holds with it and morphs during the handover. How long it holds is `--dwell` in `index.astro` (one value for wide screens, one for phones). It's plain sticky layout: the wheel is never blocked. Where a step wouldn't fit (short windows, landscape phones), it scrolls normally |
 | Rhythm board | A full bar plays itself back, note by note; sound is off until asked for |
 | Pictures and cards arriving | Add `data-reveal`, or `data-reveal="photo"` on a figure with a `.frame` to open upward (a few key items, not everything) |
 | Timelines filling in | `data-timeline` (`Timeline`, `Milestones`) |

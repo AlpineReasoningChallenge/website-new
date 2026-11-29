@@ -304,16 +304,55 @@ function update() {
     }
   }
 
-  for (const story of stories) {
-    const box = story.el.getBoundingClientRect();
-    if (box.bottom < -vh || box.top > vh * 2) continue;
+  for (const story of stories) updateStory(story, vh);
+}
+
+// A story of steps beside a surface. The phase is 0 at the first shape, 1 at the second, and so on.
+function updateStory(story, vh) {
+  const box = story.el.getBoundingClientRect();
+  if (box.bottom < -vh || box.top > vh * 2) return;
+  const pinned = story.el.classList.contains('story-pinned');
+  let phase = 0;
+  if (pinned) {
+    // Where each step sticks and lets go, measured from its list item: the stuck text itself
+    // doesn't move, so its own position can't be used.
+    const holds = story.steps.map((li) => {
+      const rect = li.getBoundingClientRect();
+      const inner = li.firstElementChild;
+      const stick = parseFloat(getComputedStyle(inner).top) || 0;
+      const from = scrollY + rect.top - stick;
+      return { from, to: Math.max(from, scrollY + rect.bottom - stick - inner.offsetHeight) };
+    });
+    // The shape holds while its text is stuck, and morphs while one step hands over to the next.
+    for (let i = 0; i < holds.length - 1; i++) {
+      if (scrollY <= holds[i].to) break;
+      const travel = holds[i + 1].from - holds[i].to;
+      const between = clamp((scrollY - holds[i].to) / Math.max(1, travel));
+      phase = i + smooth(clamp((between - 0.05) / 0.9));
+    }
+    story.progress.forEach((bar, i) => {
+      const end = i < holds.length - 1 ? holds[i + 1].from : holds[i].to;
+      bar.style.setProperty('--fill', clamp((scrollY - holds[i].from) / Math.max(1, end - holds[i].from)).toFixed(3));
+    });
+    // Text fades as it leaves the place where it sticks, so one step reads at a time. On narrow
+    // screens it leaves by sliding under the picture, so it has to be gone sooner.
+    const narrow = matchMedia('(max-width: 56rem)').matches;
+    for (const li of story.steps) {
+      const inner = li.firstElementChild;
+      const style = getComputedStyle(inner);
+      const home = (parseFloat(style.top) || 0) + (style.translate === 'none' ? inner.offsetHeight / 2 : 0);
+      const rect = inner.getBoundingClientRect();
+      const offset = rect.top + rect.height / 2 - home;
+      const span = narrow && offset < 0 ? 0.15 : 0.36;
+      inner.style.opacity = clamp(1 - (Math.abs(offset) - vh * (narrow ? 0.02 : 0.05)) / (vh * span)).toFixed(3);
+    }
+  } else {
     // The line the text is read at: mid-screen beside the picture, lower when the picture sits above.
     const line = vh * (matchMedia('(max-width: 56rem)').matches ? 0.74 : 0.52);
-    const centres = story.steps.map((step) => {
-      const rect = step.firstElementChild.getBoundingClientRect();
+    const centres = story.steps.map((li) => {
+      const rect = li.firstElementChild.getBoundingClientRect();
       return rect.top + rect.height / 2;
     });
-    let phase = 0;
     if (line >= centres[centres.length - 1]) phase = centres.length - 1;
     else if (line > centres[0]) {
       let i = 0;
@@ -321,13 +360,34 @@ function update() {
       const between = (line - centres[i]) / (centres[i + 1] - centres[i]);
       phase = i + smooth(clamp((between - 0.24) / 0.52));
     }
-    const active = Math.round(phase);
-    surfaces.get(story.surface)?.setPhase(reduce ? active : phase);
-    if (active !== story.active) {
-      story.active = active;
-      story.steps.forEach((step, i) => step.toggleAttribute('data-active', i === active));
-      story.captions.forEach((caption, i) => caption.toggleAttribute('data-active', i === active));
-    }
+  }
+  const active = Math.round(phase);
+  surfaces.get(story.surface)?.setPhase(reduce ? active : phase);
+  if (active !== story.active) {
+    story.active = active;
+    story.steps.forEach((step, i) => step.toggleAttribute('data-active', i === active));
+    story.captions.forEach((caption, i) => caption.toggleAttribute('data-active', i === active));
+  }
+}
+
+// Steps are pinned only where every one of them fits in the space it would stick in. On a short
+// window, a small phone or with enlarged text, the story scrolls normally instead.
+function fitStories() {
+  if (!stories.length || !root.classList.contains('webgl')) return;
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
+  document.body.append(probe);
+  const screen = probe.offsetHeight || innerHeight;
+  probe.remove();
+  const narrow = matchMedia('(max-width: 56rem)').matches;
+  for (const story of stories) {
+    story.el.classList.add('story-pinned');
+    const headerH = header ? header.offsetHeight : 0;
+    const stage = story.surface.closest('.story-stage');
+    const room = screen - headerH - (narrow && stage ? stage.offsetHeight + 24 : 24);
+    const fits = story.steps.every((li) => li.firstElementChild.offsetHeight <= room);
+    story.el.classList.toggle('story-pinned', fits);
+    if (!fits) for (const li of story.steps) li.firstElementChild.style.opacity = '';
   }
 }
 
@@ -347,11 +407,23 @@ function scrollLinked() {
     surface: el.querySelector('[data-surface]'),
     steps: [...el.querySelectorAll('[data-step]')],
     captions: [...el.querySelectorAll('[data-caption]')],
+    progress: [...el.querySelectorAll('[data-progress]')],
     active: -1,
   }));
   if (stories.length) root.classList.add('story-on');
+  const refit = () => {
+    fitStories();
+    requestUpdate();
+  };
   addEventListener('scroll', requestUpdate, { passive: true });
-  addEventListener('resize', requestUpdate, { passive: true });
+  addEventListener('resize', refit, { passive: true });
+  // Fonts and enlarged text change how tall the steps are.
+  document.fonts?.ready.then(refit);
+  if (stories.length && 'ResizeObserver' in window) {
+    const watcher = new ResizeObserver(refit);
+    for (const story of stories) for (const li of story.steps) for (const child of li.firstElementChild.children) watcher.observe(child);
+  }
+  fitStories();
   update();
 }
 

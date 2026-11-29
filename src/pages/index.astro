@@ -182,6 +182,7 @@ const steps = [
             <p class="captions" aria-hidden="true">
               {steps.map((step, i) => <span data-caption data-active={i === 0 ? '' : undefined}>{step.caption}</span>)}
             </p>
+            <div class="progress" aria-hidden="true">{steps.map(() => <span data-progress />)}</div>
           </div>
         </div>
 
@@ -729,17 +730,102 @@ const steps = [
       box-shadow var(--dur) var(--ease-out);
   }
 
-  /* The step beside the matching shape is at full strength. The others go quiet, in a grey
-     that still meets the contrast standard. */
+  /* Without pinning, the step beside the matching shape is at full strength and the others go
+     quiet, in a grey that still meets the contrast standard. */
   @media (min-width: 56.0625rem) {
-    :global(.story-on) .steps li:not([data-active]) .step:not(:focus-within) :is(h3, p, blockquote, .arrow-link) {
+    :global(html.webgl.story-on) .story:not(:global(.story-pinned)) li:not([data-active]) .step:not(:focus-within) :is(h3, p, blockquote, .arrow-link) {
       color: var(--ink-3);
     }
 
-    :global(.story-on) .steps li:not([data-active]) .step:not(:focus-within) blockquote {
+    :global(html.webgl.story-on) .story:not(:global(.story-pinned)) li:not([data-active]) .step:not(:focus-within) blockquote {
       background: transparent;
       box-shadow: none;
     }
+  }
+
+  /* Pinned: each step's text rises to the middle of the screen, holds there while you keep
+     scrolling, then moves on as the next one arrives. The script adds .story-pinned only when
+     every step fits the space it has to stick in, so no text can get stuck out of reach.
+     --dwell is how much scrolling a step holds for. */
+  .story {
+    --dwell: 55svh;
+    --step-gap: 20svh;
+    --stage-h: min(calc(100svh - var(--header-h)), 48rem);
+    --stage-top: calc(var(--header-h) + (100svh - var(--header-h) - var(--stage-h)) / 2);
+  }
+
+  .story:global(.story-pinned) .steps li {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    margin-bottom: var(--step-gap);
+  }
+
+  /* The hold: room inside each item for its text to stay stuck in. */
+  .story:global(.story-pinned) .steps li::after {
+    content: '';
+    display: block;
+    height: var(--dwell);
+  }
+
+  .story:global(.story-pinned) .step {
+    position: sticky;
+  }
+
+  .story:global(.story-pinned) .step:focus-within {
+    opacity: 1 !important;
+  }
+
+  @media (min-width: 56.0625rem) {
+    .story:global(.story-pinned) .stage-inner {
+      top: var(--stage-top);
+      height: var(--stage-h);
+      max-height: none;
+    }
+
+    /* Centred on the same line as the picture. The first and last margins make the text and the
+       picture stick, and let go, at the same moment. */
+    .story:global(.story-pinned) .step {
+      top: calc(var(--stage-top) + var(--stage-h) / 2);
+      translate: 0 -50%;
+    }
+
+    .story:global(.story-pinned) .steps li:first-child {
+      margin-top: calc(var(--stage-h) / 2);
+    }
+
+    .story:global(.story-pinned) .steps li:last-child {
+      margin-bottom: max(0px, calc(var(--stage-h) / 2 - 13rem));
+    }
+  }
+
+  .progress {
+    display: none;
+  }
+
+  .story:global(.story-pinned) .progress {
+    display: flex;
+    justify-content: center;
+    gap: var(--s2);
+    margin-top: var(--s3);
+  }
+
+  .progress span {
+    position: relative;
+    width: 2.25rem;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--line-2);
+  }
+
+  .progress span::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--teal-ink);
+    transform: scaleX(var(--fill, 0));
+    transform-origin: left;
   }
 
   .field {
@@ -1002,6 +1088,10 @@ const steps = [
     }
 
     /* The picture stays at the top of the screen and the text moves beneath it. */
+    .story {
+      --header-h: 4rem;
+    }
+
     .story-stage {
       grid-column: 1;
       grid-row: 1 / span 1;
@@ -1047,6 +1137,32 @@ const steps = [
 
     .steps li:last-child {
       min-height: 42svh;
+    }
+
+    /* Pinned on a phone: the text holds just under the picture. */
+    .story {
+      --dwell: 42svh;
+      --step-gap: 16svh;
+    }
+
+    .story:global(.story-pinned) .steps li {
+      padding: 0;
+    }
+
+    .story:global(.story-pinned) .steps li:first-child {
+      margin-top: var(--s5);
+    }
+
+    .story:global(.story-pinned) .steps li:last-child {
+      margin-bottom: 0;
+    }
+
+    .story:global(.story-pinned) .step {
+      top: calc(var(--header-h) + 40svh + var(--s5));
+    }
+
+    .story:global(.story-pinned) .story-stage::after {
+      height: var(--s5);
     }
 
     .wide .frame {
