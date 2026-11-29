@@ -268,11 +268,11 @@ float mazeHeight(vec2 p) {
   float tall = 0.0;
   for (int k = 0; k < 4; k++) {
     if (uBot[k].z < 0.001 || boxDistance(p, botBox(k)) > 0.1) continue;
-    tall = max(tall, uBot[k].z + tapRise(uBot[k].xy));
+    tall = max(tall, uBot[k].z);
   }
-  if (tall > 0.0) return tall;
-  vec4 box = mazeTileBox(mazeTile(p.x, ${num(MAZE_HALF[0])}), mazeTile(p.y, ${num(MAZE_HALF[1])}));
-  return ${num(MAZE.wallTop)} + tapRise(box.xy);
+  // The maze doesn't answer taps: its walls are many small tiles, and lifting them one by one
+  // breaks them into steps and notches.
+  return tall > 0.0 ? tall : ${num(MAZE.wallTop)};
 }
 
 // How high the maze stands just here, 0 on the floor.

@@ -141,7 +141,7 @@ Triathlon page). Add `intro` for the opening and `lift` to tip the view as the p
 It also responds to people: the light follows the pointer, the view tilts a little, and a tap
 or click sends a ripple across the sheet. Only smooth shapes and the mountains bend. Bending
 solid shapes tore and warped them, so shapes made of blocks lift whole blocks in a ring instead
-(`tapRise`), and the gears don't answer taps.
+(`tapRise`), and the gears and the maze don't answer taps.
 
 **The mountains** are measured from the logo, with its teal left faces. They are worked out once
 into a texture, and their colour and light are calculated for every pixel, so edges stay
