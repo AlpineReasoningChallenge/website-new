@@ -30,6 +30,7 @@ import {
   accentVertex,
   accentFragment,
 } from './shaders.js';
+import { createSolids } from './solids.js';
 
 const HALF_X = 5.1;
 const HALF_Z = 3.0;
@@ -244,6 +245,18 @@ export function createSurface(canvas, options = {}) {
   star.renderOrder = arc.renderOrder = 2;
   scene.add(star, arc);
 
+  // Only build the solids a surface will actually show.
+  const wanted = new Set(sequence.map((name) => VIEWS[name].id));
+  const solids = createSolids();
+  for (const [id, solid] of Object.entries(solids)) {
+    if (!wanted.has(Number(id))) {
+      delete solids[id];
+      continue;
+    }
+    solid.paint(false);
+    scene.add(solid.group);
+  }
+
   let width = 0;
   let height = 0;
   let phase = 0;
@@ -317,7 +330,10 @@ export function createSurface(canvas, options = {}) {
     const { a, b, t } = viewAt(phase);
     uniforms.uFrom.value = a.id;
     uniforms.uTo.value = b.id;
-    uniforms.uMix.value = t;
+    // Next to a solid shape the surface waits (or finishes early), so the two never cross.
+    const solidA = a.id !== b.id && a.id >= 3;
+    const solidB = a.id !== b.id && b.id >= 3;
+    uniforms.uMix.value = solidA && !solidB ? clamp((t - 0.34) / 0.66, 0, 1) : solidB && !solidA ? clamp(t / 0.66, 0, 1) : t;
     uniforms.uTime.value = reduced ? 1.2 : time;
 
     // The opening: the range rises, then the star appears and draws its arc.
@@ -339,6 +355,16 @@ export function createSurface(canvas, options = {}) {
     star.scale.setScalar(0.33 * pulse * (0.4 + 0.6 * starIn));
     star.rotation.set(0, (1 - starIn) * 2.4 + pointer.x * 0.5, 0.14);
     arc.geometry.setDrawRange(0, Math.floor(trail * arc.userData.segments) * arc.userData.perSegment);
+
+    // Solids sink away before the next surface rises, and rise only once the paper is nearly flat.
+    for (const [key, solid] of Object.entries(solids)) {
+      const id = Number(key);
+      let presence = 0;
+      if (a.id === b.id) presence = a.id === id ? 1 : 0;
+      else if (a.id === id) presence = clamp(1 - t / 0.42, 0, 1);
+      else if (b.id === id) presence = clamp((t - 0.55) / 0.43, 0, 1);
+      solid.update(presence, uniforms.uTime.value);
+    }
 
     placeCamera(a, b, t, time);
     renderer.render(scene, camera);

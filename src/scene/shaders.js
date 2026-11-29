@@ -117,56 +117,16 @@ float plotShape(vec2 p) {
   return 0.66 + 2.35 * sin(r) / r;
 }
 
-// 3. Pascal's triangle as columns (counting and algorithms).
-float choose(float n, float k) {
-  float c = 1.0;
-  for (int i = 1; i <= 6; i++) {
-    if (float(i) <= k + 0.5) c *= (n - k + float(i)) / float(i);
-  }
-  return c;
-}
-
-float blocksShape(vec2 p) {
-  float row = clamp(floor((p.y + 1.98) / 0.66 + 0.5), 0.0, 6.0);
-  float col = clamp(floor(p.x / 0.98 + row * 0.5 + 0.5), 0.0, row);
-  vec2 centre = vec2((col - row * 0.5) * 0.98, -1.98 + row * 0.66);
-  vec2 d = abs(p - centre) - vec2(0.36, 0.235);
-  float inside = 1.0 - smoothstep(-0.012, 0.022, max(d.x, d.y));
-  return inside * (0.2 + choose(row, col) * 0.118);
-}
-
-// 4. Two meshing gears (engineering).
-float gearShape(vec2 q, float radius, float teeth, float angle) {
-  float r = length(q);
-  float a = atan(q.y, q.x) - angle;
-  float rim = radius - 0.1 + 0.2 * smoothstep(-0.45, 0.45, sin(a * teeth));
-  float body = 1.0 - smoothstep(rim - 0.04, rim + 0.04, r);
-  float bore = smoothstep(0.16, 0.23, r);
-  float spokes = smoothstep(0.52, 0.59, r) * (1.0 - smoothstep(radius - 0.38, radius - 0.31, r))
-    * smoothstep(0.31, 0.43, abs(sin(a * 2.5)));
-  float hub = (1.0 - smoothstep(0.4, 0.44, r)) * 0.24;
-  return body * bore * (0.5 * (1.0 - spokes) + hub);
-}
-
-float gearsShape(vec2 p, float t) {
-  float spin = t * 0.32;
-  float line = atan(-0.22, 3.02);
-  float big = gearShape(p - vec2(-1.28, 0.1), 1.72, 18.0, spin);
-  float small = gearShape(p - vec2(1.74, -0.12), 1.14, 12.0, -spin * 1.5 + line * 2.5 + 3.14159265);
-  return max(big, small * 1.28);
-}
-
-// The mountains never change, so they are worked out once into a texture (height, face side).
-vec2 bakedPeaks(vec2 p) {
-  return texture2D(uPeaks, p / (uHalf * 2.0) + 0.5).rg;
+// The mountains never change, so they are worked out once into a texture.
+float bakedHeight(vec2 p) {
+  return texture2D(uPeaks, p / (uHalf * 2.0) + 0.5).r;
 }
 
 float shapeHeight(float id, vec2 p, float t) {
-  if (id < 0.5) return bakedPeaks(p).x;
+  if (id < 0.5) return bakedHeight(p);
   if (id < 1.5) return wavesShape(p, t);
   if (id < 2.5) return plotShape(p);
-  if (id < 3.5) return blocksShape(p);
-  return gearsShape(p, t);
+  return 0.0; // 3 and 4: flat graph paper under the solids (see solids.js)
 }
 `;
 
@@ -300,7 +260,7 @@ vec3 mountainColor(vec2 p, vec3 meshNormal, float exact) {
   return col * (1.0 + max(cavity, -0.5) * 0.06);
 }
 
-vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact) {
+vec3 shapeColor(float id, vec3 n, float h, vec2 p, float exact) {
   if (id < 0.5) return mountainColor(p, n, exact);
   vec3 light = normalize(vec3(0.55, 0.78, 0.42));
   if (id < 2.5) {
@@ -311,17 +271,7 @@ vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact) {
     base = mix(base, TEAL_MID, smoothstep(hi, hi + (id < 1.5 ? 0.3 : 0.75), h));
     return mix(base * vec3(0.60, 0.76, 0.77), base * 1.045, smoothstep(0.08, 0.92, diffuse));
   }
-  float diffuse = clamp(dot(flatN, light), 0.0, 1.0);
-  float top = smoothstep(0.78, 0.97, flatN.y);
-  vec3 cap;
-  if (id < 3.5) {
-    cap = mix(vec3(0.86, 0.968, 0.945), TEAL, smoothstep(0.3, 1.5, h));
-    cap = mix(cap, TEAL_MID, smoothstep(1.7, 2.7, h));
-  } else {
-    cap = p.x < 0.55 ? TEAL : mix(TEAL_LIGHT, SNOW, 0.62);
-  }
-  vec3 side = mix(TEAL_DEEP, mix(TEAL_MID, cap, 0.35), smoothstep(0.05, 0.75, diffuse));
-  return mix(side, cap * (0.9 + 0.12 * diffuse), top);
+  return SNOW;
 }
 
 // Shapes drawn on graph paper: only the raised parts are solid.
@@ -331,13 +281,11 @@ float onPaper(float id) {
 
 void main() {
   vec3 n = normalize(vNormalW);
-  vec3 flatN = normalize(cross(dFdx(vPos), dFdy(vPos)));
-  if (flatN.y < 0.0) flatN = -flatN;
 
   // Per-pixel mountain detail only holds while the surface really is the mountains.
   float risen = smoothstep(0.9, 1.0, vRise);
-  vec3 colFrom = shapeColor(uFrom, n, flatN, vH, vPos.xz, (1.0 - smoothstep(0.0, 0.3, vM)) * risen);
-  vec3 colTo = shapeColor(uTo, n, flatN, vH, vPos.xz, smoothstep(0.7, 1.0, vM) * risen);
+  vec3 colFrom = shapeColor(uFrom, n, vH, vPos.xz, (1.0 - smoothstep(0.0, 0.3, vM)) * risen);
+  vec3 colTo = shapeColor(uTo, n, vH, vPos.xz, smoothstep(0.7, 1.0, vM) * risen);
   vec3 col = mix(colFrom, colTo, vM);
 
   // Plot lines every quarter unit, held to about one screen pixel.
@@ -347,10 +295,6 @@ void main() {
 
   float paper = mix(onPaper(uFrom), onPaper(uTo), vM);
   float ground = (1.0 - smoothstep(0.012, 0.075, vH)) * paper;
-
-  // On the walls of the columns and gears the plot lines would read as stripes, so they fade out.
-  float walls = mix(step(2.5, uFrom), step(2.5, uTo), vM);
-  line *= mix(1.0, smoothstep(0.55, 0.95, flatN.y), walls);
 
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   vec3 lineCol = lum < 0.62 ? vec3(1.0) : GRID;
@@ -366,7 +310,7 @@ void main() {
 
   // The sheet fades out at its edges, but solid columns and gears stay whole.
   float edge = 1.0 - smoothstep(0.74, 1.0, length(vPos.xz / uHalf));
-  edge = mix(edge, 1.0, max(walls, mountain) * (1.0 - ground));
+  edge = mix(edge, 1.0, mountain * (1.0 - ground));
   float alpha = mix(1.0, line * 0.2, ground);
   col = mix(col, GRID, ground);
   gl_FragColor = vec4(col, alpha * edge);
@@ -389,5 +333,57 @@ void main() {
   float d = clamp(dot(normalize(vNormalW), normalize(vec3(0.3, 0.75, 0.62))), 0.0, 1.0);
   vec3 col = mix(vec3(0.035, 0.45, 0.39), vec3(0.25, 0.80, 0.70), smoothstep(0.1, 0.95, d));
   gl_FragColor = vec4(col, uOpacity);
+}
+`;
+
+// The bevelled solids (Pascal's triangle and the gears), lit like the surface.
+export const solidVertex = /* glsl */ `
+varying vec3 vNormalW;
+varying float vUp;
+void main() {
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vUp = world.y;
+  vNormalW = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * world;
+}
+`;
+
+export const solidFragment = /* glsl */ `
+uniform vec3 uCap;
+uniform vec3 uSide;
+uniform vec3 uDeep;
+uniform vec3 uSun;
+varying vec3 vNormalW;
+varying float vUp;
+void main() {
+  vec3 n = normalize(vNormalW);
+  float diffuse = clamp(dot(n, uSun), 0.0, 1.0);
+  float top = smoothstep(0.55, 0.96, n.y);
+  vec3 side = mix(uDeep, uSide, smoothstep(0.0, 0.82, diffuse));
+  side *= mix(0.86, 1.0, smoothstep(0.0, 1.0, vUp));
+  vec3 col = mix(side, uCap * (0.93 + 0.1 * diffuse), top);
+  // A thin catch of light along the bevels.
+  col += 0.1 * (1.0 - smoothstep(0.0, 0.24, abs(n.y - 0.66))) * diffuse;
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+export const shadowVertex = /* glsl */ `
+varying vec2 vAt;
+void main() {
+  vAt = position.xz;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+// A soft-edged rectangle of half size uHalf.
+export const shadowFragment = /* glsl */ `
+uniform vec2 uHalf;
+uniform float uStrength;
+varying vec2 vAt;
+void main() {
+  float away = length(max(abs(vAt) - uHalf, 0.0));
+  float a = (1.0 - smoothstep(0.0, 0.3, away)) * 0.16 * uStrength;
+  gl_FragColor = vec4(0.02, 0.16, 0.15, a);
 }
 `;
