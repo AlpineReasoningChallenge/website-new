@@ -51,7 +51,7 @@ const pays = [
       <ul class="pays" role="list">
         {
           pays.map((item) => (
-            <li data-reveal>
+            <li class="hover-rule" data-reveal>
               <h3>{item.title}</h3>
               <p>{item.text}</p>
             </li>
@@ -74,7 +74,7 @@ const pays = [
       <ol class="tiers" role="list">
         {
           tiers.map((tier) => (
-            <li data-reveal>
+            <li class="hover-card" data-reveal>
               <h3>{tier.level.startsWith('$') ? `${tier.level} and up` : tier.level}</h3>
               <ul role="list">
                 {tier.perks.map((perk) => (
@@ -99,12 +99,12 @@ const pays = [
           supporters.map((s) => (
             <li data-reveal>
               {s.url ? (
-                <a href={s.url}>
+                <a class="hover-card" href={s.url}>
                   {s.logo ? <img src={s.logo} alt={s.name} loading="lazy" /> : <span>{s.name}</span>}
                   <Icon name="external" />
                 </a>
               ) : (
-                <div>{s.logo ? <img src={s.logo} alt={s.name} loading="lazy" /> : <span>{s.name}</span>}</div>
+                <div class="hover-card">{s.logo ? <img src={s.logo} alt={s.name} loading="lazy" /> : <span>{s.name}</span>}</div>
               )}
             </li>
           ))

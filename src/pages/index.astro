@@ -107,7 +107,7 @@ const steps = [
       </div>
 
       <div class="program-grid">
-        <article class="program feature" data-reveal>
+        <article class="program feature hover-rise" data-reveal>
           <div class="photo">
             <Image
               src={teamWorking}
@@ -128,7 +128,7 @@ const steps = [
         </article>
 
         <div class="program-side">
-          <article class="program stacked" data-reveal>
+          <article class="program stacked hover-rise" data-reveal>
             <div class="photo">
               <Image
                 src={hallTimer}
@@ -145,7 +145,7 @@ const steps = [
             </div>
           </article>
 
-          <article class="program row" data-reveal>
+          <article class="program row hover-rise" data-reveal>
             <div class="topics" aria-hidden="true">
               <ArcMark class="topics-arc" />
               <span>Algebra</span>
@@ -284,7 +284,7 @@ const steps = [
         <p>One Sunday, from check-in to medals. Lunch is on us.</p>
       </div>
 
-      <figure class="wide" data-reveal="photo">
+      <figure class="wide hover-photo" data-reveal="photo">
         <div class="frame">
           <Image
             src={hallWide}
@@ -303,7 +303,7 @@ const steps = [
           <Timeline items={rmjsc.schedule} label={`Schedule, ${rmjsc.scheduleLabel}`} />
         </div>
         <div class="day-photos">
-          <figure class="p-solving" data-reveal="photo">
+          <figure class="p-solving hover-photo" data-reveal="photo">
             <div class="frame">
               <Image
                 src={solving}
@@ -315,7 +315,7 @@ const steps = [
             </div>
             <figcaption>Rocky Mountain Junior Science Contest, 2025</figcaption>
           </figure>
-          <figure class="p-lunch" data-reveal="photo">
+          <figure class="p-lunch hover-photo" data-reveal="photo">
             <div class="frame">
               <Image
                 src={pizzaLine}
@@ -327,7 +327,7 @@ const steps = [
             </div>
             <figcaption>The lunch line</figcaption>
           </figure>
-          <figure class="p-break" data-reveal="photo">
+          <figure class="p-break hover-photo" data-reveal="photo">
             <div class="frame">
               <Image
                 src={lunchBreak}
@@ -346,7 +346,7 @@ const steps = [
 
   <section class="section students" aria-labelledby="students-heading">
     <div class="wrap students-grid">
-      <figure class="team-photo" data-reveal="photo">
+      <figure class="team-photo hover-photo" data-reveal="photo">
         <div class="frame">
           <Image
             src={organizers}
@@ -901,11 +901,15 @@ const steps = [
     background: var(--mist-2);
   }
 
+  figure {
+    --photo-scale: 1.09;
+  }
+
   figure .frame :global(img) {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    scale: 1.09;
+    scale: var(--photo-scale, 1.09);
   }
 
   figcaption {
@@ -976,8 +980,9 @@ const steps = [
     aspect-ratio: 3 / 2;
   }
 
-  .team-photo .frame :global(img) {
-    scale: 1;
+  /* This one stays still, so it rests at its own size. */
+  .team-photo {
+    --photo-scale: 1;
   }
 
   .students-copy > * + * {

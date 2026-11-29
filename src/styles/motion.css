@@ -260,8 +260,10 @@ html.theme-switching::view-transition-new(root) {
     transform: scale(1.14) rotate(-8deg);
   }
 
+  /* Closer than wherever that photograph rests. Some rest a little enlarged (--photo-scale), so
+     they have room to drift as the page scrolls. */
   :is(.hover-photo, #_):not(.reveal-wait, .reveal-go):hover .frame img {
-    scale: 1.045;
+    scale: calc(var(--photo-scale, 1) * 1.05);
   }
 }
 

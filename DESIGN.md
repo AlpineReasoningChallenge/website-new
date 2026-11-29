@@ -196,9 +196,18 @@ with a transparent background. Also re-make `public/og-default.jpg` if the mount
 | Timelines filling in | `data-timeline` (`Timeline`, `Milestones`) |
 | The sign-up panel's arc | `ArcMark`: its star leads the line as it draws, then settles just beyond the end. It must sit straight on from the line, as in the 3D logo |
 | Photos drifting slightly | `data-parallax="4"` on an image inside a clipping frame |
+| Hovering a box | `hover-card`: rises 6px, teal edge, deeper shadow. `hover-pop` on a badge inside it grows and tilts |
+| Hovering a column with a teal top line | `hover-rule`: rises 4px and a second line sweeps across |
+| Hovering a home program card or photo | `hover-rise`: the card rises and its picture gets the shadow. `hover-photo`: the photo eases closer |
 | Menu underline | Glides to the link under the pointer, then back to the current page |
 | Page to page | View transitions. Give matching photos the same `view-transition-name` on both pages (unique within a page) |
 | Theme change | A circle that grows from the header button |
+
+**Hover effects** are the classes above, all in `motion.css`: use them rather than writing new
+ones. Give them to boxes and cards that would otherwise sit still, not to tables, large single
+panels, timelines or empty-state boxes. They need a real pointer, so phones are unaffected.
+A card that animates in keeps its fade: the hover transition steps aside while `reveal-wait` or
+`reveal-go` is on it. A photo zooms from its own resting size (`--photo-scale`).
 
 Everything must still show with JavaScript off. With "reduce motion" on, nothing moves on its
 own. Motion only adds a starting state; it never hides content by default.
