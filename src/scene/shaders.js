@@ -10,6 +10,11 @@ const rgb = (hex) => `vec3(${[16, 8, 0].map((s) => num(((hex >> s) & 255) / 255)
 // settles, the mesh points next to an outline slide onto it, so the walls come out straight and
 // sharp. There is only ever one version of a shape, so nothing has to be swapped in.
 const solidShapes = /* glsl */ `
+// Solids come in two kinds: the gears, and shapes made of upright boxes (Pascal's triangle).
+bool isGears(float id) {
+  return id > 3.5 && id < 4.5;
+}
+
 float choose(float n, float k) {
   float c = 1.0;
   for (int i = 1; i <= 6; i++) {
@@ -34,9 +39,18 @@ float blockHeight(vec2 p) {
   return ${num(BLOCKS.base)} + choose(cell.x, cell.y) * ${num(BLOCKS.unit)};
 }
 
+// For a shape made of boxes: the box nearest a point, as its centre and half its size.
+vec4 boxAt(float id, vec2 p) {
+  return vec4(cellCentre(cellAt(p)), ${v2([BLOCKS.halfX, BLOCKS.halfZ])});
+}
+
+float boxHeight(float id, vec2 p) {
+  return blockHeight(p);
+}
+
 // Outlines: the distance to the edge of a shape, negative inside it and positive outside.
-float blocksOutline(vec2 p) {
-  vec2 d = abs(p - cellCentre(cellAt(p))) - ${v2([BLOCKS.halfX, BLOCKS.halfZ])};
+float boxDistance(vec2 p, vec4 box) {
+  vec2 d = abs(p - box.xy) - box.zw;
   return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
 }
 
@@ -93,7 +107,7 @@ float hubOutline(vec2 p) {
 }
 
 float outline(float id, vec2 p) {
-  return id < 3.5 ? blocksOutline(p) : gearsOutline(p);
+  return isGears(id) ? gearsOutline(p) : boxDistance(p, boxAt(id, p));
 }
 
 // The nearest edge of any kind: (distance, the direction leading away from the higher side).
@@ -101,7 +115,7 @@ vec3 nearestEdge(float id, vec2 p) {
   const vec2 e = vec2(0.003, 0.0);
   float d = outline(id, p);
   vec2 away;
-  if (id > 3.5 && d < 0.0 && abs(hubOutline(p)) < -d) {
+  if (isGears(id) && d < 0.0 && abs(hubOutline(p)) < -d) {
     d = hubOutline(p);
     away = vec2(hubOutline(p + e.xy) - hubOutline(p - e.xy), hubOutline(p + e.yx) - hubOutline(p - e.yx));
   } else {
@@ -118,7 +132,7 @@ float within(float d, float soft) {
 float solidHeight(float id, vec2 p, float soft) {
   float inside = within(outline(id, p), soft);
   if (inside <= 0.0) return 0.0;
-  if (id < 3.5) return inside * blockHeight(p);
+  if (!isGears(id)) return inside * boxHeight(id, p);
   return inside * mix(${num(GEARS.bodyTop)}, ${num(GEARS.hubTop)}, within(hubOutline(p), soft));
 }
 `;
@@ -163,10 +177,11 @@ vec3 solidNormal(float id, vec2 p, vec3 face, vec3 soft, float settled) {
   if (settled <= 0.0) return moving;
   vec3 exact = vec3(0.0, 1.0, 0.0);
   if (face.y < 0.8) {
-    if (id < 3.5) {
-      // A column's wall faces straight out along whichever side of the box the pixel is on.
-      vec2 from = p - cellCentre(cellAt(p));
-      vec2 gap = abs(from) - ${v2([BLOCKS.halfX, BLOCKS.halfZ])};
+    if (!isGears(id)) {
+      // A box's wall faces straight out along whichever side of the box the pixel is on.
+      vec4 box = boxAt(id, p);
+      vec2 from = p - box.xy;
+      vec2 gap = abs(from) - box.zw;
       exact = gap.x > gap.y ? vec3(sign(from.x), 0.0, 0.0) : vec3(0.0, 0.0, sign(from.y));
     } else {
       vec3 edge = nearestEdge(id, p);
@@ -180,12 +195,12 @@ vec3 solidNormal(float id, vec2 p, vec3 face, vec3 soft, float settled) {
 float bevel(float id, vec2 p, float d, float faceUp, float settled) {
   if (settled <= 0.0 || faceUp < 0.8 || d > 0.04) return 0.0;
   float away = abs(d);
-  if (id > 3.5 && d < 0.0) away = min(away, abs(hubOutline(p)));
+  if (isGears(id) && d < 0.0) away = min(away, abs(hubOutline(p)));
   return (1.0 - smoothstep(0.012, 0.04, away)) * settled;
 }
 
-vec3 blocksColour(vec2 p, vec3 n, float up) {
-  float height = blockHeight(p);
+// Boxes are paler when low and deeper when tall.
+vec3 boxColour(float height, vec3 n, float up) {
   float mid = smoothstep(0.35, 1.35, height);
   float tall = smoothstep(1.7, 2.6, height);
   vec3 cap = mix(mix(mix(${rgb(PALETTE.pale[0])}, ${rgb(PALETTE.teal[0])}, mid), ${rgb(PALETTE.deep[0])}, tall),
@@ -459,16 +474,15 @@ vec2 gearCorner(vec2 q, float radius, float teeth, float angle) {
 // Slides a vertex that is close to an edge onto it. Neighbours on both sides land on the same
 // line, one up and one down, so the wall between them stands straight and follows the true shape.
 vec2 ontoEdge(float id, vec2 p) {
-  if (id < 3.5) {
-    // The columns line up with the mesh, so each direction snaps by itself and corners are exact.
-    vec2 centre = cellCentre(cellAt(p));
-    vec2 from = p - centre;
-    vec2 half_ = ${v2([BLOCKS.halfX, BLOCKS.halfZ])};
-    vec2 gap = abs(from) - half_;
+  if (!isGears(id)) {
+    // Boxes line up with the mesh, so each direction snaps by itself and corners are exact.
+    vec4 box = boxAt(id, p);
+    vec2 from = p - box.xy;
+    vec2 gap = abs(from) - box.zw;
     vec2 near = uCell * 1.02;
     if (gap.x > near.x || gap.y > near.y) return p;
-    if (abs(gap.x) <= near.x) p.x = centre.x + sign(from.x) * half_.x;
-    if (abs(gap.y) <= near.y) p.y = centre.y + sign(from.y) * half_.y;
+    if (abs(gap.x) <= near.x) p.x = box.x + sign(from.x) * box.z;
+    if (abs(gap.y) <= near.y) p.y = box.y + sign(from.y) * box.w;
     return p;
   }
   // Most points are nowhere near an edge, and can stop here without working out a direction.
@@ -654,7 +668,7 @@ vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact, floa
   float covered = max(footprint(d), (1.0 - smoothstep(0.55, 0.85, flatN.y)) * (1.0 - smoothstep(0.06, 0.09, d)));
   if (covered <= 0.0) return paperColour;
   vec3 normal = solidNormal(id, p, flatN, n, settled);
-  vec3 solid = id < 3.5 ? blocksColour(p, normal, h) : gearsColour(p, normal, h);
+  vec3 solid = isGears(id) ? gearsColour(p, normal, h) : boxColour(boxHeight(id, p), normal, h);
   solid += 0.075 * bevel(id, p, d, flatN.y, settled);
   float raised = max(smoothstep(0.01, 0.07, h), 1.0 - smoothstep(0.55, 0.85, flatN.y));
   return mix(paperColour, solid, raised * covered);
