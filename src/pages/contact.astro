@@ -117,10 +117,12 @@ const channels = [
       box-shadow var(--dur-fast) var(--ease-out);
   }
 
-  .emails a:hover {
-    background: var(--teal-wash);
-    box-shadow: inset 0 0 0 1.5px var(--teal-ink);
-    color: var(--ink-2);
+  @media (hover: hover) {
+    .emails a:hover {
+      background: var(--teal-wash);
+      box-shadow: inset 0 0 0 1.5px var(--teal-ink);
+      color: var(--ink-2);
+    }
   }
 
   .what {

@@ -219,10 +219,12 @@ const pays = [
       background-color var(--dur-fast) var(--ease-out);
   }
 
-  .supporters a:hover {
-    background: var(--teal-wash);
-    box-shadow: inset 0 0 0 1.5px var(--teal-ink);
-    color: var(--ink);
+  @media (hover: hover) {
+    .supporters a:hover {
+      background: var(--teal-wash);
+      box-shadow: inset 0 0 0 1.5px var(--teal-ink);
+      color: var(--ink);
+    }
   }
 
   .supporters :global(.icon) {
