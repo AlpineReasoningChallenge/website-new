@@ -80,6 +80,23 @@ export function spiralAt(s) {
   return [square.pivot[0] + square.radius * Math.cos(angle), square.pivot[1] - square.radius * Math.sin(angle)];
 }
 
+// "404" in unit blocks, for the page that can't be found: each digit 5 by 7, a column apart.
+const DIGIT = {
+  4: ['...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.'],
+  0: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+};
+export const LOST = {
+  unit: 0.46,
+  half: (0.46 - 0.12) / 2,
+  /** One number per row, back to front: bit n is set where column n has a block. */
+  rows: Array.from({ length: 7 }, (_, row) =>
+    [...[DIGIT[4], DIGIT[0], DIGIT[4]].map((digit) => digit[row]).join('.')].reduce(
+      (bits, mark, column) => (mark === '#' ? bits | (1 << column) : bits),
+      0,
+    ),
+  ),
+};
+
 // Top, lit side and shaded side, by day and by night.
 export const PALETTE = {
   pale: [0xdcf5ef, 0x84d3c4, 0x1f8f7d],

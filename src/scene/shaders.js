@@ -1,7 +1,8 @@
-// GLSL for the morphing surface. Shape ids: 0 peaks, 1 waves, 2 plot, 3 blocks, 4 gears, 5 fib.
+// GLSL for the morphing surface. Shape ids: 0 peaks, 1 waves, 2 plot, 3 blocks, 4 gears, 5 fib,
+// 8 lost.
 // Each version of the shader is built with HAS_<NAME> defined for the shapes its page uses, so a
 // page doesn't carry code for shapes it never shows.
-import { BLOCKS, FIB, FIB_HALF, FIB_TILES, FIB_UNIT, GEARS, PALETTE, SOLID_SUN } from './layout.js';
+import { BLOCKS, FIB, FIB_HALF, FIB_TILES, FIB_UNIT, GEARS, LOST, PALETTE, SOLID_SUN } from './layout.js';
 
 const num = (v) => v.toFixed(4);
 const v2 = ([x, y]) => `vec2(${num(x)}, ${num(y)})`;
@@ -32,6 +33,10 @@ bool isGears(float id) {
 
 bool isFib(float id) {
   return id > 4.5 && id < 5.5;
+}
+
+bool isLost(float id) {
+  return id > 7.5 && id < 8.5;
 }
 `;
 
@@ -86,6 +91,30 @@ float fibHeight(vec2 p) {
 }
 #endif
 
+#ifdef HAS_LOST
+// "404" in unit blocks. They rise from left to right as the page opens, and then a single wave
+// keeps rolling across them.
+const int LOST_ROWS[7] = int[7](${LOST.rows.join(', ')});
+uniform vec2 uLost; // seconds since the page opened, and the time the wave runs on
+
+vec2 lostCell(vec2 p) {
+  return clamp(floor(p / ${num(LOST.unit)} + vec2(8.5, 3.5)), vec2(0.0), vec2(16.0, 6.0));
+}
+
+vec2 lostBlock(vec2 p) {
+  return (lostCell(p) - vec2(8.0, 3.0)) * ${num(LOST.unit)};
+}
+
+float lostHeight(vec2 p) {
+  vec2 cell = lostCell(p);
+  if (((LOST_ROWS[int(cell.y)] >> int(cell.x)) & 1) == 0) return 0.0;
+  float grown = smoothstep(0.0, 0.6, uLost.x - 0.1 - cell.x * 0.055 - (6.0 - cell.y) * 0.035);
+  vec2 at = lostBlock(p);
+  float crest = max(0.0, cos((at.x * 0.75 + at.y * 0.4) * 0.62 - uLost.y * 1.4));
+  return (0.5 + 0.42 * pow(crest, 10.0)) * grown;
+}
+#endif
+
 float choose(float n, float k) {
   float c = 1.0;
   for (int i = 1; i <= 6; i++) {
@@ -121,6 +150,9 @@ vec4 boxAt(float id, vec2 p) {
 #ifdef HAS_FIB
   if (isFib(id)) return vec4(fibBlock(p), ${v2([FIB_HALF, FIB_HALF])});
 #endif
+#ifdef HAS_LOST
+  if (isLost(id)) return vec4(lostBlock(p), ${v2([LOST.half, LOST.half])});
+#endif
   return vec4(cellCentre(cellAt(p)), ${v2([BLOCKS.halfX, BLOCKS.halfZ])});
 }
 
@@ -128,6 +160,13 @@ float boxHeight(float id, vec2 p) {
   float lift = tapRise(boxAt(id, p).xy);
 #ifdef HAS_FIB
   if (isFib(id)) return fibHeight(p) + lift;
+#endif
+#ifdef HAS_LOST
+  if (isLost(id)) {
+    // Only the digits' blocks rise to a tap, never the paper between them.
+    float tall = lostHeight(p);
+    return tall > 0.001 ? tall + lift : 0.0;
+  }
 #endif
   return blockHeight(p) + lift;
 }
@@ -247,10 +286,8 @@ float contactShadow(float id, vec2 p) {
   if (!isSolid(id)) return 0.0;
   vec2 from = p - vec2(0.11, 0.08);
   float shade = 1.0 - smoothstep(-0.02, 0.2, outline(id, from));
-#ifdef HAS_FIB
-  // A block that has barely grown casts barely any shadow.
-  if (isFib(id) && shade > 0.0) shade *= smoothstep(0.02, 0.24, fibHeight(from));
-#endif
+  // On a grid with gaps or growing blocks, a place with next to no block casts next to no shadow.
+  if ((isFib(id) || isLost(id)) && shade > 0.0) shade *= smoothstep(0.02, 0.24, boxHeight(id, from));
   return shade;
 }
 
@@ -761,7 +798,9 @@ vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact, floa
   float covered = max(footprint(d), (1.0 - smoothstep(0.55, 0.85, flatN.y)) * (1.0 - smoothstep(0.06, 0.09, d)));
   if (covered <= 0.0) return paperColour;
   vec3 normal = solidNormal(id, p, flatN, n, settled);
-  vec3 solid = isGears(id) ? gearsColour(p, normal, h) : boxColour(boxHeight(id, p) * (isFib(id) ? 1.55 : 1.0), normal, h);
+  // Lower staircases and the 404 spread their colours further, so each step and the wave show.
+  float deepen = isFib(id) ? 1.55 : isLost(id) ? 1.75 : 1.0;
+  vec3 solid = isGears(id) ? gearsColour(p, normal, h) : boxColour(boxHeight(id, p) * deepen, normal, h);
   solid += 0.075 * bevel(id, p, d, flatN.y, settled);
   float raised = max(smoothstep(0.01, 0.07, h), 1.0 - smoothstep(0.55, 0.85, flatN.y));
   return mix(paperColour, solid, raised * covered);

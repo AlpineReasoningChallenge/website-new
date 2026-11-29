@@ -14,7 +14,14 @@ import { site } from '../data/site';
         <a class="button button-line" href="/contests/">Contests</a>
         <a class="button button-line" href="/archive/">Past papers</a>
       </Fragment>
-      <Surface slot="media" sequence={['waves']} alt="A three-dimensional pattern of two sets of waves meeting." eager />
+      <Surface
+        slot="media"
+        sequence={['lost']}
+        alt="The number 404 built from blocks, with a wave rolling across them."
+        hint="Tap to send a ripple."
+        intro
+        eager
+      />
     </PageHero>
     <p class="wrap help">
       Still stuck? Email <a href={`mailto:${site.email}`}>{site.email}</a>.

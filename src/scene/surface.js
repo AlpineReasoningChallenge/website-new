@@ -49,6 +49,7 @@ const VIEWS = {
   blocks: { id: 3, solid: true, el: 0.62, yaw: 0.46, target: [0.1, 0.5, 0.42], fit: [8.7, 5.8], sway: 0.11, frame: [0.08, 0.06] },
   gears: { id: 4, solid: true, el: 0.9, yaw: 0, target: [0, 0.2, 0], fit: [7.8, 5.0], sway: 0.05, frame: [0.08, 0.06] },
   fib: { id: 5, solid: true, el: 0.74, yaw: -0.38, target: [0, 0.45, 0.35], fit: [9.9, 6.53], sway: 0.07, frame: [0.08, 0.06] },
+  lost: { id: 8, solid: true, el: 1.0, yaw: -0.1, target: [0, 0.25, 0.1], fit: [9.5, 5.5], sway: 0.09, frame: [0.08, 0.06] },
 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -369,6 +370,7 @@ export function createSurface(canvas, options = {}) {
     uCell: { value: new Vector2((2 * HALF_X) / cols, (2 * HALF_Z) / rows) },
     uGears: { value: new Vector2(0, 0) },
     uFibClock: { value: 100 },
+    uLost: { value: new Vector2(100, 1.2) },
     uTap: { value: new Vector3(0, 0, 99) },
     uFibWave: { value: new Vector2(0, 0) },
     uFrom: { value: VIEWS[sequence[0]].id },
@@ -524,8 +526,9 @@ export function createSurface(canvas, options = {}) {
 
     // The opening: the range rises, then the star shoots in and leaves its arc behind it.
     const opening = intro && !reduced && !still;
-    // The staircase has its own way of growing, one square at a time.
-    const rise = opening && sequence[0] !== 'fib' ? clamp(time / 1.5, 0, 1) : 1;
+    // The staircase and the 404 have their own ways of growing, block by block.
+    const rise = opening && sequence[0] !== 'fib' && sequence[0] !== 'lost' ? clamp(time / 1.5, 0, 1) : 1;
+    uniforms.uLost.value.set(opening ? time : 100, reduced || still ? 1.2 : time);
     uniforms.uRise.value = rise;
     const entrance = opening ? clamp((time - 0.85) / 1.35, 0, 1) : 1;
     const landed = opening ? clamp((time - 2.2) / 0.5, 0, 1) : 1;
