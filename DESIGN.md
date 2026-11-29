@@ -36,6 +36,10 @@ for dark. **Use a token, never a literal colour**, so both themes keep working.
 | `--panel` / `--on-panel` | The sign-up panel and classes tile (bright teal by day, deep teal by night) |
 | `--night` | The footer, in both themes |
 
+**Icons** (`public/favicon.svg`, `favicon.ico` with 16, 32 and 48 px, `apple-touch-icon.png`):
+every part of the logo, re-stacked to fill a square, with bigger letters. The logo as drawn is
+too wide: at tab size its letters turn to dots. If they change, raise `?v=` in `Base.astro`.
+
 ### Light and dark
 
 First-time visitors get light. To change that, edit `defaultTheme` in `src/data/site.ts`
