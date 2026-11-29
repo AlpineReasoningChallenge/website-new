@@ -86,6 +86,11 @@
   --shadow-2: 0 2px 6px rgb(11 27 33 / 0.05), 0 28px 60px -28px rgb(11 27 33 / 0.34);
   --shadow-header: 0 10px 30px -24px rgb(11 27 33 / 0.45);
 
+  /* A card under the pointer: its edge, the line that sweeps across a column, and its shadow */
+  --hover-edge: var(--teal);
+  --hover-accent: var(--teal-ink);
+  --shadow-hover: 0 5px 12px -8px rgb(11 27 33 / 0.18), 0 24px 44px -24px rgb(8 105 91 / 0.48);
+
   /* Layout */
   --wrap: 75rem;
   --gutter: clamp(1.25rem, 4vw, 2.5rem);
@@ -145,4 +150,8 @@
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -14px rgb(0 0 0 / 0.65);
   --shadow-2: 0 2px 6px rgb(0 0 0 / 0.3), 0 30px 60px -28px rgb(0 0 0 / 0.8);
   --shadow-header: 0 10px 30px -22px rgb(0 0 0 / 0.9);
+
+  /* On near-black a dark shadow barely shows, so a little teal light does the work */
+  --hover-accent: #c4fff1;
+  --shadow-hover: 0 22px 42px -22px rgb(0 0 0 / 0.95), 0 6px 34px -14px rgb(82 213 191 / 0.45);
 }

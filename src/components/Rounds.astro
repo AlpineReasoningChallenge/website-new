@@ -9,8 +9,8 @@ const { rounds } = Astro.props;
 <ol class="rounds" role="list">
   {
     rounds.map((round, i) => (
-      <li data-reveal>
-        <span class="number" aria-hidden="true">
+      <li class="hover-card" data-reveal>
+        <span class="number hover-pop" aria-hidden="true">
           {i + 1}
         </span>
         <h3>

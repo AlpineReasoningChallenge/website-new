@@ -169,7 +169,103 @@ html.theme-switching::view-transition-new(root) {
   }
 }
 
-/* 6. Safety. */
+/* 6. Hover: boxes and columns that would otherwise sit still answer the pointer.
+     .hover-card   a box: it rises, its edge turns teal and its shadow deepens
+     .hover-pop    a small badge inside a .hover-card that grows and tilts with it
+     .hover-rule   a column with a teal line on top: it rises and a second line sweeps across
+     .hover-rise   a card with no box: it rises and its picture gets the shadow
+     .hover-photo  a figure with a .frame: the photograph eases closer
+   Only where there is a real pointer: on a phone a tap would leave a card stuck up. With
+   reduced motion the edges and shadows still change, but nothing moves. The page styles that
+   dress these cards are quite specific, so each selector here borrows the weight of an id,
+   :is(.name, #_), to win without !important. */
+@media (hover: hover) and (pointer: fine) {
+  :is(.hover-card, .hover-rule, .hover-rise, #_):not(.reveal-wait, .reveal-go) {
+    transition:
+      transform 300ms var(--ease-out),
+      box-shadow 300ms var(--ease-out),
+      background-color 300ms var(--ease-out);
+  }
+
+  /* A card hovered while it is still arriving keeps both movements smooth. */
+  :is(.hover-card, .hover-rule, .hover-rise, #_).reveal-go {
+    transition:
+      opacity 700ms var(--ease-out) var(--reveal-delay, 0ms),
+      translate 900ms var(--ease-out) var(--reveal-delay, 0ms),
+      transform 300ms var(--ease-out),
+      box-shadow 300ms var(--ease-out);
+  }
+
+  :is(.hover-card, #_):is(:hover, :focus-visible) {
+    box-shadow:
+      0 0 0 1.5px var(--hover-edge),
+      var(--shadow-hover);
+  }
+
+  :is(.hover-pop, #_) {
+    transition:
+      transform 360ms var(--ease-glide),
+      box-shadow 360ms var(--ease-out);
+  }
+
+  :is(.hover-card, #_):hover .hover-pop {
+    box-shadow: 0 0 0 6px var(--teal-wash);
+  }
+
+  :is(.hover-rule, #_) {
+    position: relative;
+  }
+
+  :is(.hover-rule, #_)::before {
+    content: '';
+    position: absolute;
+    top: -3px;
+    right: 0;
+    left: 0;
+    height: 3px;
+    background: var(--hover-accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 440ms var(--ease-out);
+  }
+
+  :is(.hover-rule, #_):hover::before {
+    transform: scaleX(1);
+  }
+
+  :is(.hover-rise, #_) :is(.photo, .topics) {
+    transition: box-shadow 300ms var(--ease-out);
+  }
+
+  :is(.hover-rise, #_):is(:hover, :has(:focus-visible)) :is(.photo, .topics) {
+    box-shadow: var(--shadow-hover);
+  }
+
+  :is(.hover-photo, #_):not(.reveal-wait, .reveal-go) .frame img {
+    transition: scale 800ms var(--ease-out);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(.hover-card, #_):is(:hover, :focus-visible),
+  :is(.hover-rise, #_):is(:hover, :has(:focus-visible)) {
+    transform: translateY(-6px);
+  }
+
+  :is(.hover-rule, #_):hover {
+    transform: translateY(-4px);
+  }
+
+  :is(.hover-card, #_):hover .hover-pop {
+    transform: scale(1.14) rotate(-8deg);
+  }
+
+  :is(.hover-photo, #_):not(.reveal-wait, .reveal-go):hover .frame img {
+    scale: 1.045;
+  }
+}
+
+/* 7. Safety. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
