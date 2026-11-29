@@ -1080,8 +1080,11 @@ vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact, floa
     float steep = clamp((1.0 - n.y) * 2.4, 0.0, 1.0);
     vec3 low = uAir + vec3(0.012, 0.2, 0.17) * steep * smoothstep(0.3, 1.0, diffuse)
       - uAir * 0.55 * steep * (1.0 - smoothstep(0.1, 0.62, diffuse));
-    vec3 tone = mix(mix(N_DEEP, TEAL * 0.96, smoothstep(0.34, 1.0, rise)), N_CREST, top);
-    vec3 moon = mix(low, tone * mix(vec3(0.46, 0.56, 0.56), vec3(1.07), lit), smoothstep(0.03, 0.62, rise));
+    // The spiral's arms stand much lower than its middle peak, so at night they brighten sooner,
+    // to match the waves shown just before it.
+    float glow = isSwirl(id) ? smoothstep(range.x, 1.4, h) : rise;
+    vec3 tone = mix(mix(N_DEEP, TEAL * 0.96, smoothstep(0.34, 1.0, glow)), N_CREST, top);
+    vec3 moon = mix(low, tone * mix(vec3(0.46, 0.56, 0.56), vec3(1.07), lit), smoothstep(0.03, 0.62, glow));
     return mix(day, moon, uNight);
   }
   // Blocks and gears: flat paper takes the page's own colour, so it never flashes in a morph.
