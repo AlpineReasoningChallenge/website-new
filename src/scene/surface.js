@@ -77,9 +77,9 @@ function gridGeometry(cols, rows) {
 }
 
 // Draws the mountains' heights once into a texture, so each frame only has to read them.
-function peaksBaker(renderer) {
+function peaksBaker(renderer, width, height) {
   const precise = renderer.extensions.has('EXT_color_buffer_float') && renderer.extensions.has('OES_texture_float_linear');
-  const target = new WebGLRenderTarget(768, 448, {
+  const target = new WebGLRenderTarget(width, height, {
     type: precise ? FloatType : HalfFloatType,
     minFilter: LinearFilter,
     magFilter: LinearFilter,
@@ -96,6 +96,7 @@ function peaksBaker(renderer) {
   const flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   return {
     texture: target.texture,
+    texel: new Vector2((2 * HALF_X) / width, (2 * HALF_Z) / height),
     /** False if this device can't draw into the texture, or the summit didn't come out. */
     bake() {
       renderer.setRenderTarget(target);
@@ -105,7 +106,9 @@ function peaksBaker(renderer) {
       renderer.setRenderTarget(null);
       if (good && precise) {
         const summit = new Float32Array(4);
-        renderer.readRenderTargetPixels(target, 373, 224, 1, 1, summit);
+        // The middle summit, at x = -0.14, z = 0.
+        const column = Math.floor(((HALF_X - 0.14) / (2 * HALF_X)) * width);
+        renderer.readRenderTargetPixels(target, column, Math.floor(height / 2), 1, 1, summit);
         good = summit[0] > 1;
       }
       return good;
@@ -211,7 +214,7 @@ export function createSurface(canvas, options = {}) {
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1.5, 0.1, 100);
 
-  const mountains = peaksBaker(renderer);
+  const mountains = light ? peaksBaker(renderer, 1024, 600) : peaksBaker(renderer, 1536, 904);
   if (!mountains.bake() || broken) {
     mountains.dispose();
     renderer.dispose();
@@ -220,6 +223,7 @@ export function createSurface(canvas, options = {}) {
 
   const uniforms = {
     uPeaks: { value: mountains.texture },
+    uTexel: { value: mountains.texel },
     uFrom: { value: VIEWS[sequence[0]].id },
     uTo: { value: VIEWS[sequence[0]].id },
     uMix: { value: 0 },

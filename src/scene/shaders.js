@@ -36,41 +36,69 @@ float edgeGauge(vec2 q, vec2 a, vec2 b) {
   return dot(n, q) / dot(n, a);
 }
 
-// Returns (height, how much this point sits on the left-hand face).
-vec2 pyramid(vec2 p, vec2 apex, float height, float west, vec2 front, float east, vec2 back) {
+// abs() with its corner rounded off.
+float crest(float v, float soft) {
+  return sqrt(v * v + soft);
+}
+
+// One peak. Returns (height, how much of this point is on the left-hand face, rock texture).
+vec3 pyramid(vec2 p, vec2 apex, float height, float west, vec2 front, float east, vec2 back, float seed) {
   vec2 q = p - apex;
   vec2 w = vec2(-west, 0.0);
   vec2 e = vec2(east, 0.0);
   float leftG = max(edgeGauge(q, w, front), edgeGauge(q, back, w));
   float rightG = max(edgeGauge(q, front, e), edgeGauge(q, e, back));
   float g = max(leftG, rightG);
-  return vec2(height * pow(max(0.0, 1.0 - g), 1.22), smoothstep(-0.007, 0.007, leftG - rightG));
+  // The foot of the slope is a little uneven, so it doesn't meet the paper on a ruled line.
+  float gh = g + snoise(p * 1.9 + seed) * 0.045 * smoothstep(0.55, 1.0, g);
+  // Concave slopes: steep under the summit, easing out towards the foot, like real peaks.
+  float h = height * pow(max(0.0, 1.0 - gh), 1.42);
+  h = h * h / (h + 0.045);
+  // A few spurs fan down from the summit. They fade out towards the skyline (the east and west
+  // ridges) and the front ridge, so those edges stay clean lines.
+  // The angle round the summit is measured from the front, so the one place it jumps (from +pi
+  // to -pi) is straight behind the peak, out of sight. East and west are at +-pi/2.
+  float angle = atan(q.x, q.y);
+  float frontAngle = atan(front.x, front.y);
+  float clear = smoothstep(0.12, 0.6, abs(cos(angle))) * smoothstep(0.05, 0.42, abs(angle - frontAngle));
+  float along = smoothstep(0.03, 0.34, g) * (1.0 - smoothstep(0.62, 0.98, g));
+  float spur = 1.04 - crest(sin(angle * 3.3 + seed + snoise(q * 0.9 + seed) * 1.15), 0.0016);
+  float rib = 1.07 - crest(sin(angle * 7.4 - seed + snoise(q * 1.5 - seed) * 1.3), 0.0049);
+  h += (pow(spur, 2.6) - 0.24) * 0.25 * clear * along * (height / 2.9);
+  h += (pow(rib, 2.2) - 0.28) * 0.07 * clear * along * (1.0 - g * 0.4);
+  // Gullies running downhill. They only tilt the light and never move the outline.
+  float wiggle = snoise(q * 1.4 + seed * 2.0);
+  float gully = 1.07 - crest(snoise(vec2(angle * 5.2 + wiggle * 0.22 + seed, g * 1.15)), 0.0049);
+  float crag = snoise(q * 4.2 + seed * 3.0);
+  float rock = (gully * gully * gully * 0.032 + crag * 0.005) * smoothstep(0.05, 0.32, g) * (1.0 - smoothstep(0.72, 1.0, g));
+  return vec3(h, smoothstep(-0.016, 0.016, leftG - rightG), rock);
 }
 
-vec2 higher(vec2 a, vec2 b) {
-  return a.x >= b.x ? a : b;
-}
-
-vec2 peaksRange(vec2 p) {
-  // A little warping keeps the ridges and the foot of each slope from looking ruled.
-  vec2 warp = vec2(snoise(p * 1.25 + vec2(1.7, 9.2)), snoise(p * 1.25 + vec2(8.3, 2.8)));
-  vec2 fine = vec2(snoise(p * 3.4 + vec2(4.4, 1.1)), snoise(p * 3.4 + vec2(0.6, 6.5)));
-  vec2 q = p + warp * 0.07 + fine * 0.028;
-  vec2 a = pyramid(q, vec2(-2.33, 0.42), 2.36, 2.26, vec2(-0.74, 1.75), 2.0, vec2(0.3, -1.25));
-  vec2 b = pyramid(q, vec2(-0.14, 0.0), 2.95, 2.42, vec2(-0.82, 2.1), 3.15, vec2(0.35, -1.7));
-  vec2 c = pyramid(q, vec2(2.17, -0.4), 2.58, 2.07, vec2(-0.42, 1.85), 2.5, vec2(0.35, -1.35));
-  vec2 shoulder = pyramid(q, vec2(-1.16, 0.46), 1.8, 1.12, vec2(-0.42, 1.05), 0.86, vec2(0.12, -0.7));
-  return higher(higher(a, b), higher(c, shoulder));
-}
-
-float peaksShape(vec2 p) {
-  float h = peaksRange(p).x;
-  float ridged = 1.0 - abs(snoise(p * 1.7 + vec2(3.1, 7.7)));
-  float gully = 1.0 - abs(snoise(vec2(p.x * 3.9, p.y * 1.5) + vec2(5.2, 1.3)));
-  float body = smoothstep(0.03, 0.8, h);
-  h += (ridged * ridged - 0.5) * 0.12 * body;
-  h += (gully * gully - 0.45) * 0.055 * body;
-  return max(h, 0.0);
+vec3 peaksData(vec2 p) {
+  // A slow, slight warp keeps the ridges from looking ruled, without teeth on the skyline.
+  vec2 warp = vec2(snoise(p * 0.75 + vec2(1.7, 9.2)), snoise(p * 0.75 + vec2(8.3, 2.8)));
+  vec2 q = p + warp * 0.04;
+  vec3 a = pyramid(q, vec2(-2.33, 0.42), 2.38, 2.28, vec2(-0.74, 1.75), 2.0, vec2(0.3, -1.25), 1.3);
+  vec3 b = pyramid(q, vec2(-0.14, 0.0), 2.97, 2.52, vec2(-0.82, 2.1), 3.15, vec2(0.35, -1.7), 3.9);
+  vec3 c = pyramid(q, vec2(2.17, -0.4), 2.6, 2.09, vec2(-0.42, 1.85), 2.5, vec2(0.35, -1.35), 5.6);
+  // The logo's knees: one on the middle peak's left ridge, a notch on the right peak's right ridge.
+  vec2 fromB = q - vec2(-0.14, 0.0);
+  vec2 fromC = q - vec2(2.17, -0.4);
+  float reachB = length(fromB);
+  float reachC = length(fromC);
+  b.x += 0.15 * smoothstep(0.45, 1.0, -fromB.x / max(reachB, 0.001))
+    * exp(-pow((reachB - 1.02) / 0.23, 2.0)) * smoothstep(0.05, 0.45, b.x);
+  c.x += smoothstep(0.55, 0.95, fromC.x / max(reachC, 0.001)) * smoothstep(0.05, 0.35, c.x)
+    * (0.17 * exp(-pow((reachC - 0.86) / 0.16, 2.0)) - 0.09 * exp(-pow((reachC - 0.56) / 0.13, 2.0)));
+  float h = max(a.x, max(b.x, c.x));
+  // Where two slopes meet, their colours blend over a hair's width, so the seam has no stitches.
+  vec3 weight = exp((vec3(a.x, b.x, c.x) - h) / 0.014);
+  weight /= weight.x + weight.y + weight.z;
+  float face = dot(weight, vec3(a.y, b.y, c.y));
+  float rock = dot(weight, vec3(a.z, b.z, c.z));
+  // Broad, gentle unevenness along the ridges: natural, with nothing fine enough to make teeth.
+  h += snoise(p * 1.9 + vec2(3.1, 7.7)) * 0.062 * smoothstep(0.08, 0.7, h) * (1.0 - smoothstep(2.0, 2.7, h));
+  return vec3(max(h, 0.0), face, rock);
 }
 `;
 
@@ -128,7 +156,7 @@ float gearsShape(vec2 p, float t) {
   return max(big, small * 1.28);
 }
 
-// The mountains never change, so they are worked out once into a texture (height, left face).
+// The mountains never change, so they are worked out once into a texture (height, face side).
 vec2 bakedPeaks(vec2 p) {
   return texture2D(uPeaks, p / (uHalf * 2.0) + 0.5).rg;
 }
@@ -159,7 +187,7 @@ ${peaksCode}
 
 void main() {
   vec2 p = (vUv - 0.5) * uHalf * 2.0;
-  gl_FragColor = vec4(peaksShape(p), peaksRange(p).y, 0.0, 1.0);
+  gl_FragColor = vec4(peaksData(p), 1.0);
 }
 `;
 
@@ -176,7 +204,7 @@ varying vec3 vPos;
 varying vec3 vNormalW;
 varying float vH;
 varying float vM;
-varying float vFace;
+varying float vRise;
 
 ${noise}
 ${shapes}
@@ -207,7 +235,7 @@ void main() {
   vNormalW = normalize(vec3(-hx, 2.0 * e, -hz));
   vH = h;
   vM = morphAt(p);
-  vFace = bakedPeaks(p).y;
+  vRise = clamp(uRise * 1.5 - abs(p.x) * 0.095, 0.0, 1.0);
   vPos = vec3(p.x, h, p.y);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(vPos, 1.0);
 }
@@ -217,13 +245,15 @@ export const surfaceFragment = /* glsl */ `
 uniform float uFrom;
 uniform float uTo;
 uniform vec2 uHalf;
+uniform sampler2D uPeaks;
+uniform vec2 uTexel;
 varying vec3 vPos;
 varying vec3 vNormalW;
 varying float vH;
 varying float vM;
-varying float vFace;
+varying float vRise;
 
-const vec3 SNOW = vec3(0.995, 1.0, 1.0);
+const vec3 SNOW = vec3(0.972, 0.987, 0.99);
 const vec3 SNOW_SHADE = vec3(0.765, 0.848, 0.866);
 const vec3 TEAL = vec3(0.322, 0.835, 0.749);
 const vec3 TEAL_LIGHT = vec3(0.47, 0.89, 0.81);
@@ -231,19 +261,48 @@ const vec3 TEAL_MID = vec3(0.118, 0.655, 0.571);
 const vec3 TEAL_DEEP = vec3(0.035, 0.42, 0.36);
 const vec3 GRID = vec3(0.03, 0.34, 0.30);
 
-vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p) {
+vec3 peaksAt(vec2 p) {
+  return texture2D(uPeaks, p / (uHalf * 2.0) + 0.5).rgb;
+}
+
+// Height plus rock texture, for lighting only.
+float rockAt(vec2 p) {
+  vec3 t = peaksAt(p);
+  return t.x + t.z;
+}
+
+// The logo's two-tone peaks, shaded for every pixel so the ridges stay sharp at any mesh size:
+// the face left of each front ridge is teal, the rest is snow. The light comes from the left,
+// so the snow falls into a soft shade and keeps its shape.
+vec3 mountainColor(vec2 p, vec3 meshNormal, float exact) {
+  vec3 here = peaksAt(p);
+  // Sample exactly two texels apart, so the light has no stair steps in it.
+  vec2 e = uTexel * 2.0;
+  float hx = rockAt(p + vec2(e.x, 0.0)) - rockAt(p - vec2(e.x, 0.0));
+  float hz = rockAt(p + vec2(0.0, e.y)) - rockAt(p - vec2(0.0, e.y));
+  vec3 n = normalize(mix(meshNormal, normalize(vec3(-hx / e.x, 2.0, -hz / e.y)), exact));
+
+  // Hollows are a little darker and crests a little lighter.
+  const float r = 0.11;
+  float around = (peaksAt(p + vec2(r, 0.0)).x + peaksAt(p - vec2(r, 0.0)).x
+    + peaksAt(p + vec2(0.0, r)).x + peaksAt(p - vec2(0.0, r)).x) * 0.25;
+  float cavity = clamp((here.x - around) * 9.0, -1.0, 1.0) * exact;
+
+  vec3 sun = normalize(vec3(-0.52, 0.66, 0.54));
+  float diffuse = clamp(dot(n, sun), 0.0, 1.0);
+  vec3 snow = mix(SNOW_SHADE, SNOW, smoothstep(0.18, 1.02, diffuse));
+  snow = mix(snow * vec3(0.945, 0.972, 0.978), snow, smoothstep(0.1, 2.1, here.x));
+  vec3 teal = mix(TEAL_DEEP, TEAL_MID, smoothstep(0.04, 0.52, diffuse));
+  teal = mix(teal, TEAL, smoothstep(0.5, 0.9, diffuse));
+  // Sharpen the teal edge to about one screen pixel.
+  float face = clamp((here.y - 0.5) / max(fwidth(here.y), 0.002) + 0.5, 0.0, 1.0);
+  vec3 col = mix(snow, teal, face);
+  return col * (1.0 + max(cavity, -0.5) * 0.06);
+}
+
+vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact) {
+  if (id < 0.5) return mountainColor(p, n, exact);
   vec3 light = normalize(vec3(0.55, 0.78, 0.42));
-  if (id < 0.5) {
-    // The logo's two-tone peaks: the face left of each front ridge is teal, the rest is snow.
-    // The light comes from the left, so the snow faces fall into a soft shade and keep their shape.
-    vec3 sun = normalize(vec3(-0.52, 0.66, 0.54));
-    float diffuse = clamp(dot(n, sun), 0.0, 1.0);
-    vec3 snow = mix(SNOW_SHADE, SNOW, smoothstep(0.2, 0.8, diffuse));
-    snow = mix(snow * vec3(0.945, 0.972, 0.978), snow, smoothstep(0.1, 2.1, h));
-    vec3 teal = mix(TEAL_DEEP, TEAL_MID, smoothstep(0.28, 0.68, diffuse));
-    teal = mix(teal, TEAL, smoothstep(0.64, 0.96, diffuse));
-    return mix(snow, teal, vFace);
-  }
   if (id < 2.5) {
     float diffuse = clamp(dot(n, light), 0.0, 1.0);
     float lo = id < 1.5 ? 0.18 : 0.28;
@@ -275,8 +334,10 @@ void main() {
   vec3 flatN = normalize(cross(dFdx(vPos), dFdy(vPos)));
   if (flatN.y < 0.0) flatN = -flatN;
 
-  vec3 colFrom = shapeColor(uFrom, n, flatN, vH, vPos.xz);
-  vec3 colTo = shapeColor(uTo, n, flatN, vH, vPos.xz);
+  // Per-pixel mountain detail only holds while the surface really is the mountains.
+  float risen = smoothstep(0.9, 1.0, vRise);
+  vec3 colFrom = shapeColor(uFrom, n, flatN, vH, vPos.xz, (1.0 - smoothstep(0.0, 0.3, vM)) * risen);
+  vec3 colTo = shapeColor(uTo, n, flatN, vH, vPos.xz, smoothstep(0.7, 1.0, vM) * risen);
   vec3 col = mix(colFrom, colTo, vM);
 
   // Plot lines every quarter unit, held to about one screen pixel.
@@ -294,9 +355,9 @@ void main() {
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   vec3 lineCol = lum < 0.62 ? vec3(1.0) : GRID;
   float lineStrength = lum < 0.62 ? 0.24 : 0.17;
-  // On the mountains the plot lines stay faint, so the rock and snow read first.
+  // No plot lines across the mountain faces, where they would read as scratches.
   float mountain = mix(1.0 - step(0.5, uFrom), 1.0 - step(0.5, uTo), vM);
-  lineStrength *= mix(1.0, 0.62, mountain);
+  lineStrength *= 1.0 - mountain;
   col = mix(col, lineCol, line * lineStrength);
 
   // Soft shade where slopes meet the paper, and a little air towards the back.
@@ -305,7 +366,7 @@ void main() {
 
   // The sheet fades out at its edges, but solid columns and gears stay whole.
   float edge = 1.0 - smoothstep(0.74, 1.0, length(vPos.xz / uHalf));
-  edge = mix(edge, 1.0, walls * (1.0 - ground));
+  edge = mix(edge, 1.0, max(walls, mountain) * (1.0 - ground));
   float alpha = mix(1.0, line * 0.2, ground);
   col = mix(col, GRID, ground);
   gl_FragColor = vec4(col, alpha * edge);
