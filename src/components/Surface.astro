@@ -59,8 +59,11 @@ const { sequence, alt, intro = false, class: className, eager = false, lift = fa
     transition: opacity 500ms var(--ease-out);
   }
 
+  /* A tap or click sends a ripple across the surface. */
   .surface.is-live > canvas {
     opacity: 1;
+    cursor: pointer;
+    touch-action: manipulation;
   }
 
   .surface.is-live > img {

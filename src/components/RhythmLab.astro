@@ -77,7 +77,17 @@ const parts = [
 
   <div class="board-column">
     <div class="board" aria-labelledby="board-title" role="group">
-      <h3 id="board-title">Try it: fill 7 beats</h3>
+      <div class="board-head">
+        <h3 id="board-title">Try it: fill 7 beats</h3>
+        <button type="button" class="sound" data-sound aria-pressed="false" hidden>
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7.5h3L10.500 4v12L6 12.500H3z"></path>
+            <path class="waves" d="M13.500 7.500a3.600 3.600 0 010 5M15.700 5.300a6.700 6.700 0 010 9.400"></path>
+            <path class="mute" d="M13.5 8l4 4M17.5 8l-4 4"></path>
+          </svg>
+          <span data-sound-label>Sound off</span>
+        </button>
+      </div>
       <p class="hint">Tap notes until the bar is full. Each different rhythm you make is kept below.</p>
 
       <div class="track" data-track aria-hidden="true">
@@ -148,6 +158,49 @@ const parts = [
 
     const spell = (rhythm: number[]) => rhythm.map((n) => (n === 2 ? 'long' : 'short')).join(', ');
 
+    // Sound is off until asked for. Each note is a soft mallet tap: short notes higher, long lower.
+    const soundButton = $<HTMLButtonElement>('[data-sound]');
+    let audio: AudioContext | null = null;
+    let soundOn = false;
+    const strike = (length: number, delay = 0) => {
+      if (!soundOn || !audio) return;
+      const start = audio.currentTime + delay;
+      const pitch = length === 2 ? 392 : 587.33;
+      for (const [multiple, level, ring] of [[1, 0.22, length === 2 ? 0.55 : 0.3], [3.98, 0.045, 0.09]]) {
+        const tone = audio.createOscillator();
+        const volume = audio.createGain();
+        tone.frequency.value = pitch * multiple;
+        volume.gain.setValueAtTime(0.0001, start);
+        volume.gain.exponentialRampToValueAtTime(level, start + 0.008);
+        volume.gain.exponentialRampToValueAtTime(0.0001, start + ring);
+        tone.connect(volume).connect(audio.destination);
+        tone.start(start);
+        tone.stop(start + ring + 0.02);
+      }
+    };
+
+    // Plays a row of notes: each lights in turn and holds for as long as it lasts.
+    const perform = (row: Element, rhythm: number[]) => {
+      const beat = soundOn ? 0.2 : 0.045;
+      let at = 0;
+      [...row.children].forEach((child, i) => {
+        const length = rhythm[i];
+        strike(length, at);
+        if (!reduce) {
+          child.animate(
+            [
+              { translate: '0 0', filter: 'brightness(1)' },
+              { translate: '0 -6px', filter: 'brightness(1.28)', offset: 0.3 },
+              { translate: '0 0', filter: 'brightness(1)' },
+            ],
+            { delay: at * 1000, duration: Math.max(260, length * beat * 1000), easing: 'ease-out' },
+          );
+        }
+        at += length * beat;
+      });
+      return at;
+    };
+
     const keep = () => {
       const code = notes.join('');
       if (found.has(code)) {
@@ -163,12 +216,18 @@ const parts = [
         found.add(code);
         const item = document.createElement('li');
         item.dataset.code = code;
-        item.setAttribute('aria-label', spell(notes));
-        for (const n of notes) item.append(noteElement(n));
+        const mini = document.createElement('button');
+        mini.type = 'button';
+        mini.className = 'mini';
+        mini.dataset.play = code;
+        mini.setAttribute('aria-label', `Play: ${spell(notes)}`);
+        for (const n of notes) mini.append(noteElement(n));
+        item.append(mini);
         const from = track.getBoundingClientRect();
         list.prepend(item);
         count.textContent = String(found.size);
-        message.textContent = `New rhythm: ${spell(notes)}.`;
+        message.textContent =
+          found.size === 1 ? `New rhythm: ${spell(notes)}. Tap a saved one to play it.` : `New rhythm: ${spell(notes)}.`;
         reset.hidden = false;
         if (!reduce) {
           const to = item.getBoundingClientRect();
@@ -187,7 +246,24 @@ const parts = [
       sync();
     };
 
+    soundButton.addEventListener('click', () => {
+      soundOn = !soundOn;
+      if (soundOn) {
+        audio ??= new AudioContext();
+        void audio.resume();
+      }
+      soundButton.setAttribute('aria-pressed', String(soundOn));
+      $('[data-sound-label]').textContent = soundOn ? 'Sound on' : 'Sound off';
+      if (soundOn) strike(1);
+    });
+    if ('AudioContext' in window) soundButton.hidden = false;
+
     lab.addEventListener('click', (event) => {
+      const replay = (event.target as Element).closest<HTMLButtonElement>('button[data-play]');
+      if (replay) {
+        perform(replay, [...replay.dataset.play!].map(Number));
+        return;
+      }
       const button = (event.target as Element).closest<HTMLButtonElement>('button[data-add], button[data-undo], button[data-reset]');
       if (!button || button.getAttribute('aria-disabled') === 'true') return;
       if (button.hasAttribute('data-reset')) {
@@ -207,12 +283,21 @@ const parts = [
         notes.push(length);
         const el = noteElement(length);
         track.append(el);
+        if (total() < BEATS) strike(length);
         if (!reduce) el.animate([{ scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 300, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
         const left = BEATS - total();
         message.textContent = left ? `${left} ${left === 1 ? 'beat' : 'beats'} to go.` : 'Full bar.';
         if (!left) {
           busy = true;
-          setTimeout(keep, reduce ? 0 : 420);
+          // Play the whole bar back before it moves into the collection.
+          const wait = soundOn ? 0.25 : 0.12;
+          setTimeout(
+            () => {
+              const seconds = perform(track, notes);
+              setTimeout(keep, reduce && !soundOn ? 0 : seconds * 1000 + 80);
+            },
+            reduce ? 0 : wait * 1000,
+          );
         }
       }
       sync();
@@ -410,7 +495,7 @@ const parts = [
   }
 
   .track,
-  .found :global(li) {
+  .found :global(.mini) {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     grid-auto-flow: column;
@@ -564,7 +649,7 @@ const parts = [
   .found {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
     gap: var(--s2);
     max-height: 11.5rem;
     margin-top: var(--s3);
@@ -578,9 +663,67 @@ const parts = [
   }
 
   .found :global(li) {
-    gap: 2px;
-    height: 1.5rem;
+    height: 2.1rem;
     transform-origin: top left;
+  }
+
+  /* Each saved rhythm sits on its own tile; tapping one plays it again. */
+  .found :global(.mini) {
+    gap: 2px;
+    width: 100%;
+    height: 100%;
+    padding: 5px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: var(--mist-2);
+    cursor: pointer;
+    transition: box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  .found :global(.mini:hover) {
+    box-shadow: inset 0 0 0 1.5px var(--teal-ink);
+  }
+
+  .board-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2) var(--s4);
+  }
+
+  .sound {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    min-height: 2.5rem;
+    padding: 0 var(--s3);
+    border: 1.5px solid var(--line-2);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .sound[hidden] {
+    display: none;
+  }
+
+  .sound[aria-pressed='true'] {
+    border-color: var(--teal);
+    background: var(--teal);
+    color: var(--on-teal);
+  }
+
+  .sound .waves,
+  .sound[aria-pressed='true'] .mute {
+    display: none;
+  }
+
+  .sound[aria-pressed='true'] .waves {
+    display: inline;
   }
 
   .found :global(.note) {

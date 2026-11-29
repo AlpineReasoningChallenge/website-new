@@ -99,10 +99,14 @@ function blocks() {
         });
       }
     },
-    /** Rows rise one after another as the shape arrives. */
-    update(presence) {
+    /** Rows rise one after another as the shape arrives. A ripple lifts each as it passes. */
+    update(presence, time, ripple) {
       for (const { mesh, patch, row } of items) {
         const grow = easeOut(clamp01(presence * 1.85 - row * 0.14));
+        const age = ripple.z;
+        const front = (Math.hypot(mesh.position.x - ripple.x, mesh.position.z - ripple.y) - age * 3.4) / 0.3;
+        const wave = age < 2.6 ? Math.exp(-front * front - age * 1.25) : 0;
+        mesh.position.y = wave * 0.3;
         mesh.visible = patch.visible = grow > 0.004;
         mesh.scale.y = Math.max(grow, 0.001);
         patch.material.uniforms.uStrength.value = grow;

@@ -59,7 +59,7 @@ function reveals() {
         setTimeout(() => {
           el.classList.remove('reveal-go');
           el.style.removeProperty('--reveal-delay');
-        }, delay + 1000);
+        }, delay + 1600);
       }
     },
     { rootMargin: '0px 0px -7% 0px' },
@@ -71,22 +71,50 @@ function reveals() {
   }
 }
 
+// The logo's arc: its star flies in from the far end and draws the line behind it.
 function draws() {
   if (reduce || !('IntersectionObserver' in window)) return;
+  const prepare = (svg) => {
+    const line = svg.querySelector('.arc-line');
+    const star = svg.querySelector('.arc-star');
+    if (!line || !star) return null;
+    const length = line.getTotalLength();
+    const rest = line.getPointAtLength(0);
+    return (progress) => {
+      const at = line.getPointAtLength((1 - progress) * length);
+      line.style.strokeDasharray = '1';
+      line.style.strokeDashoffset = String(-(1 - progress));
+      line.style.opacity = progress > 0.001 ? '1' : '0';
+      star.style.translate = `${at.x - rest.x}px ${at.y - rest.y}px`;
+      star.style.rotate = `${(1 - progress) * 420}deg`;
+      star.style.opacity = String(clamp(progress * 7));
+    };
+  };
+  const waiting = new Map();
   const io = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         io.unobserve(entry.target);
-        entry.target.classList.add('draw-go');
-        entry.target.classList.remove('draw-wait');
+        const paint = waiting.get(entry.target);
+        let start = 0;
+        const step = (now) => {
+          start ||= now + 250;
+          const t = clamp((now - start) / 1300);
+          paint(t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+          if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
       }
     },
     { threshold: 0.6 },
   );
   for (const el of document.querySelectorAll('[data-draw]')) {
     if (el.getBoundingClientRect().top < innerHeight * 0.9) continue;
-    el.classList.add('draw-wait');
+    const paint = prepare(el);
+    if (!paint) continue;
+    paint(0);
+    waiting.set(el, paint);
     io.observe(el);
   }
 }

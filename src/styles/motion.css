@@ -43,31 +43,36 @@
     translate 900ms var(--ease-out) var(--reveal-delay, 0ms);
 }
 
-/* 3. The logo's arc draws itself. */
-.draw-wait .arc-line {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
+/* Photographs open upward, easing back as they do. */
+[data-reveal='photo'] .frame {
+  clip-path: inset(0 round var(--r-lg));
 }
 
-.draw-wait .arc-star {
-  scale: 0;
-  rotate: -90deg;
+[data-reveal='photo'].reveal-wait {
+  opacity: 1;
+  translate: none;
 }
 
+[data-reveal='photo'].reveal-wait .frame {
+  clip-path: inset(100% 0 0 0 round var(--r-lg));
+}
+
+[data-reveal='photo'].reveal-wait .frame img {
+  scale: 1.32;
+}
+
+[data-reveal='photo'].reveal-go .frame {
+  transition: clip-path 1000ms cubic-bezier(0.7, 0, 0.2, 1) var(--reveal-delay, 0ms);
+}
+
+[data-reveal='photo'].reveal-go .frame img {
+  transition: scale 1500ms var(--ease-glide) var(--reveal-delay, 0ms);
+}
+
+/* 3. The logo's arc draws itself, led by its star (src/scripts/site.js). */
 .arc-star {
   transform-box: fill-box;
   transform-origin: center;
-}
-
-.draw-go .arc-line {
-  stroke-dasharray: 1;
-  transition: stroke-dashoffset 1100ms cubic-bezier(0.6, 0, 0.2, 1) 350ms;
-}
-
-.draw-go .arc-star {
-  transition:
-    scale 600ms var(--ease-glide) 100ms,
-    rotate 700ms var(--ease-out) 100ms;
 }
 
 /* 4. Page to page: the header stays put, shared photos glide to their new place, the rest crossfades. */
@@ -138,6 +143,21 @@ html.theme-switching::view-transition-new(root) {
 }
 
 /* 5. Small feedback. */
+:root {
+  interpolate-size: allow-keywords;
+}
+
+.disclosures details::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 420ms var(--ease-glide),
+    content-visibility 420ms allow-discrete;
+}
+
+.disclosures details[open]::details-content {
+  block-size: auto;
+}
 @media (prefers-reduced-motion: no-preference) {
   .disclosures details[open] > .answer {
     animation: arc-rise 420ms var(--ease-out) backwards;
@@ -161,6 +181,10 @@ html.theme-switching::view-transition-new(root) {
   .reveal-wait {
     opacity: 1 !important;
     translate: none !important;
+  }
+
+  .reveal-wait .frame {
+    clip-path: none !important;
   }
 
   .surface > canvas {

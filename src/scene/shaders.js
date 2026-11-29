@@ -160,6 +160,8 @@ uniform float uRise;
 uniform float uStep;
 uniform sampler2D uPeaks;
 uniform vec2 uHalf;
+uniform vec3 uRipple; // where it started (x, z) and its age in seconds
+varying float vWave;
 varying vec3 vPos;
 varying vec3 vNormalW;
 varying float vH;
@@ -194,9 +196,16 @@ void main() {
   float hz = heightAt(p + vec2(0.0, e)) - heightAt(p - vec2(0.0, e));
   vNormalW = normalize(vec3(-hx, 2.0 * e, -hz));
   vH = h;
+  // A ring spreading out from where the surface was tapped.
+  float age = uRipple.z;
+  float front = (length(p - uRipple.xy) - age * 3.2) / 0.24;
+  float wave = age < 2.6 ? exp(-front * front) * exp(-age * 0.95) : 0.0;
+  vWave = wave;
+  h += wave * 0.3;
   vM = morphAt(p);
   vRise = clamp(uRise * 1.5 - abs(p.x) * 0.095, 0.0, 1.0);
   vPos = vec3(p.x, h, p.y);
+
   gl_Position = projectionMatrix * modelViewMatrix * vec4(vPos, 1.0);
 }
 `;
@@ -208,6 +217,8 @@ uniform vec2 uHalf;
 uniform sampler2D uPeaks;
 uniform vec2 uTexel;
 uniform float uNight;
+uniform vec3 uSun;
+varying float vWave;
 varying vec3 vPos;
 varying vec3 vNormalW;
 varying float vH;
@@ -259,8 +270,7 @@ vec3 mountainColor(vec2 p, vec3 meshNormal, float exact) {
     + peaksAt(p + vec2(0.0, r)).x + peaksAt(p - vec2(0.0, r)).x) * 0.25;
   float cavity = clamp((here.x - around) * 9.0, -1.0, 1.0) * exact;
 
-  vec3 sun = normalize(vec3(-0.52, 0.66, 0.54));
-  float diffuse = clamp(dot(n, sun), 0.0, 1.0);
+  float diffuse = clamp(dot(n, normalize(uSun)), 0.0, 1.0);
   vec3 snow = mix(SNOW_SHADE, SNOW, smoothstep(0.18, 1.02, diffuse));
   snow = mix(snow * vec3(0.945, 0.972, 0.978), snow, smoothstep(0.1, 2.1, here.x));
   vec3 teal = mix(TEAL_DEEP, TEAL_MID, smoothstep(0.04, 0.52, diffuse));
@@ -342,6 +352,9 @@ void main() {
   edge = mix(edge, 1.0, mountain * (1.0 - ground));
   float alpha = mix(1.0, line * mix(0.2, 0.17, uNight), ground);
   col = mix(col, mix(GRID, N_GRID, uNight), ground);
+  // The ripple lights up as it passes, most visibly on the graph paper.
+  col = mix(col, mix(TEAL_MID, N_CREST, uNight), clamp(vWave * 1.4, 0.0, 0.85));
+  alpha = max(alpha, clamp(vWave * 1.3, 0.0, 1.0) * mix(0.4, 0.75, ground) * (ground > 0.5 ? line * 0.6 + 0.4 : 1.0));
   gl_FragColor = vec4(col, alpha * edge);
 }
 `;

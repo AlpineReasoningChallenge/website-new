@@ -76,9 +76,42 @@ const cta =
         toggle.focus();
       }
     });
-    matchMedia('(min-width: 68.0625rem)').addEventListener('change', (event) => {
+    const wide = matchMedia('(min-width: 68.0625rem)');
+    wide.addEventListener('change', (event) => {
       if (event.matches) setOpen(false);
     });
+
+    // On wide screens one underline glides to whichever link is under the pointer or has focus,
+    // then goes home to the current page.
+    const list = header.querySelector('.site-nav ul');
+    if (!list) return;
+    const glide = document.createElement('li');
+    glide.className = 'glide';
+    glide.setAttribute('aria-hidden', 'true');
+    list.append(glide);
+    const home = () => list.querySelector('a[aria-current]');
+    const move = (link) => {
+      if (!wide.matches || !link) {
+        glide.style.opacity = '0';
+        return;
+      }
+      glide.style.opacity = '1';
+      glide.style.width = `${link.offsetWidth - 14}px`;
+      glide.style.translate = `${link.parentElement.offsetLeft + 7}px 0`;
+    };
+    move(home());
+    list.classList.add('has-glide');
+    requestAnimationFrame(() => requestAnimationFrame(() => glide.classList.add('moves')));
+    for (const type of ['pointerover', 'focusin']) {
+      list.addEventListener(type, (event) => {
+        const link = event.target.closest('a');
+        if (link) move(link);
+      });
+    }
+    list.addEventListener('pointerleave', () => move(home()));
+    list.addEventListener('focusout', () => move(home()));
+    addEventListener('resize', () => move(home()), { passive: true });
+    document.fonts && document.fonts.ready.then(() => move(home()));
   })();
 </script>
 
@@ -243,6 +276,32 @@ const cta =
     color: var(--ink);
   }
 
+  ul {
+    position: relative;
+  }
+
+  ul:global(.has-glide) a::after {
+    display: none;
+  }
+
+  ul :global(.glide) {
+    position: absolute;
+    left: 0;
+    bottom: 0.45rem;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--teal);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  ul :global(.glide.moves) {
+    transition:
+      translate 420ms var(--ease-glide),
+      width 420ms var(--ease-glide),
+      opacity var(--dur) var(--ease-out);
+  }
+
   li a:hover::after,
   li a[aria-current]::after {
     transform: scaleX(1);
@@ -355,7 +414,8 @@ const cta =
       font-size: var(--text-lg);
     }
 
-    li a::after {
+    li a::after,
+    ul :global(.glide) {
       display: none;
     }
 

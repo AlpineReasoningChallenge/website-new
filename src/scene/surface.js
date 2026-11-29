@@ -206,7 +206,7 @@ function arcMesh() {
     }
   }
   const mesh = new Mesh(geometry, accentMaterial());
-  mesh.userData = { segments, perSegment: radial * 6 };
+  mesh.userData = { segments, perSegment: radial * 6, curve };
   return mesh;
 }
 
@@ -249,6 +249,8 @@ export function createSurface(canvas, options = {}) {
     uPeaks: { value: mountains.texture },
     uTexel: { value: mountains.texel },
     uNight: { value: night ? 1 : 0 },
+    uSun: { value: new Vector3(-0.52, 0.66, 0.54) },
+    uRipple: { value: new Vector3(0, 0, 99) },
     uFrom: { value: VIEWS[sequence[0]].id },
     uTo: { value: VIEWS[sequence[0]].id },
     uMix: { value: 0 },
@@ -297,6 +299,7 @@ export function createSurface(canvas, options = {}) {
   let destroyed = false;
   let lost = false;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  let rippleAt = -1e9;
 
   function resize() {
     const box = canvas.getBoundingClientRect();
@@ -309,6 +312,25 @@ export function createSurface(canvas, options = {}) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     request();
+  }
+
+  const onCurve = new Vector3();
+  const HOME = new Vector3(-2.78, 3.36, 0.1);
+  // From beyond the right-hand end, back along the arc, then down into the logo's place.
+  function placeStar(flight, bob) {
+    const along = clamp(flight / 0.9, 0, 1);
+    arc.userData.curve.getPointAt(1 - along, onCurve);
+    if (flight < 0.08) {
+      const lead = 1 - flight / 0.08;
+      onCurve.x += lead * 1.5;
+      onCurve.y -= lead * 0.75;
+    }
+    const settle = ease(clamp((flight - 0.84) / 0.16, 0, 1));
+    star.position.set(
+      lerp(onCurve.x, HOME.x, settle),
+      lerp(onCurve.y, HOME.y, settle) + bob,
+      0.1,
+    );
   }
 
   function viewAt(value) {
@@ -362,29 +384,43 @@ export function createSurface(canvas, options = {}) {
     uniforms.uMix.value = solidA && !solidB ? clamp((t - 0.34) / 0.66, 0, 1) : solidB && !solidA ? clamp(t / 0.66, 0, 1) : t;
     uniforms.uTime.value = reduced ? 1.2 : time;
 
-    // The opening: the range rises, then the star appears and draws its arc.
+    // The opening: the range rises, then the star shoots in and leaves its arc behind it.
     const opening = intro && !reduced && !still;
     const rise = opening ? clamp(time / 1.5, 0, 1) : 1;
     uniforms.uRise.value = rise;
-    const starIn = opening ? ease(clamp((time - 0.75) / 0.45, 0, 1)) : 1;
-    const trail = opening ? ease(clamp((time - 1.0) / 1.05, 0, 1)) : 1;
+    const entrance = opening ? clamp((time - 0.85) / 1.35, 0, 1) : 1;
+    const landed = opening ? clamp((time - 2.2) / 0.5, 0, 1) : 1;
+
+    // The sun (the moon at night) follows the pointer a little, and swings as the page scrolls.
+    const drift = reduced || still ? 0 : Math.sin(time * 0.21) * 0.07;
+    uniforms.uSun.value.set(-0.52 + pointer.x * 0.62 + lift * 0.7 + drift, 0.66 - pointer.y * 0.2, 0.54);
+    uniforms.uRipple.value.z = (now - rippleAt) / 1000;
 
     // The star and arc belong to the peaks and leave when the range turns into something else.
     const mountain = (a.id === 0 ? 1 - ease(clamp(t * 1.8, 0, 1)) : 0) + (b.id === 0 && a.id !== 0 ? ease(clamp((t - 0.45) / 0.55, 0, 1)) : 0);
     const presence = a.id === 0 && b.id === 0 ? 1 : clamp(mountain, 0, 1);
-    star.visible = arc.visible = presence > 0.01;
-    star.material.uniforms.uOpacity.value = presence * starIn;
+    // The flight also replays whenever the range forms again further down the page.
+    const arriving = a.id !== 0 && b.id === 0 ? clamp((t - 0.45) / 0.55, 0, 1) : 1;
+    const flight = ease(Math.min(entrance, arriving));
+    const shown = flight > 0.001 ? presence : 0;
+    star.visible = arc.visible = shown > 0.01;
+    star.material.uniforms.uOpacity.value = shown * clamp(flight * 6, 0, 1);
     arc.material.uniforms.uOpacity.value = presence;
-    const bob = reduced || still ? 0 : Math.sin(time * 1.3) * 0.045;
-    star.position.set(-2.78, 3.36 + bob, 0.1);
-    const pulse = 1 + (reduced || still ? 0 : Math.sin(time * 2.2) * 0.035);
-    star.scale.setScalar(0.33 * pulse * (0.4 + 0.6 * starIn));
-    star.rotation.set(0, (1 - starIn) * 2.4 + pointer.x * 0.5, 0.14);
-    arc.geometry.setDrawRange(0, Math.floor(trail * arc.userData.segments) * arc.userData.perSegment);
-    glow.visible = night && star.visible;
+    const bob = reduced || still ? 0 : Math.sin(time * 1.3) * 0.045 * flight;
+    placeStar(flight, bob);
+    // A small flash as it settles into place.
+    const ping = landed > 0 && landed < 1 ? Math.sin(landed * Math.PI) : 0;
+    const pulse = 1 + (reduced || still ? 0 : Math.sin(time * 2.2) * 0.035) + ping * 0.35;
+    star.scale.setScalar(0.33 * pulse);
+    star.rotation.set(0, pointer.x * 0.5, 0.14 + (1 - flight) * Math.PI * 3);
+    // The trail is drawn from its far end back to the star.
+    const drawn = Math.floor(clamp(flight / 0.9, 0, 1) * arc.userData.segments);
+    arc.geometry.setDrawRange((arc.userData.segments - drawn) * arc.userData.perSegment, drawn * arc.userData.perSegment);
+    const flying = Math.sin(Math.PI * flight);
+    glow.visible = star.visible && (night || flying > 0.05);
     glow.position.set(star.position.x, star.position.y, star.position.z - 0.05);
-    glow.scale.setScalar(2.1 * pulse * (0.5 + 0.5 * starIn));
-    glow.material.opacity = presence * starIn;
+    glow.scale.setScalar((2.1 + flying * 0.9) * pulse);
+    glow.material.opacity = shown * (night ? 1 : flying * 0.85);
 
     // Solids sink away before the next surface rises, and rise only once the paper is nearly flat.
     for (const [key, solid] of Object.entries(solids)) {
@@ -393,7 +429,7 @@ export function createSurface(canvas, options = {}) {
       if (a.id === b.id) presence = a.id === id ? 1 : 0;
       else if (a.id === id) presence = clamp(1 - t / 0.42, 0, 1);
       else if (b.id === id) presence = clamp((t - 0.55) / 0.43, 0, 1);
-      solid.update(presence, uniforms.uTime.value);
+      solid.update(presence, uniforms.uTime.value, uniforms.uRipple.value);
     }
 
     placeCamera(a, b, t, time);
@@ -437,6 +473,22 @@ export function createSurface(canvas, options = {}) {
     pointer.ty = clamp((event.clientY / window.innerHeight) * 2 - 1, -1, 1);
   };
   if (!reduced && !still) (tilt || window).addEventListener('pointermove', onPointer, { passive: true });
+
+  const ray = new Vector3();
+  const onTap = (event) => {
+    if (reduced || still || !ready) return;
+    const box = canvas.getBoundingClientRect();
+    ray.set(((event.clientX - box.left) / box.width) * 2 - 1, -(((event.clientY - box.top) / box.height) * 2 - 1), 0.5);
+    ray.unproject(camera).sub(camera.position).normalize();
+    // Where that line of sight meets a plane a little above the paper.
+    const reach = (0.5 - camera.position.y) / ray.y;
+    if (!(reach > 0)) return;
+    uniforms.uRipple.value.x = clamp(camera.position.x + ray.x * reach, -HALF_X, HALF_X);
+    uniforms.uRipple.value.y = clamp(camera.position.z + ray.z * reach, -HALF_Z, HALF_Z);
+    rippleAt = performance.now();
+    request();
+  };
+  canvas.addEventListener('click', onTap);
 
   // Phones drop the 3D context when memory is short. Show the still until it comes back.
   const onLost = (event) => {
