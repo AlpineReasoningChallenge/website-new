@@ -343,6 +343,8 @@ void main() {
 `;
 
 export const surfaceFragment = /* glsl */ `
+uniform vec2 uPixels; // the canvas size in pixels
+uniform vec2 uMargin; // how much of it, at each side and at top and bottom, the sheet fades over
 uniform vec2 uGears;
 uniform float uFrom;
 uniform float uTo;
@@ -503,7 +505,11 @@ void main() {
   // The ripple lights up as it passes, most visibly on the graph paper.
   col = mix(col, mix(TEAL_MID, N_CREST, uNight), clamp(vWave * 1.4, 0.0, 0.85));
   alpha = max(alpha, clamp(vWave * 1.3, 0.0, 1.0) * mix(0.4, 0.75, ground) * (ground > 0.5 ? line * 0.6 + 0.4 : 1.0));
-  gl_FragColor = vec4(col, alpha * edge);
+  // The sheet is wider than some views, so it always fades out before the canvas ends.
+  // Without this it stops in a hard straight line.
+  vec2 inside = clamp(min(gl_FragCoord.xy, uPixels - gl_FragCoord.xy) / (uPixels * uMargin), 0.0, 1.0);
+  inside = inside * inside * (3.0 - 2.0 * inside);
+  gl_FragColor = vec4(col, alpha * edge * inside.x * inside.y);
 }
 `;
 

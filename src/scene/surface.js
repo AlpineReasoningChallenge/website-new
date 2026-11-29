@@ -44,13 +44,14 @@ const FOV = 24;
 // the surface's own copy of it, which is what does the morphing.
 const HANDOVER = 0.1;
 
-// How the camera looks at each shape. el: height angle, yaw: turn, fit: the box kept in frame.
+// How the camera looks at each shape. el: height angle, yaw: turn, fit: the box kept in frame,
+// frame: the share of the width and height over which the sheet fades out at the canvas edges.
 const VIEWS = {
-  peaks: { id: 0, el: 0.15, yaw: 0, target: [0.05, 2.12, 0], fit: [9.5, 5.75], sway: 0 },
-  waves: { id: 1, el: 0.66, yaw: -0.24, target: [0, 0.35, 0], fit: [9.0, 5.2], sway: 0.1 },
-  plot: { id: 2, el: 0.46, yaw: 0.5, target: [0, 0.85, 0], fit: [8.4, 5.2], sway: 0.2 },
-  blocks: { id: 3, el: 0.62, yaw: 0.46, target: [0.1, 0.5, 0.42], fit: [8.5, 5.7], sway: 0.11 },
-  gears: { id: 4, el: 0.9, yaw: 0, target: [0, 0.2, 0], fit: [7.6, 4.9], sway: 0.05 },
+  peaks: { id: 0, el: 0.15, yaw: 0, target: [0.05, 2.17, 0], fit: [9.5, 6.05], sway: 0, frame: [0.035, 0.025] },
+  waves: { id: 1, el: 0.66, yaw: -0.24, target: [0, 0.35, 0], fit: [9.4, 5.4], sway: 0.1, frame: [0.11, 0.08] },
+  plot: { id: 2, el: 0.46, yaw: 0.5, target: [0, 0.85, 0], fit: [8.9, 5.3], sway: 0.2, frame: [0.11, 0.08] },
+  blocks: { id: 3, el: 0.62, yaw: 0.46, target: [0.1, 0.5, 0.42], fit: [8.7, 5.8], sway: 0.11, frame: [0.08, 0.06] },
+  gears: { id: 4, el: 0.9, yaw: 0, target: [0, 0.2, 0], fit: [7.8, 5.0], sway: 0.05, frame: [0.08, 0.06] },
 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -255,6 +256,8 @@ export function createSurface(canvas, options = {}) {
     uNight: { value: night ? 1 : 0 },
     uSun: { value: new Vector3(-0.52, 0.66, 0.54) },
     uRipple: { value: new Vector3(0, 0, 99) },
+    uPixels: { value: new Vector2(1, 1) },
+    uMargin: { value: new Vector2(...VIEWS[sequence[0]].frame) },
     uCopy: { value: new Vector2(1, 1) },
     uInset: { value: new Vector2(0, 0) },
     uGears: { value: new Vector2(0, 0) },
@@ -316,6 +319,7 @@ export function createSurface(canvas, options = {}) {
     width = w;
     height = h;
     renderer.setSize(w, h, false);
+    renderer.getDrawingBufferSize(uniforms.uPixels.value);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     request();
@@ -452,6 +456,7 @@ export function createSurface(canvas, options = {}) {
       solid.update(a.id === id ? growA : b.id === id ? growB : 0, angles, uniforms.uRipple.value);
     }
 
+    uniforms.uMargin.value.set(lerp(a.frame[0], b.frame[0], ease(t)), lerp(a.frame[1], b.frame[1], ease(t)));
     placeCamera(a, b, t, time);
     renderer.render(scene, camera);
 
