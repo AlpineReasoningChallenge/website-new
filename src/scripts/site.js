@@ -208,7 +208,7 @@ function mountSurfaces() {
         });
         surfaces.set(host, instance);
         mounted.add(instance);
-        if (host.dataset.phase) instance.setPhase(Number(host.dataset.phase));
+        if (host.dataset.phase) instance.morphTo(Number(host.dataset.phase));
         update();
       })
       .catch(() => host.classList.add('is-failed'));
@@ -245,7 +245,7 @@ function surfaceTabs() {
       captions.forEach((caption, i) => caption.toggleAttribute('data-active', i === index));
       if (host) {
         host.dataset.phase = String(index);
-        surfaces.get(host)?.setPhase(index);
+        surfaces.get(host)?.morphTo(index);
       }
       if (focus) tabs[index].focus();
     };

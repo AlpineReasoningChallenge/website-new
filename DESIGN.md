@@ -71,9 +71,13 @@ flatten to blank paper and then bring the next shape up. The owner noticed this 
 
 Pascal's triangle and the gears have upright walls, which a height surface draws a little
 ragged. So the surface does the morphing, and once it arrives, a crisp bevelled mesh
-(`solids.js`) takes over in the last tenth of the move, handing back in the first tenth of the
-next. Both read their sizes, positions, colours and gear angles from `layout.js`. Change a
-measurement there, not in either drawing, or the swap will show.
+(`solids.js`) cross-fades in over it in the last tenth of the move, and fades back out in the
+first tenth of the next. Keep both at full height: growing one inside the other showed as
+stacked boxes. Both read their sizes, positions, colours and gear angles from `layout.js`.
+Change a measurement there, not in either drawing, or the swap will show.
+
+Scrolling moves through a sequence in order (`setPhase`). A tab click morphs straight from
+the shape on screen to the chosen one (`morphTo`).
 
 The sheet fades out inside the canvas edges (`frame` in each view), so it is never sliced by a
 straight line.

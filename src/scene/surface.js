@@ -47,7 +47,7 @@ const HANDOVER = 0.1;
 // How the camera looks at each shape. el: height angle, yaw: turn, fit: the box kept in frame,
 // frame: the share of the width and height over which the sheet fades out at the canvas edges.
 const VIEWS = {
-  peaks: { id: 0, el: 0.15, yaw: 0, target: [0.05, 2.17, 0], fit: [9.5, 6.05], sway: 0, frame: [0.035, 0.025] },
+  peaks: { id: 0, el: 0.15, yaw: 0, target: [0.05, 2.19, 0], fit: [9.5, 6.14], sway: 0, frame: [0.035, 0.025] },
   waves: { id: 1, el: 0.66, yaw: -0.24, target: [0, 0.35, 0], fit: [9.4, 5.4], sway: 0.1, frame: [0.11, 0.08] },
   plot: { id: 2, el: 0.46, yaw: 0.5, target: [0, 0.85, 0], fit: [8.9, 5.3], sway: 0.2, frame: [0.11, 0.08] },
   blocks: { id: 3, el: 0.62, yaw: 0.46, target: [0.1, 0.5, 0.42], fit: [8.7, 5.8], sway: 0.11, frame: [0.08, 0.06] },
@@ -297,6 +297,8 @@ export function createSurface(canvas, options = {}) {
 
   let width = 0;
   let height = 0;
+  // The shapes being moved through: the whole sequence when scrolling, or just two for a jump.
+  let path = sequence;
   let phase = 0;
   let targetPhase = 0;
   let lift = 0;
@@ -345,10 +347,10 @@ export function createSurface(canvas, options = {}) {
   }
 
   function viewAt(value) {
-    const i = clamp(Math.floor(value), 0, sequence.length - 1);
-    const j = Math.min(i + 1, sequence.length - 1);
+    const i = clamp(Math.floor(value), 0, path.length - 1);
+    const j = Math.min(i + 1, path.length - 1);
     const t = clamp(value - i, 0, 1);
-    return { a: VIEWS[sequence[i]], b: VIEWS[sequence[j]], t };
+    return { a: VIEWS[path[i]], b: VIEWS[path[j]], t };
   }
 
   function placeCamera(a, b, t, time) {
@@ -393,25 +395,27 @@ export function createSurface(canvas, options = {}) {
     const angles = gearAngles(uniforms.uTime.value);
     uniforms.uGears.value.set(angles[0], angles[1]);
 
-    // The handover. Leaving blocks or gears: the surface's copy rises inside the solid, the solid
-    // shrinks away, and the copy morphs. Arriving: the copy finishes morphing, the solid grows
-    // around it, and the copy sinks inside.
+    // The handover is a cross-fade with both at full height, so it reads as the shape coming into
+    // focus. Leaving blocks or gears: the surface's copy appears inside the solid, the solid fades
+    // out, and the copy morphs. Arriving: the copy finishes morphing, the solid fades in around
+    // it, and the copy is dropped.
     const moving = a !== b;
     const leaves = moving && a.id >= 3;
     const enters = moving && b.id >= 3;
     const from = leaves ? HANDOVER : 0;
     const to = enters ? 1 - HANDOVER : 1;
     uniforms.uMix.value = clamp((t - from) / (to - from), 0, 1);
-    const half = HANDOVER / 2;
-    const growA = a.id >= 3 ? (moving ? clamp((HANDOVER - t) / half, 0, 1) : 1) : 0;
-    const growB = enters ? clamp((t - (1 - HANDOVER)) / half, 0, 1) : 0;
+    // The copy only comes and goes while the solid is fully opaque around it.
+    const edge = HANDOVER * 0.2;
+    const solidA = a.id >= 3 ? (moving ? 1 - ease(clamp((t - edge) / (HANDOVER - edge), 0, 1)) : 1) : 0;
+    const solidB = enters ? ease(clamp((t - (1 - HANDOVER)) / (HANDOVER - edge), 0, 1)) : 0;
     uniforms.uCopy.value.set(
-      a.id >= 3 ? (moving ? clamp(t / half, 0, 1) : 0) : 1,
-      b.id >= 3 ? (moving ? clamp((1 - t) / half, 0, 1) : 0) : 1,
+      a.id >= 3 ? (moving && t > 0 ? clamp(t / edge, 0, 1) : 0) : 1,
+      b.id >= 3 ? (moving && t < 1 ? clamp((1 - t) / edge, 0, 1) : 0) : 1,
     );
     // Shrink the copy by about a mesh cell while the solid is around it.
     const inset = Math.max(0.045, ((2 * HALF_X) / cols) * 0.9);
-    uniforms.uInset.value.set(growA * inset, growB * inset);
+    uniforms.uInset.value.set(clamp(solidA * 2, 0, 1) * inset, clamp(solidB * 2, 0, 1) * inset);
 
     // The opening: the range rises, then the star shoots in and leaves its arc behind it.
     const opening = intro && !reduced && !still;
@@ -453,7 +457,7 @@ export function createSurface(canvas, options = {}) {
 
     for (const [key, solid] of Object.entries(solids)) {
       const id = Number(key);
-      solid.update(a.id === id ? growA : b.id === id ? growB : 0, angles, uniforms.uRipple.value);
+      solid.update(a.id === id ? solidA : b.id === id ? solidB : 0, angles, uniforms.uRipple.value);
     }
 
     uniforms.uMargin.value.set(lerp(a.frame[0], b.frame[0], ease(t)), lerp(a.frame[1], b.frame[1], ease(t)));
@@ -544,7 +548,18 @@ export function createSurface(canvas, options = {}) {
     },
     /** A position along the sequence; 1.5 is halfway between the second and third shapes. */
     setPhase(value) {
+      path = sequence;
       targetPhase = clamp(value, 0, sequence.length - 1);
+      request();
+    },
+    /** Morph straight from the shape on screen to another, without passing through the ones between. */
+    morphTo(index) {
+      const target = sequence[clamp(index, 0, sequence.length - 1)];
+      const showing = path[clamp(Math.round(phase), 0, path.length - 1)];
+      if (path[Math.round(targetPhase)] === target) return;
+      path = [showing, target];
+      phase = 0;
+      targetPhase = showing === target ? 0 : 1;
       request();
     },
     /** 0 at rest, 1 once the opening has scrolled away. */

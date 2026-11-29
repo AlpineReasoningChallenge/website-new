@@ -34,7 +34,9 @@ function solidMaterial() {
   return new ShaderMaterial({
     vertexShader: solidVertex,
     fragmentShader: solidFragment,
+    transparent: true,
     uniforms: {
+      uOpacity: { value: 1 },
       uCap: { value: new Vector3() },
       uSide: { value: new Vector3() },
       uDeep: { value: new Vector3() },
@@ -80,6 +82,7 @@ function blocks() {
         new Vector2(BLOCKS.halfX, BLOCKS.halfZ),
       );
       patch.position.set(mesh.position.x + 0.06, 0.004, mesh.position.z + 0.04);
+      mesh.renderOrder = 1.5; // after the surface and the shadows, so it fades in over them
       group.add(patch, mesh);
       items.push({ mesh, patch, height });
     }
@@ -96,16 +99,16 @@ function blocks() {
         });
       }
     },
-    /** grow: 0 to 1 as the solid takes over. A ripple lifts each column as it passes. */
-    update(grow, angles, ripple) {
+    /** shown: 0 to 1 as the solid takes over. A ripple lifts each column as it passes. */
+    update(shown, angles, ripple) {
       for (const { mesh, patch } of items) {
         const age = ripple.z;
         const front = (Math.hypot(mesh.position.x - ripple.x, mesh.position.z - ripple.y) - age * 3.4) / 0.3;
         const wave = age < 2.6 ? Math.exp(-front * front - age * 1.25) : 0;
         mesh.position.y = wave * 0.3;
-        mesh.visible = patch.visible = grow > 0.004;
-        mesh.scale.y = Math.max(grow, 0.001);
-        patch.material.uniforms.uStrength.value = grow;
+        mesh.visible = patch.visible = shown > 0.004;
+        mesh.material.uniforms.uOpacity.value = shown;
+        patch.material.uniforms.uStrength.value = shown;
       }
     },
   };
@@ -178,6 +181,7 @@ function gear({ radius, teeth }) {
   const wheel = new Group();
   wheel.add(new Mesh(body, material));
   wheel.add(new Mesh(extrude(ring(GEARS.hub, GEARS.bore), GEARS.hubTop - 0.07), material));
+  for (const mesh of wheel.children) mesh.renderOrder = 1.5;
   // The shadow is the gear's own outline, laid flat on the paper and nudged away from the light.
   const cast = new Mesh(
     body,
@@ -205,12 +209,12 @@ function gears() {
         ['uCap', 'uSide', 'uDeep'].forEach((name, j) => part.material.uniforms[name].value.copy(looks[i][j]));
       });
     },
-    update(grow, angles) {
-      group.visible = grow > 0.004;
+    update(shown, angles) {
+      group.visible = shown > 0.004;
       parts.forEach((part, i) => {
         part.wheel.rotation.y = part.cast.rotation.y = angles[i];
-        part.wheel.scale.set(1, Math.max(grow, 0.001), 1);
-        part.cast.material.opacity = 0.11 * grow;
+        part.material.uniforms.uOpacity.value = shown;
+        part.cast.material.opacity = 0.11 * shown;
       });
     },
   };

@@ -250,7 +250,7 @@ float shapeHeight(float id, vec2 p, float t, float copy, float inset) {
   if (copy <= 0.0) return 0.0;
   float h = id < 3.5 ? blocksShape(p, inset) : gearsShape(p, uGears, inset);
   // A hair lower while the solid is there too, so their tops never fight.
-  return h * copy * (inset > 0.0 ? 0.985 : 1.0);
+  return h * copy * (1.0 - min(inset * 0.35, 0.016));
 }
 `;
 
@@ -548,6 +548,7 @@ void main() {
 `;
 
 export const solidFragment = /* glsl */ `
+uniform float uOpacity;
 uniform vec3 uCap;
 uniform vec3 uSide;
 uniform vec3 uDeep;
@@ -563,7 +564,7 @@ void main() {
   vec3 col = mix(side, uCap * (0.93 + 0.1 * diffuse), top);
   // A thin catch of light along the bevels.
   col += 0.1 * (1.0 - smoothstep(0.0, 0.24, abs(n.y - 0.66))) * diffuse;
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col, uOpacity);
 }
 `;
 
