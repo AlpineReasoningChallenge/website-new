@@ -34,15 +34,11 @@ import {
   accentVertex,
   accentFragment,
 } from './shaders.js';
-import { createSolids } from './solids.js';
 import { gearAngles } from './layout.js';
 
 const HALF_X = 5.1;
 const HALF_Z = 3.0;
 const FOV = 24;
-// The first and last tenth of a move to or from the blocks or gears swaps the crisp solid for
-// the surface's own copy of it, which is what does the morphing.
-const HANDOVER = 0.1;
 
 // How the camera looks at each shape. el: height angle, yaw: turn, fit: the box kept in frame,
 // frame: the share of the width and height over which the sheet fades out at the canvas edges.
@@ -236,8 +232,8 @@ export function createSurface(canvas, options = {}) {
   const coarse = matchMedia('(pointer: coarse)').matches;
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
   const light = coarse || small;
-  const cols = light ? 170 : 300;
-  const rows = light ? 104 : 180;
+  const cols = light ? 204 : 300;
+  const rows = light ? 122 : 180;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, light ? 1.6 : 1.8));
 
   const scene = new Scene();
@@ -258,8 +254,9 @@ export function createSurface(canvas, options = {}) {
     uRipple: { value: new Vector3(0, 0, 99) },
     uPixels: { value: new Vector2(1, 1) },
     uMargin: { value: new Vector2(...VIEWS[sequence[0]].frame) },
-    uCopy: { value: new Vector2(1, 1) },
-    uInset: { value: new Vector2(0, 0) },
+    // A cell's diagonal: every mesh edge that crosses an outline has both ends within this.
+    uReach: { value: Math.hypot((2 * HALF_X) / cols, (2 * HALF_Z) / rows) * 1.02 },
+    uCell: { value: new Vector2((2 * HALF_X) / cols, (2 * HALF_Z) / rows) },
     uGears: { value: new Vector2(0, 0) },
     uFrom: { value: VIEWS[sequence[0]].id },
     uTo: { value: VIEWS[sequence[0]].id },
@@ -282,18 +279,6 @@ export function createSurface(canvas, options = {}) {
   star.renderOrder = arc.renderOrder = 2;
   star.material.uniforms.uNight.value = arc.material.uniforms.uNight.value = night ? 1 : 0;
   scene.add(glow, star, arc);
-
-  // Only build the solids a surface will actually show.
-  const wanted = new Set(sequence.map((name) => VIEWS[name].id));
-  const solids = createSolids();
-  for (const [id, solid] of Object.entries(solids)) {
-    if (!wanted.has(Number(id))) {
-      delete solids[id];
-      continue;
-    }
-    solid.paint(night);
-    scene.add(solid.group);
-  }
 
   let width = 0;
   let height = 0;
@@ -395,27 +380,7 @@ export function createSurface(canvas, options = {}) {
     const angles = gearAngles(uniforms.uTime.value);
     uniforms.uGears.value.set(angles[0], angles[1]);
 
-    // The handover is a cross-fade with both at full height, so it reads as the shape coming into
-    // focus. Leaving blocks or gears: the surface's copy appears inside the solid, the solid fades
-    // out, and the copy morphs. Arriving: the copy finishes morphing, the solid fades in around
-    // it, and the copy is dropped.
-    const moving = a !== b;
-    const leaves = moving && a.id >= 3;
-    const enters = moving && b.id >= 3;
-    const from = leaves ? HANDOVER : 0;
-    const to = enters ? 1 - HANDOVER : 1;
-    uniforms.uMix.value = clamp((t - from) / (to - from), 0, 1);
-    // The copy only comes and goes while the solid is fully opaque around it.
-    const edge = HANDOVER * 0.2;
-    const solidA = a.id >= 3 ? (moving ? 1 - ease(clamp((t - edge) / (HANDOVER - edge), 0, 1)) : 1) : 0;
-    const solidB = enters ? ease(clamp((t - (1 - HANDOVER)) / (HANDOVER - edge), 0, 1)) : 0;
-    uniforms.uCopy.value.set(
-      a.id >= 3 ? (moving && t > 0 ? clamp(t / edge, 0, 1) : 0) : 1,
-      b.id >= 3 ? (moving && t < 1 ? clamp((1 - t) / edge, 0, 1) : 0) : 1,
-    );
-    // Shrink the copy by about a mesh cell while the solid is around it.
-    const inset = Math.max(0.045, ((2 * HALF_X) / cols) * 0.9);
-    uniforms.uInset.value.set(clamp(solidA * 2, 0, 1) * inset, clamp(solidB * 2, 0, 1) * inset);
+    uniforms.uMix.value = t;
 
     // The opening: the range rises, then the star shoots in and leaves its arc behind it.
     const opening = intro && !reduced && !still;
@@ -454,11 +419,6 @@ export function createSurface(canvas, options = {}) {
     glow.position.set(star.position.x, star.position.y, star.position.z - 0.05);
     glow.scale.setScalar((2.1 + flying * 0.9) * pulse);
     glow.material.opacity = shown * (night ? 1 : flying * 0.85);
-
-    for (const [key, solid] of Object.entries(solids)) {
-      const id = Number(key);
-      solid.update(a.id === id ? solidA : b.id === id ? solidB : 0, angles, uniforms.uRipple.value);
-    }
 
     uniforms.uMargin.value.set(lerp(a.frame[0], b.frame[0], ease(t)), lerp(a.frame[1], b.frame[1], ease(t)));
     placeCamera(a, b, t, time);
@@ -542,7 +502,6 @@ export function createSurface(canvas, options = {}) {
     setNight(value) {
       night = Boolean(value);
       uniforms.uNight.value = star.material.uniforms.uNight.value = arc.material.uniforms.uNight.value = night ? 1 : 0;
-      for (const solid of Object.values(solids)) solid.paint(night);
       cancelAnimationFrame(frame);
       draw(performance.now());
     },

@@ -5,8 +5,10 @@ const num = (v) => v.toFixed(4);
 const v2 = ([x, y]) => `vec2(${num(x)}, ${num(y)})`;
 const rgb = (hex) => `vec3(${[16, 8, 0].map((s) => num(((hex >> s) & 255) / 255)).join(', ')})`;
 
-// Pascal's triangle and the gears as heights, so the surface can morph into and out of them.
-// 'inset' shrinks them slightly while the crisp solid is taking over, so they stay inside it.
+// Pascal's triangle and the gears have upright walls. They are described by their outlines, and
+// the surface itself draws them: while a shape is moving it is an ordinary height field, and as it
+// settles, the mesh points next to an outline slide onto it, so the walls come out straight and
+// sharp. There is only ever one version of a shape, so nothing has to be swapped in.
 const solidShapes = /* glsl */ `
 float choose(float n, float k) {
   float c = 1.0;
@@ -24,43 +26,98 @@ vec3 blockAt(vec2 p) {
   return vec3(centre, ${num(BLOCKS.base)} + choose(row, col) * ${num(BLOCKS.unit)});
 }
 
-// Rises from 0 to 1 over about a mesh cell where d crosses zero.
-float edgeStep(float d) {
-  return smoothstep(-0.022, 0.022, d);
+// Outlines: the distance to the edge of a shape, negative inside it and positive outside.
+float blocksOutline(vec2 p) {
+  vec2 d = abs(p - blockAt(p).xy) - ${v2([BLOCKS.halfX, BLOCKS.halfZ])};
+  return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
 }
 
-float blocksShape(vec2 p, float inset) {
-  vec3 block = blockAt(p);
-  vec2 d = abs(p - block.xy) - (${v2([BLOCKS.halfX, BLOCKS.halfZ])} - inset);
-  return (1.0 - edgeStep(max(d.x, d.y))) * block.z;
+// Half width r1 at y = -half and r2 at y = +half (after Inigo Quilez).
+float trapezoid(vec2 p, float r1, float r2, float tall) {
+  vec2 k1 = vec2(r2, tall);
+  vec2 k2 = vec2(r2 - r1, 2.0 * tall);
+  p.x = abs(p.x);
+  vec2 ca = vec2(p.x - min(p.x, p.y < 0.0 ? r1 : r2), abs(p.y) - tall);
+  vec2 cb = p - k1 + k2 * clamp(dot(k1 - p, k2) / dot(k2, k2), 0.0, 1.0);
+  float inside = (cb.x < 0.0 && ca.y < 0.0) ? -1.0 : 1.0;
+  return inside * sqrt(min(dot(ca, ca), dot(cb, cb)));
 }
 
-float gearShape(vec2 q, float radius, float teeth, float angle, float inset) {
+float gearOutline(vec2 q, float radius, float teeth, float angle) {
   float r = length(q);
-  float local = atan(-q.y, q.x) - angle;
+  float reach = radius + ${num(GEARS.tooth)};
+  if (r > reach + 0.4) return r - reach;
+  float turned = atan(-q.y, q.x) - angle;
   float pitch = 6.2831853 / teeth;
-  // The inset narrows each tooth from the sides as well as from its tip.
-  float fromTooth = abs(fract(local / pitch - 0.4 + 0.5) - 0.5) + inset / (radius * pitch);
-  float rim = radius - ${num(GEARS.tooth)} + ${num(2 * GEARS.tooth)} * clamp((0.23 - fromTooth) / 0.11, 0.0, 1.0);
-  float body = (1.0 - edgeStep(r - rim + inset)) * edgeStep(r - ${num(GEARS.bore)} - inset);
+  // The angle from the middle of the nearest tooth.
+  float off = (fract(turned / pitch - 0.4 + 0.5) - 0.5) * pitch;
+  float root = radius - ${num(GEARS.tooth)};
+  float low = root - 0.05;
+  float tipHalf = 0.13 * pitch * reach;
+  float rootHalf = 0.225 * pitch * root;
+  float lowHalf = rootHalf + (rootHalf - tipHalf) * 0.05 / (reach - root);
+  float tall = (reach - low) * 0.5;
+  float one = trapezoid(vec2(r * sin(off), r * cos(off) - low - tall), lowHalf, tipHalf, tall);
+  float body = max(min(r - root, one), ${num(GEARS.bore)} - r);
   // Five windows between the hub and the rim leave five spokes.
   float sector = 6.2831853 / 5.0;
-  float fromSpoke = abs(fract((local - ${num(GEARS.spokeStart)}) / sector + 0.5) - 0.5) * sector;
-  float window = edgeStep(r - ${num(GEARS.windowInner)} + inset)
-    * (1.0 - edgeStep(r - (radius - ${num(GEARS.rimWidth)}) - inset))
-    * edgeStep(r * sin(min(fromSpoke, 1.5707963)) - ${num(GEARS.spokeHalf)} + inset);
-  float hub = 1.0 - edgeStep(r - ${num(GEARS.hub)} + inset);
-  return body * (1.0 - window) * mix(${num(GEARS.bodyTop)}, ${num(GEARS.hubTop)}, hub);
+  float fromSpoke = abs(fract((turned - ${num(GEARS.spokeStart)}) / sector + 0.5) - 0.5) * sector;
+  float window = max(max(${num(GEARS.windowInner)} - r, r - (radius - ${num(GEARS.rimWidth)})),
+    ${num(GEARS.spokeHalf)} - r * sin(min(fromSpoke, 1.5707963)));
+  return max(body, -window);
 }
 
-float gearsShape(vec2 p, vec2 angles, float inset) {
-  float big = gearShape(p - ${v2(GEARS.big.at)}, ${num(GEARS.big.radius)}, ${num(GEARS.big.teeth)}, angles.x, inset);
-  float small = gearShape(p - ${v2(GEARS.small.at)}, ${num(GEARS.small.radius)}, ${num(GEARS.small.teeth)}, angles.y, inset);
-  return max(big, small);
+float gearsOutline(vec2 p) {
+  return min(
+    gearOutline(p - ${v2(GEARS.big.at)}, ${num(GEARS.big.radius)}, ${num(GEARS.big.teeth)}, uGears.x),
+    gearOutline(p - ${v2(GEARS.small.at)}, ${num(GEARS.small.radius)}, ${num(GEARS.small.teeth)}, uGears.y));
+}
+
+// The step up to each gear's hub.
+float hubOutline(vec2 p) {
+  return min(length(p - ${v2(GEARS.big.at)}), length(p - ${v2(GEARS.small.at)})) - ${num(GEARS.hub)};
+}
+
+float outline(float id, vec2 p) {
+  return id < 3.5 ? blocksOutline(p) : gearsOutline(p);
+}
+
+// The nearest edge of any kind: (distance, the direction leading away from the higher side).
+vec3 nearestEdge(float id, vec2 p) {
+  const vec2 e = vec2(0.003, 0.0);
+  float d = outline(id, p);
+  vec2 away;
+  if (id > 3.5 && d < 0.0 && abs(hubOutline(p)) < -d) {
+    d = hubOutline(p);
+    away = vec2(hubOutline(p + e.xy) - hubOutline(p - e.xy), hubOutline(p + e.yx) - hubOutline(p - e.yx));
+  } else {
+    away = vec2(outline(id, p + e.xy) - outline(id, p - e.xy), outline(id, p + e.yx) - outline(id, p - e.yx));
+  }
+  return vec3(d, away / max(length(away), 0.00001));
+}
+
+// 1 inside an edge and 0 outside, either as a clean step or rounded over about a mesh cell.
+float within(float d, float soft) {
+  return mix(step(d, 0.0), 1.0 - smoothstep(-0.022, 0.022, d), soft);
+}
+
+float solidHeight(float id, vec2 p, float soft) {
+  float inside = within(outline(id, p), soft);
+  if (inside <= 0.0) return 0.0;
+  if (id < 3.5) return inside * blockAt(p).z;
+  return inside * mix(${num(GEARS.bodyTop)}, ${num(GEARS.hubTop)}, within(hubOutline(p), soft));
+}
+
+// How settled each end of a move is: 1 at rest, 0 once it is well on its way.
+float settledFrom(float m) {
+  return 1.0 - smoothstep(0.0, 0.42, m);
+}
+
+float settledTo(float m) {
+  return smoothstep(0.58, 1.0, m);
 }
 `;
 
-// The same colours and light as the crisp solids, so swapping one for the other is hard to see.
 const solidColours = /* glsl */ `
 vec3 solidShade(vec3 cap, vec3 side, vec3 deep, vec3 n, float up) {
   float diffuse = clamp(dot(n, normalize(vec3(${SOLID_SUN.map(num).join(', ')}))), 0.0, 1.0);
@@ -73,15 +130,32 @@ vec3 solidShade(vec3 cap, vec3 side, vec3 deep, vec3 n, float up) {
 // 1 where a column or a gear stands (and just around it), 0 on the open paper between them.
 float footprint(float id, vec2 p) {
   if (id < 2.5) return 0.0;
-  float away;
-  if (id < 3.5) {
-    vec2 d = abs(p - blockAt(p).xy) - ${v2([BLOCKS.halfX, BLOCKS.halfZ])};
-    away = max(d.x, d.y);
-  } else {
-    away = min(length(p - ${v2(GEARS.big.at)}) - ${num(GEARS.big.radius + GEARS.tooth)},
-      length(p - ${v2(GEARS.small.at)}) - ${num(GEARS.small.radius + GEARS.tooth)});
+  return 1.0 - smoothstep(0.015, 0.06, outline(id, p));
+}
+
+// A soft shadow on the paper, falling away from the light.
+float contactShadow(float id, vec2 p) {
+  if (id < 2.5) return 0.0;
+  return 1.0 - smoothstep(-0.02, 0.2, outline(id, p - vec2(0.11, 0.08)));
+}
+
+// At rest, tops face straight up and walls take their direction from the true outline, so curved
+// walls shade smoothly instead of in stripes. While moving, the mesh's own faces are used.
+vec3 solidNormal(float id, vec2 p, vec3 face, vec3 soft, float settled) {
+  vec3 moving = normalize(mix(face, soft, 0.55));
+  if (settled <= 0.0) return moving;
+  vec3 exact = vec3(0.0, 1.0, 0.0);
+  if (face.y < 0.8) {
+    vec3 edge = nearestEdge(id, p);
+    exact = vec3(edge.y, 0.0, edge.z);
   }
-  return 1.0 - smoothstep(0.02, 0.07, away);
+  return normalize(mix(moving, exact, settled));
+}
+
+// A thin catch of light round the top edge, like a bevel.
+float bevel(float id, vec2 p, float faceUp, float settled) {
+  if (settled <= 0.0 || faceUp < 0.8) return 0.0;
+  return (1.0 - smoothstep(0.012, 0.04, abs(nearestEdge(id, p).x))) * settled;
 }
 
 vec3 blocksColour(vec2 p, vec3 n, float up) {
@@ -242,15 +316,13 @@ float bakedHeight(vec2 p) {
 
 ${solidShapes}
 
-// copy: how much of a blocks or gears shape the surface is drawing (0 once the solid has it).
-float shapeHeight(float id, vec2 p, float t, float copy, float inset) {
+// p is where the vertex ends up and grid is where it started: which side of an edge a vertex is
+// on is decided from where it started. settled sharpens the blocks and gears.
+float shapeHeight(float id, vec2 p, vec2 grid, float t, float settled) {
   if (id < 0.5) return bakedHeight(p);
   if (id < 1.5) return wavesShape(p, t);
   if (id < 2.5) return plotShape(p);
-  if (copy <= 0.0) return 0.0;
-  float h = id < 3.5 ? blocksShape(p, inset) : gearsShape(p, uGears, inset);
-  // A hair lower while the solid is there too, so their tops never fight.
-  return h * copy * (1.0 - min(inset * 0.35, 0.016));
+  return solidHeight(id, grid, 1.0 - settled);
 }
 `;
 
@@ -290,8 +362,8 @@ uniform float uStep;
 uniform sampler2D uPeaks;
 uniform vec2 uHalf;
 uniform vec3 uRipple; // where it started (x, z) and its age in seconds
-uniform vec2 uCopy; // for the shapes being left and entered
-uniform vec2 uInset;
+uniform float uReach; // how close to an edge a vertex must be to slide onto it
+uniform vec2 uCell; // the mesh spacing
 uniform vec2 uGears; // the gears' angles
 varying float vWave;
 varying vec3 vPos;
@@ -309,23 +381,57 @@ float morphAt(vec2 p) {
   return smoothstep(0.0, 1.0, clamp(uMix * 1.55 - lag * 0.55, 0.0, 1.0));
 }
 
-float heightAt(vec2 p) {
-  float m = morphAt(p);
+// The height of the moving surface at p. settledA and settledB sharpen the shape being left and
+// the one being entered.
+float heightAt(vec2 p, vec2 grid, float m, float settledA, float settledB) {
   float h;
-  if (m <= 0.0) h = shapeHeight(uFrom, p, uTime, uCopy.x, uInset.x);
-  else if (m >= 1.0) h = shapeHeight(uTo, p, uTime, uCopy.y, uInset.y);
-  else h = mix(shapeHeight(uFrom, p, uTime, uCopy.x, uInset.x), shapeHeight(uTo, p, uTime, uCopy.y, uInset.y), m);
+  if (m <= 0.0) h = shapeHeight(uFrom, p, grid, uTime, settledA);
+  else if (m >= 1.0) h = shapeHeight(uTo, p, grid, uTime, settledB);
+  else h = mix(shapeHeight(uFrom, p, grid, uTime, settledA), shapeHeight(uTo, p, grid, uTime, settledB), m);
   // The opening: the range grows out of the grid, middle first.
   float rise = clamp(uRise * 1.5 - abs(p.x) * 0.095, 0.0, 1.0);
   return h * (1.0 - pow(1.0 - rise, 3.0));
 }
 
+float softHeight(vec2 p) {
+  return heightAt(p, p, morphAt(p), 0.0, 0.0);
+}
+
+// Slides a vertex that is close to an edge onto it. Neighbours on both sides land on the same
+// line, one up and one down, so the wall between them stands straight and follows the true shape.
+vec2 ontoEdge(float id, vec2 p) {
+  if (id < 3.5) {
+    // The columns line up with the mesh, so each direction snaps by itself and corners are exact.
+    vec2 centre = blockAt(p).xy;
+    vec2 from = p - centre;
+    vec2 half_ = ${v2([BLOCKS.halfX, BLOCKS.halfZ])};
+    vec2 gap = abs(from) - half_;
+    vec2 near = uCell * 1.02;
+    if (gap.x > near.x || gap.y > near.y) return p;
+    if (abs(gap.x) <= near.x) p.x = centre.x + sign(from.x) * half_.x;
+    if (abs(gap.y) <= near.y) p.y = centre.y + sign(from.y) * half_.y;
+    return p;
+  }
+  vec3 edge = nearestEdge(id, p);
+  if (abs(edge.x) > uReach) return p;
+  vec2 moved = p - edge.yz * edge.x;
+  // A second step lands it properly where two edges meet.
+  vec3 again = nearestEdge(id, moved);
+  return abs(again.x) < uReach ? moved - again.yz * again.x : moved;
+}
+
 void main() {
-  vec2 p = position.xz;
-  float h = heightAt(p);
+  vec2 grid = position.xz;
+  float m = morphAt(grid);
+  float settledA = uFrom > 2.5 ? settledFrom(m) : 0.0;
+  float settledB = uTo > 2.5 ? settledTo(m) : 0.0;
+  vec2 p = grid;
+  if (settledA > 0.0) p = mix(grid, ontoEdge(uFrom, grid), settledA);
+  else if (settledB > 0.0) p = mix(grid, ontoEdge(uTo, grid), settledB);
+  float h = heightAt(p, grid, m, settledA, settledB);
   float e = uStep;
-  float hx = heightAt(p + vec2(e, 0.0)) - heightAt(p - vec2(e, 0.0));
-  float hz = heightAt(p + vec2(0.0, e)) - heightAt(p - vec2(0.0, e));
+  float hx = softHeight(p + vec2(e, 0.0)) - softHeight(p - vec2(e, 0.0));
+  float hz = softHeight(p + vec2(0.0, e)) - softHeight(p - vec2(0.0, e));
   vNormalW = normalize(vec3(-hx, 2.0 * e, -hz));
   vH = h;
   // A ring spreading out from where the surface was tapped.
@@ -334,7 +440,7 @@ void main() {
   float wave = age < 2.6 ? exp(-front * front) * exp(-age * 0.95) : 0.0;
   vWave = wave;
   h += wave * 0.3;
-  vM = morphAt(p);
+  vM = m;
   vRise = clamp(uRise * 1.5 - abs(p.x) * 0.095, 0.0, 1.0);
   vPos = vec3(p.x, h, p.y);
 
@@ -434,7 +540,7 @@ vec3 mountainColor(vec2 p, vec3 meshNormal, float exact) {
   return col * (1.0 + max(cavity, -0.5) * 0.06);
 }
 
-vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact) {
+vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact, float settled) {
   if (id < 0.5) return mountainColor(p, n, exact);
   vec3 light = normalize(vec3(0.55, 0.78, 0.42));
   if (id < 2.5) {
@@ -451,8 +557,12 @@ vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact) {
     return mix(day, moon, uNight);
   }
   // Blocks and gears: flat paper takes the page's own colour, so it never flashes in a morph.
-  vec3 solid = id < 3.5 ? blocksColour(p, flatN, h) : gearsColour(p, flatN, h);
-  return mix(mix(SNOW, N_AIR, uNight), solid, smoothstep(0.01, 0.07, h) * footprint(id, p));
+  // A wall is part of the solid right down to the paper.
+  vec3 normal = solidNormal(id, p, flatN, n, settled);
+  vec3 solid = id < 3.5 ? blocksColour(p, normal, h) : gearsColour(p, normal, h);
+  solid += 0.075 * bevel(id, p, flatN.y, settled);
+  float raised = max(smoothstep(0.01, 0.07, h), 1.0 - smoothstep(0.55, 0.85, flatN.y));
+  return mix(mix(SNOW, N_AIR, uNight), solid, raised * footprint(id, p));
 }
 
 // Shapes drawn on graph paper: only the raised parts are solid.
@@ -463,16 +573,16 @@ float onPaper(float id) {
 void main() {
   vec3 n = normalize(vNormalW);
 
-  // Columns and gear teeth are lit mostly by their flat faces, softened a little so that walls
-  // crossing the mesh at a slant don't come out striped.
+  // The mesh's own face directions, used for the walls of the columns and gears.
   vec3 flatN = normalize(cross(dFdx(vPos), dFdy(vPos)));
   if (flatN.y < 0.0) flatN = -flatN;
-  flatN = normalize(mix(flatN, n, 0.55));
+  float settledA = uFrom > 2.5 ? settledFrom(vM) : 0.0;
+  float settledB = uTo > 2.5 ? settledTo(vM) : 0.0;
 
   // Per-pixel mountain detail only holds while the surface really is the mountains.
   float risen = smoothstep(0.9, 1.0, vRise);
-  vec3 colFrom = shapeColor(uFrom, n, flatN, vH, vPos.xz, (1.0 - smoothstep(0.0, 0.3, vM)) * risen);
-  vec3 colTo = shapeColor(uTo, n, flatN, vH, vPos.xz, smoothstep(0.7, 1.0, vM) * risen);
+  vec3 colFrom = shapeColor(uFrom, n, flatN, vH, vPos.xz, (1.0 - smoothstep(0.0, 0.3, vM)) * risen, settledA);
+  vec3 colTo = shapeColor(uTo, n, flatN, vH, vPos.xz, smoothstep(0.7, 1.0, vM) * risen, settledB);
   vec3 col = mix(colFrom, colTo, vM);
 
   // Plot lines every quarter unit, held to about one screen pixel.
@@ -481,7 +591,9 @@ void main() {
   float line = 1.0 - clamp(min(g.x, g.y), 0.0, 1.0);
 
   float paper = mix(onPaper(uFrom), onPaper(uTo), vM);
-  float ground = (1.0 - smoothstep(0.012, 0.075, vH)) * paper;
+  float standing = mix(footprint(uFrom, vPos.xz), footprint(uTo, vPos.xz), vM);
+  float wall = (1.0 - smoothstep(0.55, 0.85, flatN.y)) * standing;
+  float ground = (1.0 - smoothstep(0.012, 0.075, vH)) * paper * (1.0 - wall);
 
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   vec3 lineCol = mix(lum < 0.62 ? vec3(1.0) : GRID, N_GRID, uNight);
@@ -489,7 +601,7 @@ void main() {
   // No plot lines across the mountain faces, where they would read as scratches, or on the
   // raised parts of the columns and gears.
   float mountain = mix(1.0 - step(0.5, uFrom), 1.0 - step(0.5, uTo), vM);
-  float blocky = mix(footprint(uFrom, vPos.xz), footprint(uTo, vPos.xz), vM) * smoothstep(0.012, 0.075, vH);
+  float blocky = standing * max(smoothstep(0.012, 0.075, vH), wall);
   lineStrength *= (1.0 - mountain) * (1.0 - blocky);
   col = mix(col, lineCol, line * lineStrength);
 
@@ -502,6 +614,10 @@ void main() {
   edge = mix(edge, 1.0, max(mountain * (1.0 - ground), blocky));
   float alpha = mix(1.0, line * mix(0.2, 0.17, uNight), ground);
   col = mix(col, mix(GRID, N_GRID, uNight), ground);
+  // Where the columns and gears stand on the paper, they cast a soft shadow.
+  float shade = ground * mix(contactShadow(uFrom, vPos.xz) * settledA, contactShadow(uTo, vPos.xz) * settledB, step(0.5, vM));
+  col = mix(col, mix(vec3(0.02, 0.16, 0.15), vec3(0.0, 0.02, 0.03), uNight), shade);
+  alpha = max(alpha, shade * mix(0.15, 0.34, uNight));
   // The ripple lights up as it passes, most visibly on the graph paper.
   col = mix(col, mix(TEAL_MID, N_CREST, uNight), clamp(vWave * 1.4, 0.0, 0.85));
   alpha = max(alpha, clamp(vWave * 1.3, 0.0, 1.0) * mix(0.4, 0.75, ground) * (ground > 0.5 ? line * 0.6 + 0.4 : 1.0));
@@ -532,58 +648,5 @@ void main() {
   vec3 night = mix(vec3(0.2, 0.74, 0.65), vec3(0.74, 1.0, 0.94), smoothstep(0.1, 0.95, d));
   vec3 col = mix(day, night, uNight);
   gl_FragColor = vec4(col, uOpacity);
-}
-`;
-
-// The bevelled solids (Pascal's triangle and the gears), lit like the surface.
-export const solidVertex = /* glsl */ `
-varying vec3 vNormalW;
-varying float vUp;
-void main() {
-  vec4 world = modelMatrix * vec4(position, 1.0);
-  vUp = world.y;
-  vNormalW = normalize(mat3(modelMatrix) * normal);
-  gl_Position = projectionMatrix * viewMatrix * world;
-}
-`;
-
-export const solidFragment = /* glsl */ `
-uniform float uOpacity;
-uniform vec3 uCap;
-uniform vec3 uSide;
-uniform vec3 uDeep;
-uniform vec3 uSun;
-varying vec3 vNormalW;
-varying float vUp;
-void main() {
-  vec3 n = normalize(vNormalW);
-  float diffuse = clamp(dot(n, uSun), 0.0, 1.0);
-  float top = smoothstep(0.55, 0.96, n.y);
-  vec3 side = mix(uDeep, uSide, smoothstep(0.0, 0.82, diffuse));
-  side *= mix(0.86, 1.0, smoothstep(0.0, 1.0, vUp));
-  vec3 col = mix(side, uCap * (0.93 + 0.1 * diffuse), top);
-  // A thin catch of light along the bevels.
-  col += 0.1 * (1.0 - smoothstep(0.0, 0.24, abs(n.y - 0.66))) * diffuse;
-  gl_FragColor = vec4(col, uOpacity);
-}
-`;
-
-export const shadowVertex = /* glsl */ `
-varying vec2 vAt;
-void main() {
-  vAt = position.xz;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`;
-
-// A soft-edged rectangle of half size uHalf.
-export const shadowFragment = /* glsl */ `
-uniform vec2 uHalf;
-uniform float uStrength;
-varying vec2 vAt;
-void main() {
-  float away = length(max(abs(vAt) - uHalf, 0.0));
-  float a = (1.0 - smoothstep(0.0, 0.3, away)) * 0.16 * uStrength;
-  gl_FragColor = vec4(0.02, 0.16, 0.15, a);
 }
 `;

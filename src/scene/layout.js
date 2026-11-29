@@ -1,6 +1,5 @@
-// The measurements of the two shapes with upright walls. Each is drawn two ways: as part of the
-// morphing surface (shaders.js), so it can turn into the next shape, and as a crisp solid
-// (solids.js), shown once it has arrived. Both read these numbers, so the two line up exactly.
+// The measurements and colours of the two shapes with upright walls, Pascal's triangle and the
+// gears. The shaders build their outlines from these numbers.
 
 export const BLOCKS = {
   spacingX: 0.98,
@@ -26,7 +25,9 @@ export const GEARS = {
   hub: 0.45,
   bodyTop: 0.43,
   hubTop: 0.63,
-  windowInner: 0.56,
+  // Every flat strip between two edges must be wider than two mesh cells (see ontoEdge),
+  // or the walls beside it come out broken on phones.
+  windowInner: 0.62,
   rimWidth: 0.34,
   spokeHalf: 0.095,
   spokeStart: 0.31,

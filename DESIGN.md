@@ -69,15 +69,23 @@ commas and colons ("9 : 00").
 **Every change of shape must be a true morph:** one shape turns directly into the next. Never
 flatten to blank paper and then bring the next shape up. The owner noticed this at once.
 
-Pascal's triangle and the gears have upright walls, which a height surface draws a little
-ragged. So the surface does the morphing, and once it arrives, a crisp bevelled mesh
-(`solids.js`) cross-fades in over it in the last tenth of the move, and fades back out in the
-first tenth of the next. Keep both at full height: growing one inside the other showed as
-stacked boxes. Both read their sizes, positions, colours and gear angles from `layout.js`.
-Change a measurement there, not in either drawing, or the swap will show.
+**Each shape is drawn only once, by the surface.** Pascal's triangle and the gears have upright
+walls, which a plain height field draws ragged. An earlier version swapped in separate solid
+meshes when a shape arrived, and the swap showed as a stutter just before the morph finished.
+Instead, as one of these shapes settles, mesh points near its outlines slide onto them
+(`ontoEdge` in `shaders.js`), so walls come out straight and corners sharp. Walls are lit from
+the outline itself, and the shader draws their soft shadows and bevel light. All of it eases in
+with the morph. Sizes, colours and gear angles are in `layout.js`.
+
+One limit to keep: every flat strip between two edges (for example between a gear's hub and its
+spoke openings) must be wider than two mesh cells on the phone mesh, or its walls break up.
 
 Scrolling moves through a sequence in order (`setPhase`). A tab click morphs straight from
 the shape on screen to the chosen one (`morphTo`).
+
+**To check a morph is smooth,** step through it in equal small amounts and measure how much the
+picture changes at each step. It should rise and fall once. A flat spot followed by a jump is a
+visible stutter.
 
 The sheet fades out inside the canvas edges (`frame` in each view), so it is never sliced by a
 straight line.
