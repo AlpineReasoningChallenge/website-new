@@ -23,6 +23,7 @@ import {
   TubeGeometry,
   Vector2,
   Vector3,
+  Vector4,
   WebGLRenderer,
   WebGLRenderTarget,
 } from 'three';
@@ -34,7 +35,7 @@ import {
   accentVertex,
   accentFragment,
 } from './shaders.js';
-import { FIB, gearAngles, spiralAt } from './layout.js';
+import { FIB, gearAngles, MAZE, mazeCentre, mazeSolve, mazeStep, PLATE, spiralAt } from './layout.js';
 
 const HALF_X = 5.1;
 const HALF_Z = 3.0;
@@ -49,6 +50,9 @@ const VIEWS = {
   blocks: { id: 3, solid: true, el: 0.62, yaw: 0.46, target: [0.1, 0.5, 0.42], fit: [8.7, 5.8], sway: 0.11, frame: [0.08, 0.06] },
   gears: { id: 4, solid: true, el: 0.9, yaw: 0, target: [0, 0.2, 0], fit: [7.8, 5.0], sway: 0.05, frame: [0.08, 0.06] },
   fib: { id: 5, solid: true, el: 0.74, yaw: -0.38, target: [0, 0.45, 0.35], fit: [9.9, 6.53], sway: 0.07, frame: [0.08, 0.06] },
+  saddle: { id: 6, el: 0.6, yaw: 0.36, target: [0, 0.85, 0], fit: [8.6, 5.3], sway: 0.14, frame: [0.11, 0.08] },
+  plate: { id: 7, solid: true, el: 0.82, yaw: 0.5, target: [0.5, 0.8, 0.75], fit: [8.4, 5.38], sway: 0.1, frame: [0.08, 0.06] },
+  maze: { id: 9, solid: true, el: 0.94, yaw: -0.24, target: [-0.05, 1, 0.55], fit: [10.3, 6.59], sway: 0.07, frame: [0.08, 0.06] },
   lost: { id: 8, solid: true, el: 1.0, yaw: -0.1, target: [0, 0.25, 0.1], fit: [9.5, 5.5], sway: 0.09, frame: [0.08, 0.06] },
 };
 
@@ -99,6 +103,83 @@ function tapLift(tap, x, z) {
   // A block's middle can be this far from a point over its corner.
   const apart = Math.max(0, Math.abs(Math.hypot(x - tap.x, z - tap.y) - tap.z * 3.2) - 0.4);
   return 0.3 * Math.exp(-((apart / 0.4) ** 2)) * Math.exp(-tap.z * 0.95);
+}
+
+// The plate holds each pattern for a while, then eases into the next. A tap moves it on at once.
+const PLATE_HOLD = 3;
+const PLATE_CHANGE = 1.5;
+function plateState(time) {
+  const span = PLATE_HOLD + PLATE_CHANGE;
+  const turn = Math.floor(time / span);
+  const mix = ease(clamp((time - turn * span - PLATE_HOLD) / PLATE_CHANGE, 0, 1));
+  const count = PLATE.patterns.length;
+  return { from: PLATE.patterns[turn % count], to: PLATE.patterns[(turn + 1) % count], mix };
+}
+
+// The maze plays the 2026 robot puzzle: the two robots rise in opposite corners, follow the
+// shortest list of moves that brings them together, then sink and start again from the other
+// corners.
+const MAZE_APPEAR = 0.7;
+const MAZE_WAIT = 0.9;
+const MAZE_MOVE = 0.64;
+const MAZE_GLIDE = 0.44;
+const MAZE_MET = 2.4;
+const MAZE_LEAVE = 0.6;
+function mazePuzzles() {
+  return MAZE.starts.map((start) => {
+    const steps = [start];
+    for (const move of mazeSolve(...start)) steps.push(steps.at(-1).map((robot) => mazeStep(robot, move)));
+    const play = MAZE_APPEAR + MAZE_WAIT + (steps.length - 1) * MAZE_MOVE;
+    return { steps, play, length: play + MAZE_MET + MAZE_LEAVE };
+  });
+}
+
+/** The four robot blocks at a moment, as [x, z, height, which robot], and how far they have met. */
+function mazeState(puzzles, time) {
+  let t = time % puzzles.reduce((sum, puzzle) => sum + puzzle.length, 0);
+  let which = 0;
+  while (t >= puzzles[which].length) t -= puzzles[which++].length;
+  const { steps, play, length } = puzzles[which];
+  const H = MAZE.robotTop;
+  const blocks = [];
+  const place = (square, height, robot) => blocks.push([...mazeCentre(square), height, robot]);
+  const last = steps.at(-1);
+  let met = 0;
+  if (t < MAZE_APPEAR + MAZE_WAIT) {
+    const up = ease(clamp(t / MAZE_APPEAR, 0, 1));
+    for (let r = 0; r < 2; r++) {
+      place(steps[0][r], H * up, r);
+      place(steps[0][r], 0, r);
+    }
+  } else if (t < play) {
+    const moving = t - MAZE_APPEAR - MAZE_WAIT;
+    const k = Math.min(steps.length - 2, Math.floor(moving / MAZE_MOVE));
+    const u = ease(clamp((moving - k * MAZE_MOVE) / MAZE_GLIDE, 0, 1));
+    for (let r = 0; r < 2; r++) {
+      const from = steps[k][r];
+      const to = steps[k + 1][r];
+      if (from[0] === to[0] && from[1] === to[1]) {
+        // A wall is in the way: a small hop on the spot shows it tried.
+        place(from, H + 0.12 * Math.sin(Math.PI * u), r);
+        place(from, 0, r);
+      } else {
+        place(from, H * (1 - u), r);
+        place(to, H * u, r);
+      }
+    }
+  } else {
+    // Together: one taller block, which then sinks away before the next start.
+    const since = t - play;
+    met = ease(clamp(since / 0.5, 0, 1));
+    const gone = ease(clamp((t - (length - MAZE_LEAVE)) / MAZE_LEAVE, 0, 1));
+    const height = lerp(H, MAZE.metTop, met) * (1 - gone);
+    for (let r = 0; r < 2; r++) {
+      place(last[r], height, r);
+      place(last[r], 0, r);
+    }
+  }
+  const star = t < play ? 0 : met * (1 - ease(clamp((t - (length - MAZE_LEAVE)) / (MAZE_LEAVE * 0.6), 0, 1)));
+  return { blocks, met, star, meet: mazeCentre(last[0]) };
 }
 
 // The line the star draws up the spiral: a tube like the logo's arc, thin where it began and
@@ -371,6 +452,11 @@ export function createSurface(canvas, options = {}) {
     uGears: { value: new Vector2(0, 0) },
     uFibClock: { value: 100 },
     uLost: { value: new Vector2(100, 1.2) },
+    uPlateA: { value: new Vector3(...PLATE.patterns[0]) },
+    uPlateB: { value: new Vector3(...PLATE.patterns[1]) },
+    uPlateMix: { value: 0 },
+    uBot: { value: Array.from({ length: 4 }, () => new Vector4(0, 0, 0, 0)) },
+    uMet: { value: 0 },
     uTap: { value: new Vector3(0, 0, 99) },
     uFibWave: { value: new Vector2(0, 0) },
     uFrom: { value: VIEWS[sequence[0]].id },
@@ -438,6 +524,10 @@ export function createSurface(canvas, options = {}) {
   let lost = false;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   let rippleAt = -1e9;
+  let plateClock = 0;
+  let mazeClock = 0;
+  const puzzles = sequence.includes('maze') ? mazePuzzles() : null;
+  let plateSkip = 0; // extra time still to run through, after a tap
 
   function resize() {
     const box = canvas.getBoundingClientRect();
@@ -529,6 +619,14 @@ export function createSurface(canvas, options = {}) {
     // The staircase and the 404 have their own ways of growing, block by block.
     const rise = opening && sequence[0] !== 'fib' && sequence[0] !== 'lost' ? clamp(time / 1.5, 0, 1) : 1;
     uniforms.uLost.value.set(opening ? time : 100, reduced || still ? 1.2 : time);
+    // The plate's clock only runs while it is on screen, so each visit starts on its first pattern.
+    if (a !== VIEWS.plate && b !== VIEWS.plate) plateClock = 0;
+    else if (!reduced && !still) plateClock += dt + (plateSkip > 0 ? Math.min(plateSkip, dt * 3) : 0);
+    plateSkip = Math.max(0, plateSkip - dt * 3);
+    const pattern = plateState(reduced || still ? 0 : plateClock);
+    uniforms.uPlateA.value.set(...pattern.from);
+    uniforms.uPlateB.value.set(...pattern.to);
+    uniforms.uPlateMix.value = pattern.mix;
     uniforms.uRise.value = rise;
     const entrance = opening ? clamp((time - 0.85) / 1.35, 0, 1) : 1;
     const landed = opening ? clamp((time - 2.2) / 0.5, 0, 1) : 1;
@@ -538,6 +636,17 @@ export function createSurface(canvas, options = {}) {
     uniforms.uSun.value.set(-0.52 + pointer.x * 0.62 + lift * 0.7 + drift, 0.66 - pointer.y * 0.2, 0.54);
     uniforms.uRipple.value.z = (now - rippleAt) / 1000;
     uniforms.uTap.value.copy(uniforms.uRipple.value);
+
+    // The maze's clock only runs while it is on screen, so each visit starts with the robots rising.
+    let meeting = null;
+    if (puzzles) {
+      if (a !== VIEWS.maze && b !== VIEWS.maze) mazeClock = 0;
+      else if (!reduced && !still) mazeClock += dt;
+      // A still picture shows the start: the two robots in opposite corners.
+      meeting = mazeState(puzzles, reduced || still ? MAZE_APPEAR : mazeClock);
+      meeting.blocks.forEach((block, i) => uniforms.uBot.value[i].set(...block));
+      uniforms.uMet.value = meeting.met;
+    }
 
     // The star and arc belong to the peaks and leave when the range turns into something else.
     const mountain = (a.id === 0 ? 1 - ease(clamp(t * 1.8, 0, 1)) : 0) + (b.id === 0 && a.id !== 0 ? ease(clamp((t - 0.45) / 0.55, 0, 1)) : 0);
@@ -590,6 +699,24 @@ export function createSurface(canvas, options = {}) {
         glow.visible = night;
         glow.position.set(x, star.position.y, z - 0.05);
         glow.scale.setScalar(1.3);
+        glow.material.opacity = seen;
+      }
+    }
+
+    // When the two robots meet, the logo's star settles over them.
+    if (meeting && meeting.star > 0.01) {
+      const there = (a === VIEWS.maze ? 1 - t : 0) + (b === VIEWS.maze && a !== b ? t : 0);
+      const seen = meeting.star * clamp(there * 2 - 1, 0, 1);
+      if (seen > 0.01) {
+        const [x, z] = meeting.meet;
+        star.position.set(x, MAZE.metTop + 0.42 + Math.sin(time * 3) * 0.035, z);
+        star.visible = true;
+        star.material.uniforms.uOpacity.value = seen;
+        star.scale.setScalar(0.27 * (0.6 + 0.4 * meeting.star));
+        star.rotation.set(-0.35, 0, 0.14 + (1 - meeting.star) * 2.4);
+        glow.visible = night;
+        glow.position.set(x, star.position.y, z - 0.05);
+        glow.scale.setScalar(1.5);
         glow.material.opacity = seen;
       }
     }
@@ -649,6 +776,9 @@ export function createSurface(canvas, options = {}) {
     uniforms.uRipple.value.x = clamp(camera.position.x + ray.x * reach, -HALF_X, HALF_X);
     uniforms.uRipple.value.y = clamp(camera.position.z + ray.z * reach, -HALF_Z, HALF_Z);
     rippleAt = performance.now();
+    // On the plate, a tap hurries it to the next pattern.
+    const into = plateClock % (PLATE_HOLD + PLATE_CHANGE);
+    if (into < PLATE_HOLD) plateSkip = PLATE_HOLD - into;
     request();
   };
   canvas.addEventListener('click', onTap);

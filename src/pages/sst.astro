@@ -14,8 +14,12 @@ import { site } from '../data/site';
 import hallTimer from '../assets/photos/triathlon-2026-timer.jpg';
 
 const papers = collections.find((c) => c.id === 'sst')!;
-const shapes = ['plot', 'gears', 'blocks'];
-const captions = ['The surface z = sin r / r', '18 teeth driving 12', 'Pascal’s triangle, rows 0 to 6'];
+const shapes = ['saddle', 'plate', 'maze'];
+const captions = [
+  'A monkey saddle, z = x³ − 3xy², levelling off at the rim',
+  'Model of a vibrating plate: sand would collect on the white lines',
+  'From a 2026 puzzle: both robots get the same moves until they meet',
+];
 ---
 
 <Base
@@ -101,7 +105,10 @@ const captions = ['The surface z = sin r / r', '18 teeth driving 12', 'Pascal’
         </div>
 
         <div class="stage">
-          <Surface sequence={shapes} alt="A three-dimensional surface that changes shape for each round." />
+          <Surface
+            sequence={shapes}
+            alt="A three-dimensional shape that changes for each round: a curved saddle surface, a square plate with patterns on it, or a walled maze with two robots that meet."
+          />
           <p class="captions" aria-hidden="true">
             {captions.map((caption, i) => <span data-caption data-active={i === 0 ? '' : undefined}>{caption}</span>)}
           </p>
@@ -328,6 +335,11 @@ const captions = ['The surface z = sin r / r', '18 teeth driving 12', 'Pascal’
     grid-area: 1 / 1;
     opacity: 0;
     transition: opacity var(--dur) var(--ease-out);
+  }
+
+  /* Without the live 3D only the first shape's still shows, so only its caption may. */
+  .stage:has(.surface:not(.is-live)) .captions span[data-active]:not(:first-child) {
+    opacity: 0;
   }
 
   .captions span[data-active] {

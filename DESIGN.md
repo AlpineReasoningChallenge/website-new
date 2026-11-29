@@ -90,8 +90,18 @@ Two limits to keep:
   consecutive frames of the turning gears up close.
 
 The shader is built twice. Only the version with `SOLIDS` defined works out outlines, and it is
-used only while Pascal's triangle or the gears are on screen. Both are drawn once at load, so
-the switch doesn't drop a frame.
+used only while a solid shape is on screen. Both are drawn once at load, so the switch doesn't
+drop a frame. Each build only carries the shapes its page uses (`HAS_<NAME>` defines).
+
+**Adding a shape:** give it an id and a kind in `kinds` (smooth, solid), a `VIEWS` entry, its
+stills and a row below. Never compare ids with `>` to mean a kind. A **solid** needs a box or
+outline function; keep its edges still and square to the mesh, or on lines of a tile grid like
+the maze. Things that move on it should grow and sink, not slide: a robot "moves" by sinking in
+one square while it rises in the next. A **standing wave must never pass through flat** (blank
+paper); the plate shares two patterns instead.
+
+Between a smooth shape and a solid, the low leftovers of the smooth one go back to see-through
+paper early (`ground` in the fragment shader). Without that they sweep off as a grey smudge.
 
 Scrolling moves through a sequence in order (`setPhase`). A tab click morphs straight from
 the shape on screen to the chosen one (`morphTo`).
@@ -112,6 +122,9 @@ straight line.
 | `gears` | 18 teeth driving 12 | Engineering |
 | `fib` | Fibonacci squares 1 to 8 as 104 unit blocks, with a wave and the logo's star drawing the spiral | Classes |
 | `lost` | 404 in blocks, with a wave rolling across | Page not found |
+| `saddle` | A monkey saddle, z = x³ − 3xy², levelled off at the rim and turning | Triathlon: mathematics |
+| `plate` | A square plate easing between Chladni patterns (a textbook model), white where it stays still; a tap moves it on | Triathlon: engineering |
+| `maze` | The 2026 two-robot puzzle: both try each move, walls stop them, and they meet under the logo's star | Triathlon: algorithmic thinking |
 
 **New shapes belong to the same family:** drawn on this graph-paper sheet, as smooth teal
 surfaces or crisp blocks with soft shadows. A separate 3D scene with its own look was turned

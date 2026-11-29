@@ -1,8 +1,22 @@
 // GLSL for the morphing surface. Shape ids: 0 peaks, 1 waves, 2 plot, 3 blocks, 4 gears, 5 fib,
-// 8 lost.
+// 6 saddle, 7 plate, 8 lost, 9 maze.
 // Each version of the shader is built with HAS_<NAME> defined for the shapes its page uses, so a
 // page doesn't carry code for shapes it never shows.
-import { BLOCKS, FIB, FIB_HALF, FIB_TILES, FIB_UNIT, GEARS, LOST, PALETTE, SOLID_SUN } from './layout.js';
+import {
+  BLOCKS,
+  FIB,
+  FIB_HALF,
+  FIB_TILES,
+  FIB_UNIT,
+  GEARS,
+  LOST,
+  MAZE,
+  MAZE_HALF,
+  mazeTiles,
+  PALETTE,
+  PLATE,
+  SOLID_SUN,
+} from './layout.js';
 
 const num = (v) => v.toFixed(4);
 const v2 = ([x, y]) => `vec2(${num(x)}, ${num(y)})`;
@@ -19,8 +33,16 @@ bool isPeaks(float id) {
   return id < 0.5;
 }
 
+bool isSaddle(float id) {
+  return id > 5.5 && id < 6.5;
+}
+
+bool isPlate(float id) {
+  return id > 6.5 && id < 7.5;
+}
+
 bool isSmooth(float id) {
-  return id > 0.5 && id < 2.5;
+  return (id > 0.5 && id < 2.5) || isSaddle(id);
 }
 
 bool isSolid(float id) {
@@ -37,6 +59,10 @@ bool isFib(float id) {
 
 bool isLost(float id) {
   return id > 7.5 && id < 8.5;
+}
+
+bool isMaze(float id) {
+  return id > 8.5 && id < 9.5;
 }
 `;
 
@@ -115,6 +141,34 @@ float lostHeight(vec2 p) {
 }
 #endif
 
+#ifdef HAS_PLATE
+// A square plate showing Chladni figures: it eases from one pattern into the next by sharing the
+// two, so it is never flat.
+uniform vec3 uPlateA; // the pattern it is leaving: n, m, sign
+uniform vec3 uPlateB; // and the one it is heading for
+uniform float uPlateMix; // 0 to 1 between them
+
+// One pattern at a place on the plate: (value, slope across, slope along), in sheet units.
+vec3 plateWave(vec3 k, vec2 p) {
+  const float TURN = ${num(Math.PI / (2 * PLATE.half))};
+  vec2 u = (p + ${num(PLATE.half)}) * TURN;
+  float value = cos(k.x * u.x) * cos(k.y * u.y) + k.z * cos(k.y * u.x) * cos(k.x * u.y);
+  float dx = -k.x * sin(k.x * u.x) * cos(k.y * u.y) - k.z * k.y * sin(k.y * u.x) * cos(k.x * u.y);
+  float dz = -k.y * cos(k.x * u.x) * sin(k.y * u.y) - k.z * k.x * cos(k.y * u.x) * sin(k.x * u.y);
+  return vec3(value, dx * TURN, dz * TURN);
+}
+
+vec3 plateAt(vec2 p) {
+  vec2 inside = clamp(p, vec2(${num(-PLATE.half)}), vec2(${num(PLATE.half)}));
+  float turn = uPlateMix * 1.5707963;
+  return plateWave(uPlateA, inside) * cos(turn) + plateWave(uPlateB, inside) * sin(turn);
+}
+
+float plateHeight(vec2 p) {
+  return ${num(PLATE.top)} + ${num(PLATE.relief / 2)} * plateAt(p).x;
+}
+#endif
+
 float choose(float n, float k) {
   float c = 1.0;
   for (int i = 1; i <= 6; i++) {
@@ -145,6 +199,132 @@ float boxDistance(vec2 p, vec4 box) {
   return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
 }
 
+#ifdef HAS_MAZE
+// The maze: walls on a grid of tiles, thin and wide in turn, and up to four robot blocks. A robot
+// moves by sinking in one square as it rises in the next, so nothing ever slides.
+const int MAZE_TILES[${2 * MAZE.rows + 1}] = int[${2 * MAZE.rows + 1}](${mazeTiles().join(', ')});
+uniform vec4 uBot[4]; // each: where it stands (x, z), its height, and which robot it is (0 or 1)
+uniform float uMet; // 0 to 1 once the two robots share a square
+
+// Along one direction: which tile a place is in, and where a tile starts and ends.
+float mazeTile(float at, float half_) {
+  float u = at + half_;
+  float k = floor(u / ${num(MAZE.wall + MAZE.cell)});
+  return 2.0 * k + step(${num(MAZE.wall)}, u - k * ${num(MAZE.wall + MAZE.cell)});
+}
+
+vec2 mazeSpan(float i, float half_) {
+  float k = floor(i * 0.5 + 0.001);
+  float wide = i - 2.0 * k;
+  float low = k * ${num(MAZE.wall + MAZE.cell)} + wide * ${num(MAZE.wall)} - half_;
+  return vec2(low, low + (wide > 0.5 ? ${num(MAZE.cell)} : ${num(MAZE.wall)}));
+}
+
+bool mazeWall(float i, float j) {
+  if (i < 0.0 || i > ${num(2 * MAZE.cols)} || j < 0.0 || j > ${num(2 * MAZE.rows)}) return false;
+  return ((MAZE_TILES[int(j + 0.5)] >> int(i + 0.5)) & 1) == 1;
+}
+
+vec4 mazeTileBox(float i, float j) {
+  vec2 x = mazeSpan(i, ${num(MAZE_HALF[0])});
+  vec2 z = mazeSpan(j, ${num(MAZE_HALF[1])});
+  return vec4((x.x + x.y) * 0.5, (z.x + z.y) * 0.5, (x.y - x.x) * 0.5, (z.y - z.x) * 0.5);
+}
+
+float wallsDistance(vec2 p) {
+  float i = mazeTile(p.x, ${num(MAZE_HALF[0])});
+  float j = mazeTile(p.y, ${num(MAZE_HALF[1])});
+  bool inside = mazeWall(i, j);
+  // The nearest tile of the other kind, among the neighbours.
+  float best = 0.6;
+  for (int dj = -1; dj <= 1; dj++) {
+    for (int di = -1; di <= 1; di++) {
+      float a = i + float(di);
+      float b = j + float(dj);
+      if (mazeWall(a, b) != inside) best = min(best, boxDistance(p, mazeTileBox(a, b)));
+    }
+  }
+  return inside ? -best : best;
+}
+
+vec4 botBox(int k) {
+  return vec4(uBot[k].xy, ${v2([MAZE.robotHalf, MAZE.robotHalf]).slice(5, -1)});
+}
+
+// The robot block nearest a point: (distance to its edge, which of the four it is).
+vec2 botNear(vec2 p) {
+  vec2 best = vec2(9.0, -1.0);
+  for (int k = 0; k < 4; k++) {
+    if (uBot[k].z < 0.001) continue;
+    float d = boxDistance(p, botBox(k));
+    if (d < best.x) best = vec2(d, float(k));
+  }
+  return best;
+}
+
+// The height of whatever stands at a point. Two blocks can share a square while one robot leaves
+// as the other arrives, and then the taller one shows.
+float mazeHeight(vec2 p) {
+  float tall = 0.0;
+  for (int k = 0; k < 4; k++) {
+    if (uBot[k].z < 0.001 || boxDistance(p, botBox(k)) > 0.1) continue;
+    tall = max(tall, uBot[k].z + tapRise(uBot[k].xy));
+  }
+  if (tall > 0.0) return tall;
+  vec4 box = mazeTileBox(mazeTile(p.x, ${num(MAZE_HALF[0])}), mazeTile(p.y, ${num(MAZE_HALF[1])}));
+  return ${num(MAZE.wallTop)} + tapRise(box.xy);
+}
+
+// How high the maze stands just here, 0 on the floor.
+float mazeLevel(vec2 p) {
+  bool wall = mazeWall(mazeTile(p.x, ${num(MAZE_HALF[0])}), mazeTile(p.y, ${num(MAZE_HALF[1])}));
+  return wall || botNear(p).x <= 0.0 ? mazeHeight(p) : 0.0;
+}
+
+// A mesh point close to an edge slides onto it. Every wall's edge lies on a line between tiles, so
+// each direction snaps by itself. Robots stand well clear of the walls.
+vec2 mazeSnap(vec2 p, vec2 near) {
+  vec2 bot = botNear(p);
+  if (bot.y >= 0.0) {
+    vec4 box = botBox(int(bot.y));
+    vec2 from = p - box.xy;
+    vec2 gap = abs(from) - box.zw;
+    if (gap.x <= near.x && gap.y <= near.y) {
+      if (abs(gap.x) <= near.x) p.x = box.x + sign(from.x) * box.z;
+      if (abs(gap.y) <= near.y) p.y = box.y + sign(from.y) * box.w;
+      return p;
+    }
+  }
+  vec2 x = mazeSpan(mazeTile(p.x, ${num(MAZE_HALF[0])}), ${num(MAZE_HALF[0])});
+  vec2 z = mazeSpan(mazeTile(p.y, ${num(MAZE_HALF[1])}), ${num(MAZE_HALF[1])});
+  if (p.x - x.x <= near.x) p.x = x.x;
+  else if (x.y - p.x <= near.x) p.x = x.y;
+  if (p.y - z.x <= near.y) p.y = z.x;
+  else if (z.y - p.y <= near.y) p.y = z.y;
+  return p;
+}
+
+// Which way a wall at this point faces.
+vec3 mazeFacing(vec2 p) {
+  vec2 bot = botNear(p);
+  if (bot.x < 0.06) {
+    vec4 box = botBox(int(bot.y));
+    vec2 from = p - box.xy;
+    vec2 gap = abs(from) - box.zw;
+    return gap.x > gap.y ? vec3(sign(from.x), 0.0, 0.0) : vec3(0.0, 0.0, sign(from.y));
+  }
+  vec2 x = mazeSpan(mazeTile(p.x, ${num(MAZE_HALF[0])}), ${num(MAZE_HALF[0])});
+  vec2 z = mazeSpan(mazeTile(p.y, ${num(MAZE_HALF[1])}), ${num(MAZE_HALF[1])});
+  float edgeX = p.x - x.x < x.y - p.x ? x.x : x.y;
+  float edgeZ = p.y - z.x < z.y - p.y ? z.x : z.y;
+  // It faces away from whichever side of the edge stands higher.
+  if (abs(p.x - edgeX) < abs(p.y - edgeZ)) {
+    return vec3(mazeLevel(vec2(edgeX - 0.02, p.y)) > mazeLevel(vec2(edgeX + 0.02, p.y)) ? 1.0 : -1.0, 0.0, 0.0);
+  }
+  return vec3(0.0, 0.0, mazeLevel(vec2(p.x, edgeZ - 0.02)) > mazeLevel(vec2(p.x, edgeZ + 0.02)) ? 1.0 : -1.0);
+}
+#endif
+
 // For a shape made of boxes: the box nearest a point, as its centre and half its size.
 vec4 boxAt(float id, vec2 p) {
 #ifdef HAS_FIB
@@ -153,10 +333,19 @@ vec4 boxAt(float id, vec2 p) {
 #ifdef HAS_LOST
   if (isLost(id)) return vec4(lostBlock(p), ${v2([LOST.half, LOST.half])});
 #endif
+#ifdef HAS_PLATE
+  if (isPlate(id)) return vec4(0.0, 0.0, ${v2([PLATE.half, PLATE.half]).slice(5, -1)});
+#endif
   return vec4(cellCentre(cellAt(p)), ${v2([BLOCKS.halfX, BLOCKS.halfZ])});
 }
 
 float boxHeight(float id, vec2 p) {
+#ifdef HAS_MAZE
+  if (isMaze(id)) return mazeHeight(p);
+#endif
+#ifdef HAS_PLATE
+  if (isPlate(id)) return plateHeight(p); // a tap changes its pattern instead (surface.js)
+#endif
   float lift = tapRise(boxAt(id, p).xy);
 #ifdef HAS_FIB
   if (isFib(id)) return fibHeight(p) + lift;
@@ -224,6 +413,9 @@ float hubOutline(vec2 p) {
 }
 
 float outline(float id, vec2 p) {
+#ifdef HAS_MAZE
+  if (isMaze(id)) return min(wallsDistance(p), botNear(p).x);
+#endif
   return isGears(id) ? gearsOutline(p) : boxDistance(p, boxAt(id, p));
 }
 
@@ -287,7 +479,7 @@ float contactShadow(float id, vec2 p) {
   vec2 from = p - vec2(0.11, 0.08);
   float shade = 1.0 - smoothstep(-0.02, 0.2, outline(id, from));
   // On a grid with gaps or growing blocks, a place with next to no block casts next to no shadow.
-  if ((isFib(id) || isLost(id)) && shade > 0.0) shade *= smoothstep(0.02, 0.24, boxHeight(id, from));
+  if ((isFib(id) || isLost(id) || isMaze(id)) && shade > 0.0) shade *= smoothstep(0.02, 0.24, boxHeight(id, from));
   return shade;
 }
 
@@ -297,7 +489,17 @@ vec3 solidNormal(float id, vec2 p, vec3 face, vec3 soft, float settled) {
   vec3 moving = normalize(mix(face, soft, 0.55));
   if (settled <= 0.0) return moving;
   vec3 exact = vec3(0.0, 1.0, 0.0);
+#ifdef HAS_PLATE
+  // The plate's top is curved, so its light follows the pattern.
+  if (isPlate(id) && face.y >= 0.8) {
+    vec3 wave = plateAt(p);
+    exact = normalize(vec3(-${num(PLATE.relief / 2)} * wave.y, 1.0, -${num(PLATE.relief / 2)} * wave.z));
+  }
+#endif
   if (face.y < 0.8) {
+#ifdef HAS_MAZE
+    if (isMaze(id)) return normalize(mix(moving, mazeFacing(p), settled));
+#endif
     if (!isGears(id)) {
       // A box's wall faces straight out along whichever side of the box the pixel is on.
       vec4 box = boxAt(id, p);
@@ -332,6 +534,51 @@ vec3 boxColour(float height, vec3 n, float up) {
     mix(mix(${rgb(PALETTE.nightPale[2])}, ${rgb(PALETTE.nightTeal[2])}, mid), ${rgb(PALETTE.nightDeep[2])}, tall), uNight);
   return solidShade(cap, side, deep, n, up);
 }
+
+#ifdef HAS_PLATE
+// Teal metal with white sand lying along the lines where the plate stays still.
+vec3 plateColour(vec2 p, vec3 n, float up, float faceUp) {
+  vec3 cap = mix(${rgb(PALETTE.teal[0])}, ${rgb(PALETTE.nightPale[0])}, uNight);
+  vec3 side = mix(${rgb(PALETTE.teal[1])}, ${rgb(PALETTE.nightPale[1])}, uNight);
+  vec3 deep = mix(${rgb(PALETTE.teal[2])}, ${rgb(PALETTE.nightPale[2])}, uNight);
+  vec3 metal = solidShade(cap, side, deep, n, up);
+  if (faceUp < 0.8) return metal;
+  vec3 wave = plateAt(p);
+  float away = abs(wave.x) / max(length(wave.yz), 2.6);
+  float soft = max(fwidth(away), 0.004);
+  float sand = 1.0 - smoothstep(0.032 - soft, 0.032 + soft, away);
+  return mix(metal, mix(vec3(1.0), vec3(0.8, 1.0, 0.95), uNight), sand);
+}
+#endif
+
+#ifdef HAS_MAZE
+// Pale walls, and two robots that can be told apart. Where two blocks share a square the colour
+// shifts smoothly from one to the other as their heights cross.
+vec3 mazeColour(vec2 p, vec3 n, float up) {
+  float first = 0.0;
+  float second = 0.0;
+  for (int k = 0; k < 4; k++) {
+    if (uBot[k].z < 0.001 || boxDistance(p, botBox(k)) > 0.07) continue;
+    float weight = pow(uBot[k].z, 4.0);
+    if (uBot[k].w < 0.5) first += weight;
+    else second += weight;
+  }
+  if (first + second <= 0.0) {
+    return solidShade(mix(${rgb(PALETTE.pale[0])}, ${rgb(PALETTE.nightPale[0])}, uNight),
+      mix(${rgb(PALETTE.pale[1])}, ${rgb(PALETTE.nightPale[1])}, uNight),
+      mix(${rgb(PALETTE.pale[2])}, ${rgb(PALETTE.nightPale[2])}, uNight), n, up);
+  }
+  float other = second / (first + second);
+  vec3 cap = mix(mix(${rgb(PALETTE.teal[0])}, ${rgb(0x17695c)}, other), mix(${rgb(PALETTE.nightDeep[0])}, ${rgb(PALETTE.nightFrost[0])}, other), uNight);
+  vec3 side = mix(mix(${rgb(PALETTE.teal[1])}, ${rgb(0x10564b)}, other), mix(${rgb(PALETTE.nightDeep[1])}, ${rgb(PALETTE.nightFrost[1])}, other), uNight);
+  vec3 deep = mix(mix(${rgb(PALETTE.teal[2])}, ${rgb(0x073a32)}, other), mix(${rgb(PALETTE.nightDeep[2])}, ${rgb(PALETTE.nightFrost[2])}, other), uNight);
+  // Once they meet they turn one shared colour.
+  cap = mix(cap, mix(${rgb(PALETTE.teal[0])}, ${rgb(PALETTE.nightDeep[0])}, uNight), uMet);
+  side = mix(side, mix(${rgb(PALETTE.teal[1])}, ${rgb(PALETTE.nightDeep[1])}, uNight), uMet);
+  deep = mix(deep, mix(${rgb(PALETTE.teal[2])}, ${rgb(PALETTE.nightDeep[2])}, uNight), uMet);
+  return solidShade(cap, side, deep, n, up);
+}
+#endif
 
 vec3 gearsColour(vec2 p, vec3 n, float up) {
   // A point belongs to whichever gear's own outline it is closer to. Judging by the gears'
@@ -472,6 +719,15 @@ float plotShape(vec2 p) {
   return 0.66 + 2.35 * sin(r) / r;
 }
 
+// 6. A monkey saddle, z = x^3 - 3xy^2 (r^3 cos 3a in polar form), turning slowly. It levels off
+// towards the rim, so the sheet never ends in a torn edge.
+float saddleShape(vec2 p, float t) {
+  vec2 q = p * vec2(1.0, 1.08) / 1.75;
+  float s = length(q);
+  float around = atan(q.y, q.x + 0.00001) - t * 0.2;
+  return 1.12 + 1.06 * s * s * s * exp(1.5 * (1.0 - s * s)) * cos(3.0 * around);
+}
+
 // The mountains never change, so they are worked out once into a texture.
 float bakedHeight(vec2 p) {
   vec4 t = texture2D(uPeaks, p / (uHalf * 2.0) + 0.5);
@@ -484,6 +740,7 @@ float shapeHeight(float id, vec2 p, vec2 grid, float t, float settled) {
   if (isPeaks(id)) return bakedHeight(p);
   if (id < 1.5) return wavesShape(p, t);
   if (id < 2.5) return plotShape(p);
+  if (isSaddle(id)) return saddleShape(p, t);
 #ifdef SOLIDS
   if (isSolid(id)) return solidHeight(id, grid, 1.0 - settled);
 #endif
@@ -595,6 +852,9 @@ vec2 gearCorner(vec2 q, float radius, float teeth, float angle) {
 // Slides a vertex that is close to an edge onto it. Neighbours on both sides land on the same
 // line, one up and one down, so the wall between them stands straight and follows the true shape.
 vec2 ontoEdge(float id, vec2 p) {
+#ifdef HAS_MAZE
+  if (isMaze(id)) return mazeSnap(p, uCell * 1.02);
+#endif
   if (!isGears(id)) {
     // Boxes line up with the mesh, so each direction snaps by itself and corners are exact.
     vec4 box = boxAt(id, p);
@@ -770,6 +1030,8 @@ vec3 mountainColor(vec2 p, vec3 meshNormal, float exact) {
 // how much higher it takes to reach the deepest tone.
 vec3 smoothRange(float id) {
   if (id < 1.5) return vec3(0.18, 0.98, 0.3);
+  // The saddle's level rim stays pale, like the curve's, so its soft edge doesn't look smudged.
+  if (isSaddle(id)) return vec3(0.9, 1.9, 0.34);
   return vec3(0.28, 2.2, 0.75);
 }
 
@@ -801,6 +1063,12 @@ vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact, floa
   // Lower staircases and the 404 spread their colours further, so each step and the wave show.
   float deepen = isFib(id) ? 1.55 : isLost(id) ? 1.75 : 1.0;
   vec3 solid = isGears(id) ? gearsColour(p, normal, h) : boxColour(boxHeight(id, p) * deepen, normal, h);
+#ifdef HAS_PLATE
+  if (isPlate(id)) solid = plateColour(p, normal, h, flatN.y);
+#endif
+#ifdef HAS_MAZE
+  if (isMaze(id)) solid = mazeColour(p, normal, h);
+#endif
   solid += 0.075 * bevel(id, p, d, flatN.y, settled);
   float raised = max(smoothstep(0.01, 0.07, h), 1.0 - smoothstep(0.55, 0.85, flatN.y));
   return mix(paperColour, solid, raised * covered);
@@ -851,6 +1119,13 @@ void main() {
 #endif
   float wall = (1.0 - smoothstep(0.55, 0.85, flatN.y)) * standing;
   float ground = (1.0 - smoothstep(0.012, 0.075, vH)) * paper * (1.0 - wall);
+  // Between a smooth shape and a solid, what is left of the smooth one goes back to see-through
+  // graph paper while it is still a little raised. Otherwise the last of it sweeps off as a
+  // solid grey smudge.
+  if (isSmooth(uFrom) != isSmooth(uTo) && !isPeaks(uFrom) && !isPeaks(uTo)) {
+    float going = isSmooth(uFrom) ? vM : 1.0 - vM;
+    ground = max(ground, smoothstep(0.5, 0.96, going) * (1.0 - standing) * (1.0 - wall) * (1.0 - smoothstep(0.1, 0.62, vH)));
+  }
 
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   vec3 lineCol = mix(lum < 0.62 ? vec3(1.0) : GRID, N_GRID, uNight);
