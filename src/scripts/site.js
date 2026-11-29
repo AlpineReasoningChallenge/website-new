@@ -21,6 +21,15 @@ function smoothScroll() {
   document.addEventListener('click', (event) => {
     const link = event.target.closest('a[href^="#"]');
     if (!link || link.classList.contains('skip-link') || link.hash.length < 2) return;
+    if ('toTop' in link.dataset) {
+      event.preventDefault();
+      // Keyboard users start again from the top too, not from the footer.
+      document.body.tabIndex = -1;
+      document.body.focus({ preventScroll: true });
+      document.body.addEventListener('blur', () => document.body.removeAttribute('tabindex'), { once: true });
+      lenis.scrollTo(0, { duration: 1.4 });
+      return;
+    }
     const target = document.getElementById(link.hash.slice(1));
     if (!target) return;
     event.preventDefault();

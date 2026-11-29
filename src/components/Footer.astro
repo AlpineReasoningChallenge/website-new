@@ -1,5 +1,6 @@
 ---
 import NightSky from './NightSky.astro';
+import Icon from './Icon.astro';
 import { site } from '../data/site';
 
 const year = new Date().getFullYear();
@@ -62,10 +63,20 @@ const columns = [
   </div>
 
   <div class="wrap">
-    <p class="bottom">
-      <span>{`© ${year} ${site.name}`}</span>
-      <span>An incorporated Alberta nonprofit, run by student volunteers.</span>
-    </p>
+    <div class="bottom">
+      <p>
+        <span>{`© ${year} ${site.name}`}</span>
+        <span>An incorporated Alberta nonprofit, run by student volunteers.</span>
+      </p>
+      <!-- Browsers send "#top" to the start of the page even without JavaScript. -->
+      <a class="to-top" href="#top" data-to-top>
+        Back to top
+        <span class="to-top-ring" aria-hidden="true">
+          <Icon name="up" />
+          <Icon name="up" />
+        </span>
+      </a>
+    </div>
   </div>
 </footer>
 
@@ -128,11 +139,78 @@ const columns = [
   .bottom {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
-    gap: var(--s2) var(--s6);
+    gap: var(--s5) var(--s6);
     padding-block: var(--s5) var(--s6);
     border-top: 1px solid var(--night-line);
     color: var(--on-night-2);
+  }
+
+  .bottom p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s6);
+  }
+
+  .to-top {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s3);
+    min-height: 3rem;
+    padding: 0.3rem 0.3rem 0.3rem 1.15rem;
+    border: 1px solid var(--night-line);
+    border-radius: 99px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition:
+      border-color 200ms var(--ease-out),
+      transform 200ms var(--ease-out);
+  }
+
+  .to-top:hover {
+    border-color: var(--teal);
+    text-decoration: none;
+  }
+
+  .to-top:active {
+    transform: translateY(1px);
+  }
+
+  /* Two arrows stacked in a round window: on hover one leaves through the top as the next one
+     rises into its place. */
+  .to-top-ring {
+    position: relative;
+    display: block;
+    width: 2.35rem;
+    height: 2.35rem;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--teal);
+    color: var(--night);
+  }
+
+  .to-top-ring :global(svg) {
+    position: absolute;
+    top: calc(50% - 0.6rem);
+    left: calc(50% - 0.6rem);
+    width: 1.2rem;
+    height: 1.2rem;
+    transition: transform 380ms var(--ease-out);
+  }
+
+  .to-top-ring :global(svg + svg) {
+    transform: translateY(2.35rem);
+  }
+
+  .to-top:hover .to-top-ring :global(svg),
+  .to-top:focus-visible .to-top-ring :global(svg) {
+    transform: translateY(-2.35rem);
+  }
+
+  .to-top:hover .to-top-ring :global(svg + svg),
+  .to-top:focus-visible .to-top-ring :global(svg + svg) {
+    transform: translateY(0);
   }
 
   @media (max-width: 56rem) {

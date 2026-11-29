@@ -141,6 +141,11 @@ a:hover {
   outline-color: var(--teal);
 }
 
+/* "Back to top" moves focus here so the next Tab starts from the top. No ring round the page. */
+body:focus {
+  outline: none;
+}
+
 ::selection {
   background: var(--teal);
   color: var(--on-teal);
