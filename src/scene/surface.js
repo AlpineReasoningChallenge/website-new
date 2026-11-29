@@ -427,8 +427,8 @@ export function createSurface(canvas, options = {}) {
       const id = Number(key);
       let presence = 0;
       if (a.id === b.id) presence = a.id === id ? 1 : 0;
-      else if (a.id === id) presence = clamp(1 - t / 0.42, 0, 1);
-      else if (b.id === id) presence = clamp((t - 0.55) / 0.43, 0, 1);
+      else if (a.id === id) presence = clamp(1 - t / 0.5, 0, 1);
+      else if (b.id === id) presence = clamp((t - 0.5) / 0.48, 0, 1);
       solid.update(presence, uniforms.uTime.value, uniforms.uRipple.value);
     }
 

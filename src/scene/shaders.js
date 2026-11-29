@@ -36,6 +36,15 @@ float edgeGauge(vec2 q, vec2 a, vec2 b) {
   return dot(n, q) / dot(n, a);
 }
 
+// The higher of two slopes, with the join rounded over. A hard max() leaves a sharp crease
+// that cuts across the mesh and shows as tiny teeth where two peaks meet.
+float softMax(float a, float b) {
+  float top = max(a, b);
+  float k = 0.14 * smoothstep(0.03, 0.4, top);
+  float d = max(k - abs(a - b), 0.0);
+  return top + d * d / max(4.0 * k, 0.0001);
+}
+
 // abs() with its corner rounded off.
 float crest(float v, float soft) {
   return sqrt(v * v + soft);
@@ -54,8 +63,9 @@ vec3 pyramid(vec2 p, vec2 apex, float height, float west, vec2 front, float east
   // Concave slopes: steep under the summit, easing out towards the foot, like real peaks.
   float h = height * pow(max(0.0, 1.0 - gh), 1.42);
   h = h * h / (h + 0.045);
-  // A few spurs fan down from the summit. They fade out towards the skyline (the east and west
-  // ridges) and the front ridge, so those edges stay clean lines.
+  // A few spurs fan down from the summit, fading out towards the ridges. They only tilt the light
+  // and never raise the surface: the range is seen almost edge-on, where a raised spur hides the
+  // slope behind it along an edge that follows the mesh's triangles, which looks like stairs.
   // The angle round the summit is measured from the front, so the one place it jumps (from +pi
   // to -pi) is straight behind the peak, out of sight. East and west are at +-pi/2.
   float angle = atan(q.x, q.y);
@@ -64,13 +74,14 @@ vec3 pyramid(vec2 p, vec2 apex, float height, float west, vec2 front, float east
   float along = smoothstep(0.03, 0.34, g) * (1.0 - smoothstep(0.62, 0.98, g));
   float spur = 1.04 - crest(sin(angle * 3.3 + seed + snoise(q * 0.9 + seed) * 1.15), 0.0016);
   float rib = 1.07 - crest(sin(angle * 7.4 - seed + snoise(q * 1.5 - seed) * 1.3), 0.0049);
-  h += (pow(spur, 2.6) - 0.24) * 0.25 * clear * along * (height / 2.9);
-  h += (pow(rib, 2.2) - 0.28) * 0.07 * clear * along * (1.0 - g * 0.4);
+  float relief = (pow(spur, 2.6) - 0.24) * 0.25 * clear * along * (height / 2.9)
+    + (pow(rib, 2.2) - 0.28) * 0.07 * clear * along * (1.0 - g * 0.4);
   // Gullies running downhill. They only tilt the light and never move the outline.
   float wiggle = snoise(q * 1.4 + seed * 2.0);
   float gully = 1.07 - crest(snoise(vec2(angle * 5.2 + wiggle * 0.22 + seed, g * 1.15)), 0.0049);
   float crag = snoise(q * 4.2 + seed * 3.0);
-  float rock = (gully * gully * gully * 0.032 + crag * 0.005) * smoothstep(0.05, 0.32, g) * (1.0 - smoothstep(0.72, 1.0, g));
+  float rock = (gully * gully * gully * 0.03 + crag * 0.005) * smoothstep(0.05, 0.32, g) * (1.0 - smoothstep(0.72, 1.0, g))
+    + relief * 0.6;
   return vec3(h, smoothstep(-0.016, 0.016, leftG - rightG), rock);
 }
 
@@ -86,11 +97,11 @@ vec3 peaksData(vec2 p) {
   vec2 fromC = q - vec2(2.17, -0.4);
   float reachB = length(fromB);
   float reachC = length(fromC);
-  b.x += 0.15 * smoothstep(0.45, 1.0, -fromB.x / max(reachB, 0.001))
-    * exp(-pow((reachB - 1.02) / 0.23, 2.0)) * smoothstep(0.05, 0.45, b.x);
+  b.x += 0.11 * smoothstep(0.3, 1.0, -fromB.x / max(reachB, 0.001))
+    * exp(-pow((reachB - 1.02) / 0.31, 2.0)) * smoothstep(0.05, 0.45, b.x);
   c.x += smoothstep(0.55, 0.95, fromC.x / max(reachC, 0.001)) * smoothstep(0.05, 0.35, c.x)
     * (0.17 * exp(-pow((reachC - 0.86) / 0.16, 2.0)) - 0.09 * exp(-pow((reachC - 0.56) / 0.13, 2.0)));
-  float h = max(a.x, max(b.x, c.x));
+  float h = softMax(softMax(a.x, b.x), c.x);
   // Where two slopes meet, their colours blend over a hair's width, so the seam has no stitches.
   vec3 weight = exp((vec3(a.x, b.x, c.x) - h) / 0.014);
   weight /= weight.x + weight.y + weight.z;
@@ -119,7 +130,8 @@ float plotShape(vec2 p) {
 
 // The mountains never change, so they are worked out once into a texture.
 float bakedHeight(vec2 p) {
-  return texture2D(uPeaks, p / (uHalf * 2.0) + 0.5).r;
+  vec4 t = texture2D(uPeaks, p / (uHalf * 2.0) + 0.5);
+  return t.r + t.a;
 }
 
 float shapeHeight(float id, vec2 p, float t) {
@@ -147,7 +159,12 @@ ${peaksCode}
 
 void main() {
   vec2 p = (vUv - 0.5) * uHalf * 2.0;
-  gl_FragColor = vec4(peaksData(p), 1.0);
+  // Height is split into a coarse step (red) and the remainder (alpha). Half-precision textures,
+  // which many phones use, would otherwise leave grain in the light near the summits. Filtering
+  // is linear, so adding the two back together is exact.
+  vec3 data = peaksData(p);
+  float step32 = floor(data.x * 32.0) / 32.0;
+  gl_FragColor = vec4(step32, data.y, data.z, data.x - step32);
 }
 `;
 
@@ -243,14 +260,16 @@ const vec3 N_CREST = vec3(0.68, 0.96, 0.9);
 const vec3 N_AIR = vec3(0.036, 0.083, 0.11);
 const vec3 N_GRID = vec3(0.33, 0.8, 0.72);
 
+// (height, left-face share, spurs and rock)
 vec3 peaksAt(vec2 p) {
-  return texture2D(uPeaks, p / (uHalf * 2.0) + 0.5).rgb;
+  vec4 t = texture2D(uPeaks, p / (uHalf * 2.0) + 0.5);
+  return vec3(t.r + t.a, t.g, t.b);
 }
 
-// Height plus rock texture, for lighting only. Moonlight shows less of the rock.
+// Height plus spurs and rock texture, for lighting only. Moonlight shows a little less of it.
 float rockAt(vec2 p) {
   vec3 t = peaksAt(p);
-  return t.x + t.z * mix(1.0, 0.5, uNight);
+  return t.x + t.z * mix(1.0, 0.7, uNight);
 }
 
 // The logo's two-tone peaks, shaded for every pixel so the ridges stay sharp at any mesh size:
@@ -273,14 +292,14 @@ vec3 mountainColor(vec2 p, vec3 meshNormal, float exact) {
   float diffuse = clamp(dot(n, normalize(uSun)), 0.0, 1.0);
   vec3 snow = mix(SNOW_SHADE, SNOW, smoothstep(0.18, 1.02, diffuse));
   snow = mix(snow * vec3(0.945, 0.972, 0.978), snow, smoothstep(0.1, 2.1, here.x));
-  vec3 teal = mix(TEAL_DEEP, TEAL_MID, smoothstep(0.04, 0.52, diffuse));
+  vec3 teal = mix(TEAL_DEEP, TEAL_MID, smoothstep(-0.16, 0.52, diffuse));
   teal = mix(teal, TEAL, smoothstep(0.5, 0.9, diffuse));
 
   vec3 moonSnow = mix(N_SNOW_SHADE, N_SNOW, smoothstep(0.02, 1.05, diffuse));
   moonSnow *= mix(0.66, 1.04, smoothstep(0.05, 2.35, here.x));
   // A second, faint light catches the slopes that face away from the moon.
   moonSnow += vec3(0.02, 0.085, 0.085) * smoothstep(0.35, 0.95, dot(n, normalize(vec3(0.85, 0.32, -0.3))));
-  vec3 moonTeal = mix(N_TEAL_DEEP, N_TEAL_MID, smoothstep(0.04, 0.55, diffuse));
+  vec3 moonTeal = mix(N_TEAL_DEEP, N_TEAL_MID, smoothstep(-0.14, 0.55, diffuse));
   moonTeal = mix(moonTeal, TEAL, smoothstep(0.52, 0.94, diffuse));
   moonTeal *= mix(0.74, 1.0, smoothstep(0.05, 2.0, here.x));
   // Flat ground melts into the night, so a morph never shows a pale sheet.
@@ -310,7 +329,8 @@ vec3 shapeColor(float id, vec3 n, float h, vec2 p, float exact) {
     vec3 moon = mix(moonBase * vec3(0.4, 0.5, 0.56), moonBase * 1.08, lit);
     return mix(day, moon, uNight);
   }
-  return SNOW;
+  // The flat sheet under the solids takes the page's own colour, so it never flashes in a morph.
+  return mix(SNOW, N_AIR, uNight);
 }
 
 // Shapes drawn on graph paper: only the raised parts are solid.

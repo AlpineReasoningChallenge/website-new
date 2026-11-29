@@ -84,9 +84,15 @@ or click sends a ripple across the sheet.
 
 **The mountains** are measured from the logo, with its teal left faces. They are worked out once
 into a texture, and their colour and light are calculated for every pixel, so edges stay
-smooth even on the coarser phone mesh. Two things made them jagged before, so avoid both:
-fine noise in the height (it makes teeth on the skyline), and an angle whose jump from +π to −π
-lands on a visible face (it makes a notched ledge).
+smooth even on the coarser phone mesh. Four things made them jagged before, so avoid them:
+
+- fine noise in the height, which makes teeth on the skyline;
+- spurs or ridges that raise the surface: seen almost edge-on, they hide the slope behind along
+  a stair-stepped edge, so draw that relief with lighting only (the third value in the texture);
+- an angle whose jump from +π to −π lands on a visible face, which makes a notched ledge;
+- a hard `max()` where two peaks meet, which leaves small teeth (use `softMax`).
+
+To check a change, screenshot at 2× and enlarge the ridges, in both themes and at phone width.
 
 **If you change how a shape looks, re-make its stills** in `public/surface/`:
 `<shape>.webp` and `<shape>-night.webp` (1200×800, transparent). They show before the 3D loads,
