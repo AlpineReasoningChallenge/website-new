@@ -43,8 +43,23 @@ First-time visitors get light. To change that, edit `defaultTheme` in `src/data/
 remembered, and the new look spreads out in a circle from the button. A small script in
 `Base.astro` sets `data-theme` on `<html>` before the page paints, so there is no flash.
 
-Dark is the logo's night sky: navy surfaces, not green ones. `NightSky` adds twinkling stars
-and the odd shooting star behind the home page opening, inner page tops and the footer.
+Dark is the logo's own setting: teal on near-black, with only a hint of teal in the greys, so
+teal is the one strong colour. The earlier saturated blue-navy tinted everything and looked
+"weird" to the owner. `NightSky` adds twinkling stars and the odd shooting star behind the home
+page opening, inner page tops and the footer.
+
+**The 3D at night** (`uNight` in `shaders.js`, night entries in `layout.js`):
+
+- It reads the real page colour behind each picture (`backdropOf` in `surface.js`), because
+  sections differ. Low parts of smooth shapes are painted exactly that colour, so there is no
+  hazy halo. Never paint a fixed "night background" colour in the shader.
+- Mountain feet fade into see-through graph paper. Painted dark, they left a band.
+- Colours stay on the logo's green side of blue and keep their colour as they darken. Mixing
+  straight between white and a dark shade goes grey, so snow has a mid-tone of its own.
+- When blending toward see-through paper, blend colour and see-through together (`share`), or
+  it leaves a dim wash.
+
+Check a night change by switching themes on an open page too, with reduced motion on and off.
 
 ## Type
 

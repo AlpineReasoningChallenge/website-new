@@ -404,6 +404,23 @@ function arcMesh() {
   return mesh;
 }
 
+// The night colour of the page, for pictures with nothing solid behind them (the stills).
+const NIGHT_AIR = [11 / 255, 15 / 255, 16 / 255];
+
+/** The page colour behind an element: the nearest solid background around it. */
+function backdropOf(element) {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    // With reduced motion every element has a very short transition (motion.css), so right after
+    // a theme change the browser would still report the old colour. Switch it off to read.
+    const before = node.style.transition;
+    node.style.transition = 'none';
+    const parts = getComputedStyle(node).backgroundColor.match(/[\d.]+/g);
+    node.style.transition = before;
+    if (parts && Number(parts[3] ?? 1) > 0.9) return parts.slice(0, 3).map((value) => value / 255);
+  }
+  return NIGHT_AIR;
+}
+
 /**
  * @param {HTMLCanvasElement} canvas
  * @param {{ sequence?: string[], intro?: boolean, reduced?: boolean, still?: boolean, night?: boolean,
@@ -443,6 +460,7 @@ export function createSurface(canvas, options = {}) {
     uPeaks: { value: mountains.texture },
     uTexel: { value: mountains.texel },
     uNight: { value: night ? 1 : 0 },
+    uAir: { value: new Vector3(...(night ? backdropOf(canvas) : NIGHT_AIR)) },
     uSun: { value: new Vector3(-0.52, 0.66, 0.54) },
     uRipple: { value: new Vector3(0, 0, 99) },
     uPixels: { value: new Vector2(1, 1) },
@@ -806,6 +824,7 @@ export function createSurface(canvas, options = {}) {
     /** Switch between daylight and moonlight. Draws at once, so a theme change is seen whole. */
     setNight(value) {
       night = Boolean(value);
+      if (night) uniforms.uAir.value.set(...backdropOf(canvas));
       uniforms.uNight.value = star.material.uniforms.uNight.value = arc.material.uniforms.uNight.value = night ? 1 : 0;
       if (trail) trail.material.uniforms.uNight.value = uniforms.uNight.value;
       cancelAnimationFrame(frame);

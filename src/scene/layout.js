@@ -207,10 +207,12 @@ export const PALETTE = {
   teal: [0x52d5bf, 0x2bae99, 0x0c6b5c],
   deep: [0x24ae97, 0x1e9884, 0x085a4d],
   frost: [0xcdf1ea, 0x5fc3b1, 0x147565],
-  nightPale: [0x2b5961, 0x1d4048, 0x0d242c],
-  nightTeal: [0x52d5bf, 0x1f8d7b, 0x0a4a42],
-  nightDeep: [0x8cebd8, 0x2cae98, 0x0c5c50],
-  nightFrost: [0xbfd8dc, 0x537f8a, 0x1c3c47],
+  nightPale: [0x1f5c55, 0x14413d, 0x0a2724],
+  nightTeal: [0x4cd3bc, 0x1f9581, 0x0d574b],
+  nightDeep: [0x9df3e1, 0x37c4ab, 0x137565],
+  nightFrost: [0xe0faf3, 0x86cfc0, 0x2f7467],
+  // The maze's walls are its whole shape, so at night they stand a little brighter than low blocks.
+  nightWall: [0x2b7a6f, 0x1c574f, 0x0e342f],
 };
 
 export const SOLID_SUN = [0.55, 0.78, 0.42];

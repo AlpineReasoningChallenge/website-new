@@ -574,14 +574,14 @@ vec3 mazeColour(vec2 p, vec3 n, float up) {
     else second += weight;
   }
   if (first + second <= 0.0) {
-    return solidShade(mix(${rgb(PALETTE.pale[0])}, ${rgb(PALETTE.nightPale[0])}, uNight),
-      mix(${rgb(PALETTE.pale[1])}, ${rgb(PALETTE.nightPale[1])}, uNight),
-      mix(${rgb(PALETTE.pale[2])}, ${rgb(PALETTE.nightPale[2])}, uNight), n, up);
+    return solidShade(mix(${rgb(PALETTE.pale[0])}, ${rgb(PALETTE.nightWall[0])}, uNight),
+      mix(${rgb(PALETTE.pale[1])}, ${rgb(PALETTE.nightWall[1])}, uNight),
+      mix(${rgb(PALETTE.pale[2])}, ${rgb(PALETTE.nightWall[2])}, uNight), n, up);
   }
   float other = second / (first + second);
-  vec3 cap = mix(mix(${rgb(PALETTE.teal[0])}, ${rgb(0x17695c)}, other), mix(${rgb(PALETTE.nightDeep[0])}, ${rgb(PALETTE.nightFrost[0])}, other), uNight);
-  vec3 side = mix(mix(${rgb(PALETTE.teal[1])}, ${rgb(0x10564b)}, other), mix(${rgb(PALETTE.nightDeep[1])}, ${rgb(PALETTE.nightFrost[1])}, other), uNight);
-  vec3 deep = mix(mix(${rgb(PALETTE.teal[2])}, ${rgb(0x073a32)}, other), mix(${rgb(PALETTE.nightDeep[2])}, ${rgb(PALETTE.nightFrost[2])}, other), uNight);
+  vec3 cap = mix(mix(${rgb(PALETTE.teal[0])}, ${rgb(0x17695c)}, other), mix(${rgb(PALETTE.nightFrost[0])}, ${rgb(PALETTE.nightTeal[0])}, other), uNight);
+  vec3 side = mix(mix(${rgb(PALETTE.teal[1])}, ${rgb(0x10564b)}, other), mix(${rgb(PALETTE.nightFrost[1])}, ${rgb(PALETTE.nightTeal[1])}, other), uNight);
+  vec3 deep = mix(mix(${rgb(PALETTE.teal[2])}, ${rgb(0x073a32)}, other), mix(${rgb(PALETTE.nightFrost[2])}, ${rgb(PALETTE.nightTeal[2])}, other), uNight);
   // Once they meet they turn one shared colour.
   cap = mix(cap, mix(${rgb(PALETTE.teal[0])}, ${rgb(PALETTE.nightDeep[0])}, uNight), uMet);
   side = mix(side, mix(${rgb(PALETTE.teal[1])}, ${rgb(PALETTE.nightDeep[1])}, uNight), uMet);
@@ -981,14 +981,16 @@ const vec3 TEAL_MID = vec3(0.118, 0.655, 0.571);
 const vec3 TEAL_DEEP = vec3(0.035, 0.42, 0.36);
 const vec3 GRID = vec3(0.03, 0.34, 0.30);
 
-// By moonlight, against the logo's night sky.
-const vec3 N_SNOW = vec3(0.8, 0.9, 0.935);
-const vec3 N_SNOW_SHADE = vec3(0.175, 0.3, 0.37);
-const vec3 N_TEAL_MID = vec3(0.065, 0.46, 0.405);
-const vec3 N_TEAL_DEEP = vec3(0.025, 0.2, 0.19);
-const vec3 N_LOW = vec3(0.055, 0.155, 0.19);
-const vec3 N_CREST = vec3(0.68, 0.96, 0.9);
-const vec3 N_AIR = vec3(0.036, 0.083, 0.11);
+// By moonlight, against the logo's night sky. The shades stay on the logo's green side of blue
+// and keep their colour as they darken, so nothing turns grey.
+const vec3 N_SNOW = vec3(0.91, 0.99, 0.975);
+const vec3 N_SNOW_MID = vec3(0.52, 0.79, 0.78);
+const vec3 N_SNOW_SHADE = vec3(0.1, 0.31, 0.35);
+const vec3 N_TEAL_MID = vec3(0.07, 0.52, 0.44);
+const vec3 N_TEAL_DEEP = vec3(0.012, 0.23, 0.195);
+const vec3 N_DEEP = vec3(0.035, 0.34, 0.29);
+const vec3 N_CREST = vec3(0.73, 0.99, 0.92);
+uniform vec3 uAir; // the page colour behind the canvas at night (surface.js reads it)
 const vec3 N_GRID = vec3(0.33, 0.8, 0.72);
 
 ${kinds}
@@ -1007,7 +1009,7 @@ vec3 peaksAt(vec2 p) {
 // Height plus spurs and rock texture, for lighting only. Moonlight shows a little less of it.
 float rockAt(vec2 p) {
   vec3 t = peaksAt(p);
-  return t.x + t.z * mix(1.0, 0.7, uNight);
+  return t.x + t.z * mix(1.0, 0.3, uNight);
 }
 
 // The logo's two-tone peaks, shaded for every pixel so the ridges stay sharp at any mesh size:
@@ -1033,15 +1035,15 @@ vec3 mountainColor(vec2 p, vec3 meshNormal, float exact) {
   vec3 teal = mix(TEAL_DEEP, TEAL_MID, smoothstep(-0.16, 0.52, diffuse));
   teal = mix(teal, TEAL, smoothstep(0.5, 0.9, diffuse));
 
-  vec3 moonSnow = mix(N_SNOW_SHADE, N_SNOW, smoothstep(0.02, 1.05, diffuse));
-  moonSnow *= mix(0.66, 1.04, smoothstep(0.05, 2.35, here.x));
+  // Three stops: mixing straight from the shade to white passes through grey.
+  vec3 moonSnow = mix(N_SNOW_SHADE, N_SNOW_MID, smoothstep(-0.08, 0.62, diffuse));
+  moonSnow = mix(moonSnow, N_SNOW, smoothstep(0.5, 1.1, diffuse));
+  moonSnow *= mix(0.82, 1.03, smoothstep(0.05, 2.35, here.x));
   // A second, faint light catches the slopes that face away from the moon.
   moonSnow += vec3(0.02, 0.085, 0.085) * smoothstep(0.35, 0.95, dot(n, normalize(vec3(0.85, 0.32, -0.3))));
   vec3 moonTeal = mix(N_TEAL_DEEP, N_TEAL_MID, smoothstep(-0.14, 0.55, diffuse));
   moonTeal = mix(moonTeal, TEAL, smoothstep(0.52, 0.94, diffuse));
-  moonTeal *= mix(0.74, 1.0, smoothstep(0.05, 2.0, here.x));
-  // Flat ground melts into the night, so a morph never shows a pale sheet.
-  moonSnow = mix(N_AIR, moonSnow, smoothstep(0.02, 0.3, here.x));
+  moonTeal *= mix(0.84, 1.02, smoothstep(0.05, 2.0, here.x));
   snow = mix(snow, moonSnow, uNight);
   teal = mix(teal, moonTeal, uNight);
 
@@ -1072,13 +1074,19 @@ vec3 shapeColor(float id, vec3 n, vec3 flatN, float h, vec2 p, float exact, floa
     float lit = smoothstep(0.08, 0.92, diffuse);
     vec3 base = mix(mix(vec3(0.965, 0.988, 0.988), TEAL, rise), TEAL_MID, top);
     vec3 day = mix(base * vec3(0.60, 0.76, 0.77), base * 1.045, lit);
-    vec3 moonBase = mix(mix(N_LOW, TEAL * 0.9, rise), N_CREST, top);
-    vec3 moon = mix(moonBase * vec3(0.4, 0.5, 0.56), moonBase * 1.08, lit);
+    // At night the low parts are the page itself, so the sheet has no hazy edge. Slopes there
+    // catch a little teal light or fall into shadow. Higher up the colour turns rich teal first
+    // and only then bright, which keeps the middle tones from going grey.
+    float steep = clamp((1.0 - n.y) * 2.4, 0.0, 1.0);
+    vec3 low = uAir + vec3(0.012, 0.2, 0.17) * steep * smoothstep(0.3, 1.0, diffuse)
+      - uAir * 0.55 * steep * (1.0 - smoothstep(0.1, 0.62, diffuse));
+    vec3 tone = mix(mix(N_DEEP, TEAL * 0.96, smoothstep(0.34, 1.0, rise)), N_CREST, top);
+    vec3 moon = mix(low, tone * mix(vec3(0.46, 0.56, 0.56), vec3(1.07), lit), smoothstep(0.03, 0.62, rise));
     return mix(day, moon, uNight);
   }
   // Blocks and gears: flat paper takes the page's own colour, so it never flashes in a morph.
   // A wall is part of the solid right down to the paper.
-  vec3 paperColour = mix(SNOW, N_AIR, uNight);
+  vec3 paperColour = mix(SNOW, uAir, uNight);
 #ifndef SOLIDS
   return paperColour;
 #else
@@ -1145,6 +1153,10 @@ void main() {
 #endif
   float wall = (1.0 - smoothstep(0.55, 0.85, flatN.y)) * standing;
   float ground = (1.0 - smoothstep(0.012, 0.075, vH)) * paper * (1.0 - wall);
+  // At night the mountains' feet fade into the paper. Painting them a fixed dark colour left a
+  // band along the bottom wherever the page behind was any lighter.
+  float footing = mix(1.0 - step(0.5, uFrom), 1.0 - step(0.5, uTo), vM) * uNight;
+  ground = max(ground, footing * (1.0 - smoothstep(0.0, 0.52, vH)));
   // Between a smooth shape and a solid, what is left of the smooth one goes back to see-through
   // graph paper while it is still a little raised. Otherwise the last of it sweeps off as a
   // solid grey smudge.
@@ -1165,7 +1177,7 @@ void main() {
 
   // Soft shade where slopes meet the paper, and a little air towards the back.
   col *= mix(1.0, mix(0.93, 1.0, smoothstep(0.0, 0.5, vH)), paper * (1.0 - blocky));
-  col = mix(col, mix(vec3(1.0), N_AIR, uNight), smoothstep(-0.9, -3.0, vPos.z) * mix(0.42, 0.55, uNight) * (1.0 - blocky));
+  col = mix(col, mix(vec3(1.0), uAir, uNight), smoothstep(-0.9, -3.0, vPos.z) * mix(0.42, 0.55, uNight) * (1.0 - blocky));
 
   // The sheet fades out at its edges, but solid columns and gears stay whole.
   float edge = 1.0 - smoothstep(0.74, 1.0, length(vPos.xz / uHalf));
@@ -1174,7 +1186,8 @@ void main() {
   float alpha = mix(1.0, inked, ground);
   // During a morph, large areas are only partly paper. There, colour and see-through have to be
   // blended together: mixing them one at a time leaves a dim wash of the grid's dark colour.
-  float share = uFrom == uTo || vM <= 0.0 || vM >= 1.0 ? ground : ground * inked / max(alpha, 0.0001);
+  bool resting = uFrom == uTo || vM <= 0.0 || vM >= 1.0;
+  float share = resting && footing <= 0.0 ? ground : ground * inked / max(alpha, 0.0001);
   col = mix(col, mix(GRID, N_GRID, uNight), share);
   // Where the columns and gears stand on the paper, they cast a soft shadow.
   float shade = 0.0;
