@@ -36,6 +36,14 @@ for dark. **Use a token, never a literal colour**, so both themes keep working.
 | `--panel` / `--on-panel` | The sign-up panel and classes tile (bright teal by day, deep teal by night) |
 | `--night` | The footer, in both themes |
 
+**People** (`People.astro`, on About): the team is a grid of tall photos with no card boxes,
+grouped under headings: four across, three below 68rem, two below 56rem. On phones each person is
+a row (small photo beside the name, bio underneath), because two across leaves about 20
+characters a line. Alumni are more compact, with small round photos. Every bio shows in full:
+never cut one short or hide it behind hover. Whatever someone leaves out isn't shown; without a
+photo they get their initials. Stand-ins (`team-samples.ts`) must stay obviously fake and never
+reach a published build.
+
 **Icons:** the owner's choice is the old website's icon. `public/favicon.ico` is that file
 unchanged (16 to 256 px): the logo's night sky, where the main peak stands in for the A before
 "RC". `apple-touch-icon.png` is its 256 px picture shrunk to 180. Don't redraw it. If the icons

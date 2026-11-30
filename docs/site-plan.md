@@ -52,7 +52,9 @@ Turn on Cloudflare Web Analytics for the domain if visitor counts are wanted. It
 - **Study guide:** the topics on `/rmjsc/` come from the current planning guide. Confirm they
   can be public.
 - **Triathlon:** next date and grade range.
-- **Team:** this year's names, roles and schools, with permission, for `/about/`.
+- **Team and alumni:** for `/about/`. For each person: name, role and, if they like, school, a
+  photo and a bio of 30 to 50 words, with their permission (a parent's too for minors). Until
+  the lists in `src/data/team.ts` have people in them, the published page leaves both out.
 - **Supporters:** who may be listed (CNOOC and ABCRC were not on the old site), and logo files
   for anyone who gave $250 or more.
 - **Sponsorship levels:** confirm they can be public. They are from the sponsorship package.

@@ -4,11 +4,18 @@ import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
 import Milestones from '../components/Milestones.astro';
-import { departments, roster } from '../data/team';
+import People from '../components/People.astro';
+import { alumni, departments, groups, roster, teamYear } from '../data/team';
+import { sampleAlumni, sampleRoster } from '../data/team-samples';
 import { site } from '../data/site';
 
 import organizers from '../assets/photos/organizers-2025.jpg';
 import solving from '../assets/photos/hero-solving.jpg';
+
+// While a list is empty, stand-ins show how it will look, but only with `npm run dev`.
+// The published site leaves the section out until the real list has people in it.
+const team = roster.length > 0 ? roster : import.meta.env.DEV ? sampleRoster : [];
+const former = alumni.length > 0 ? alumni : import.meta.env.DEV ? sampleAlumni : [];
 
 const story = [
   { year: '2020', text: 'A student group, the Rocky Mountain Science Committee, starts the Rocky Mountain Junior Science Contest.' },
@@ -37,7 +44,7 @@ const beliefs = [
 
 <Base
   title="About"
-  description="ARC is a student-run nonprofit in Calgary that makes free STEM contests and classes. Meet the team and learn how to join."
+  description={`ARC is a student-run nonprofit in Calgary that makes free STEM contests and classes. ${team.length > 0 ? 'Meet the team and learn how to join.' : 'Learn how to join the team.'}`}
   image="/og-default.jpg"
 >
   <PageHero
@@ -45,7 +52,10 @@ const beliefs = [
     lede="We’re a youth-led nonprofit in Calgary. Our goal is to grow a love of science, technology, engineering and math in the people who come after us."
   >
     <Fragment slot="actions">
-      <a class="button" href="#join">Join the team <Icon name="arrow" /></a>
+      {team.length > 0 && <a class="button" href="#team">Meet the team <Icon name="arrow" /></a>}
+      <a class:list={['button', { 'button-line': team.length > 0 }]} href="#join">
+        Join the team {team.length === 0 && <Icon name="arrow" />}
+      </a>
       <a class="button button-line" href="/contact/">Contact us</a>
     </Fragment>
     <Image
@@ -97,21 +107,40 @@ const beliefs = [
   </section>
 
   {
-    roster.length > 0 && (
+    team.length > 0 && (
       <section class="section" id="team" aria-labelledby="team-heading">
         <div class="wrap">
           <div class="section-head">
-            <h2 id="team-heading">This year’s team</h2>
+            <h2 id="team-heading">Our team</h2>
+            <p>The students running ARC in {teamYear}.</p>
+            {roster.length === 0 && <p class="sample-note">Sample entries, shown only on your computer.</p>}
           </div>
-          <ul class="roster" role="list">
-            {roster.map((person) => (
-              <li>
-                <strong>{person.name}</strong>
-                <span>{person.role}</span>
-                {person.school && <span class="school">{person.school}</span>}
-              </li>
-            ))}
-          </ul>
+          {groups.map((group) => {
+            const members = team.filter((person) => person.group === group);
+            return (
+              members.length > 0 && (
+                <div class="group">
+                  <h3>{group}</h3>
+                  <People people={members} heading="h4" />
+                </div>
+              )
+            );
+          })}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    former.length > 0 && (
+      <section class="section on-mist" id="alumni" aria-labelledby="alumni-heading">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="alumni-heading">Alumni</h2>
+            <p>People who helped run ARC before.</p>
+            {alumni.length === 0 && <p class="sample-note">Sample entries, shown only on your computer.</p>}
+          </div>
+          <People people={former} heading="h3" compact />
         </div>
       </section>
     )
@@ -195,20 +224,23 @@ const beliefs = [
     --timeline-bg: var(--mist);
   }
 
-  .roster {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
-    gap: var(--s5) var(--s6);
+  .group + .group {
+    margin-top: var(--s8);
   }
 
-  .roster li {
-    display: grid;
-    padding-top: var(--s4);
-    border-top: 1px solid var(--line);
+  .group > h3 {
+    margin-bottom: var(--s5);
+    padding-bottom: var(--s3);
+    border-bottom: 1px solid var(--line);
+    font-size: var(--text-h3);
   }
 
-  .school {
-    color: var(--ink-3);
+  .sample-note {
+    display: inline-block;
+    margin-top: var(--s3);
+    padding: 0.2rem 0.8rem;
+    border: 1px dashed var(--line-2);
+    border-radius: 99px;
     font-size: var(--text-sm);
   }
 

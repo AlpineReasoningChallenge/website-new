@@ -47,7 +47,8 @@ Old Wix addresses are redirected in `public/_redirects`.
 | `site.ts` | The next event and its sign-up status, email, social links, menu, parent FAQ, default light or dark |
 | `contests.ts` | RMJSC and Triathlon: rounds, schedules, study guide, history, FAQ |
 | `sponsors.ts` | Supporters and sponsorship levels |
-| `team.ts` | Team roster and departments |
+| `team.ts` | The team, alumni and departments |
+| `team-samples.ts` | Stand-ins for the team and alumni, shown only with `npm run dev` |
 | `archive.ts` | Past-paper links and what each year contains |
 
 Elsewhere: `src/components/` (header, footer and shared pieces), `src/styles/` (colours, type,
@@ -82,8 +83,18 @@ The home page, contest page and header buttons all switch to "Register". Use
 The dates and countdown are worked out from `isoDate`. Also update the "Next date" row in
 `contests.astro` and the contest's `facts` in `contests.ts`.
 
-**Show the team:** add people to `roster` in `src/data/team.ts` (with their permission). The
-About page shows the section as soon as the list has someone in it.
+**Show the team and alumni:** add people to `roster` or `alumni` in `src/data/team.ts`. The top
+of that file shows what an entry looks like. Each section appears on the published site as soon
+as its list has someone in it. Until then, `npm run dev` shows stand-ins, so you can see the
+layout.
+
+- Get each person's OK first, and a parent's too for anyone under 18. This repository is public,
+  so what you add stays in its history even if you remove it later.
+- Bios are 30 to 50 words, with no contact details or social media handles. They all show in
+  full.
+- Photos go in `src/assets/team/`: portraits about 4:5, at least 1,000 pixels wide, on a plain
+  background. **Remove location and camera details first.** The published site drops them, but
+  the file in the repository keeps them.
 
 **Add a sponsor logo:** put the file in `public/sponsors/` and add `logo: '/sponsors/name.svg'`
 to that entry in `sponsors.ts`. Sponsors at $250 or more are promised a logo.
