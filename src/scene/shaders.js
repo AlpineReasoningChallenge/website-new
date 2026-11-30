@@ -15,6 +15,7 @@ import {
   mazeTiles,
   PALETTE,
   PLATE,
+  RIPPLES,
   SOLID_SUN,
 } from './layout.js';
 
@@ -68,17 +69,32 @@ bool isLost(float id) {
 bool isMaze(float id) {
   return id > 8.5 && id < 9.5;
 }
+
+// The rings spreading out from where the surface has been tapped.
+uniform vec3 uRings[${RIPPLES.count}]; // each: where it started (x, z) and its age in seconds
+uniform int uRingCount;
+
+// How strongly the rings pass through a point: 1 for one fresh ring. width is how broad each is.
+// capRings in surface.js must match what this does where they cross.
+float ringsAt(vec2 p, float width) {
+  float sum = 0.0;
+  for (int i = 0; i < ${RIPPLES.count}; i++) {
+    if (i >= uRingCount) break;
+    float age = uRings[i].z;
+    float front = (length(p - uRings[i].xy) - age * ${num(RIPPLES.speed)}) / width;
+    sum += exp(-front * front) * exp(-age * ${num(RIPPLES.decay)})
+      * (1.0 - smoothstep(${num(RIPPLES.fadeFrom)}, ${num(RIPPLES.life)}, age));
+  }
+  // Rings that cross pile up, levelling off smoothly instead of growing into spikes.
+  return sum <= 1.0 ? sum : 1.0 + ${num(RIPPLES.room)} * (1.0 - exp(-(sum - 1.0) / ${num(RIPPLES.room)}));
+}
 `;
 
 const solidShapes = /* glsl */ `
-uniform vec3 uTap; // where a shape was last tapped (x, z) and how many seconds ago
-
 // A tap sends a ring outwards through the block shapes. Each block rises with it whole, so every
 // edge stays sharp. (Bending the sheet, as on the smooth shapes, tears solid shapes apart.)
 float tapRise(vec2 centre) {
-  if (uTap.z >= 2.6) return 0.0;
-  float ring = (length(centre - uTap.xy) - uTap.z * 3.2) / 0.34;
-  return 0.3 * exp(-ring * ring) * exp(-uTap.z * 0.95);
+  return 0.3 * ringsAt(centre, 0.34);
 }
 
 #ifdef HAS_FIB
@@ -808,7 +824,6 @@ uniform float uRise;
 uniform float uStep;
 uniform sampler2D uPeaks;
 uniform vec2 uHalf;
-uniform vec3 uRipple; // where it started (x, z) and its age in seconds
 uniform float uReach; // how close to an edge a vertex must be to slide onto it
 uniform vec2 uCell; // the mesh spacing
 uniform vec2 uGears; // the gears' angles
@@ -939,10 +954,8 @@ void main() {
     vNormalW = normalize(vec3(-hx, 2.0 * e, -hz));
   }
   vH = h;
-  // A ring spreading out from where the surface was tapped.
-  float age = uRipple.z;
-  float front = (length(p - uRipple.xy) - age * 3.2) / 0.24;
-  float wave = age < 2.6 ? exp(-front * front) * exp(-age * 0.95) : 0.0;
+  // The rings spreading out from where the surface has been tapped.
+  float wave = ringsAt(p, 0.24);
   // Solid shapes don't bend: block shapes lift whole blocks instead (tapRise).
   if (isSolid(m < 0.5 ? uFrom : uTo)) wave = 0.0;
   vWave = wave;
@@ -966,6 +979,7 @@ uniform sampler2D uPeaks;
 uniform vec2 uTexel;
 uniform float uNight;
 uniform vec3 uSun;
+uniform float uRingTint; // less than 1 when many rings crowd the surface
 varying float vWave;
 varying vec3 vPos;
 varying vec3 vNormalW;
@@ -1203,7 +1217,10 @@ void main() {
   col = mix(col, mix(vec3(0.02, 0.16, 0.15), vec3(0.0, 0.02, 0.03), uNight), shade);
   alpha = max(alpha, shade * mix(0.15, 0.34, uNight));
   // The ripple lights up as it passes, most visibly on the graph paper.
-  col = mix(col, mix(TEAL_MID, N_CREST, uNight), clamp(vWave * 1.4, 0.0, 0.85));
+  // At night a faint wash of the pale crest colour looks grey, so crowded rings turn the logo's
+  // teal instead.
+  vec3 nightRing = mix(TEAL, N_CREST, uRingTint * uRingTint * uRingTint);
+  col = mix(col, mix(TEAL_MID, nightRing, uNight), clamp(vWave * 1.4, 0.0, 0.85) * uRingTint);
   alpha = max(alpha, clamp(vWave * 1.3, 0.0, 1.0) * mix(0.4, 0.75, ground) * (ground > 0.5 ? line * 0.6 + 0.4 : 1.0));
   // The sheet is wider than some views, so it always fades out before the canvas ends.
   // Without this it stops in a hard straight line.

@@ -35,7 +35,7 @@ import {
   accentVertex,
   accentFragment,
 } from './shaders.js';
-import { FIB, gearAngles, MAZE, mazeCentre, mazeSolve, mazeStep, PLATE, spiralAt } from './layout.js';
+import { FIB, gearAngles, MAZE, mazeCentre, mazeSolve, mazeStep, PLATE, RIPPLES, spiralAt } from './layout.js';
 
 const HALF_X = 5.1;
 const HALF_Z = 3.0;
@@ -98,12 +98,22 @@ function fibClear(state, s) {
   return step + 0.36 * state.lifting * Math.exp(-((apart / 0.4) ** 2)) + 0.19;
 }
 
-/** Room for the line and star while a tapped ring of blocks passes under them. */
-function tapLift(tap, x, z) {
-  if (!tap || tap.z > 2.6) return 0;
-  // A block's middle can be this far from a point over its corner.
-  const apart = Math.max(0, Math.abs(Math.hypot(x - tap.x, z - tap.y) - tap.z * 3.2) - 0.4);
-  return 0.3 * Math.exp(-((apart / 0.4) ** 2)) * Math.exp(-tap.z * 0.95);
+/** How strong a ring still is at an age, and how high rings can pile up: as ringsAt in shaders.js. */
+function ringStrength(age) {
+  const fading = clamp((age - RIPPLES.fadeFrom) / (RIPPLES.life - RIPPLES.fadeFrom), 0, 1);
+  return Math.exp(-age * RIPPLES.decay) * (1 - ease(fading));
+}
+const capRings = (sum) => (sum <= 1 ? sum : 1 + RIPPLES.room * (1 - Math.exp(-(sum - 1) / RIPPLES.room)));
+
+/** Room for the line and star while tapped rings of blocks pass under them. rings: (x, z, age). */
+function tapLift(rings, x, z) {
+  let sum = 0;
+  for (const ring of rings ?? []) {
+    // A block's middle can be this far from a point over its corner.
+    const apart = Math.max(0, Math.abs(Math.hypot(x - ring.x, z - ring.y) - ring.z * RIPPLES.speed) - 0.4);
+    sum += Math.exp(-((apart / 0.4) ** 2)) * ringStrength(ring.z);
+  }
+  return 0.3 * capRings(sum);
 }
 
 // The plate holds each pattern for a while, then eases into the next. A tap moves it on at once.
@@ -212,7 +222,7 @@ function fibTrail() {
   const UP = new Vector3(0, 1, 0);
   const onSpiral = (state, s, into) => {
     const [x, z] = spiralAt(s);
-    return into.set(x, fibClear(state, s) + tapLift(state.tap, x, z), z);
+    return into.set(x, fibClear(state, s) + tapLift(state.rings, x, z), z);
   };
   mesh.userData.shape = (state) => {
     const reach = Math.max(0.001, state.along);
@@ -462,7 +472,9 @@ export function createSurface(canvas, options = {}) {
     uNight: { value: night ? 1 : 0 },
     uAir: { value: new Vector3(...(night ? backdropOf(canvas) : NIGHT_AIR)) },
     uSun: { value: new Vector3(-0.52, 0.66, 0.54) },
-    uRipple: { value: new Vector3(0, 0, 99) },
+    uRings: { value: Array.from({ length: RIPPLES.count }, () => new Vector3(0, 0, 99)) },
+    uRingCount: { value: 0 },
+    uRingTint: { value: 1 },
     uPixels: { value: new Vector2(1, 1) },
     uMargin: { value: new Vector2(...VIEWS[sequence[0]].frame) },
     // A cell's diagonal: every mesh edge that crosses an outline has both ends within this.
@@ -476,7 +488,6 @@ export function createSurface(canvas, options = {}) {
     uPlateMix: { value: 0 },
     uBot: { value: Array.from({ length: 4 }, () => new Vector4(0, 0, 0, 0)) },
     uMet: { value: 0 },
-    uTap: { value: new Vector3(0, 0, 99) },
     uFibWave: { value: new Vector2(0, 0) },
     uFrom: { value: VIEWS[sequence[0]].id },
     uTo: { value: VIEWS[sequence[0]].id },
@@ -542,7 +553,7 @@ export function createSurface(canvas, options = {}) {
   let destroyed = false;
   let lost = false;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-  let rippleAt = -1e9;
+  const rings = []; // taps still travelling, oldest first: { x, z, born }
   let plateClock = 0;
   let mazeClock = 0;
   const puzzles = sequence.includes('maze') ? mazePuzzles() : null;
@@ -653,8 +664,14 @@ export function createSurface(canvas, options = {}) {
     // The sun (the moon at night) follows the pointer a little, and swings as the page scrolls.
     const drift = reduced || still ? 0 : Math.sin(time * 0.21) * 0.07;
     uniforms.uSun.value.set(-0.52 + pointer.x * 0.62 + lift * 0.7 + drift, 0.66 - pointer.y * 0.2, 0.54);
-    uniforms.uRipple.value.z = (now - rippleAt) / 1000;
-    uniforms.uTap.value.copy(uniforms.uRipple.value);
+    while (rings.length && now - rings[0].born > RIPPLES.life * 1000) rings.shift();
+    rings.forEach((ring, i) => uniforms.uRings.value[i].set(ring.x, ring.z, Math.max(0, now - ring.born) / 1000));
+    uniforms.uRingCount.value = rings.length;
+    // A few rings light up fully as they pass. When many crowd the surface, they light up less, or
+    // they would merge into one flat patch of colour.
+    const crowd = rings.reduce((sum, ring) => sum + ringStrength(Math.max(0, now - ring.born) / 1000), 0);
+    const tint = 1 / (1 + 0.3 * Math.max(0, crowd - 2));
+    uniforms.uRingTint.value += (tint - uniforms.uRingTint.value) * (1 - Math.exp(-dt * 8));
 
     // The maze's clock only runs while it is on screen, so each visit starts with the robots rising.
     let meeting = null;
@@ -698,7 +715,7 @@ export function createSurface(canvas, options = {}) {
     if (trail) trail.visible = false;
     if (staircase > 0) {
       const state = fibState(time, opening && sequence[0] === 'fib', reduced || still);
-      state.tap = uniforms.uRipple.value;
+      state.rings = uniforms.uRings.value.slice(0, rings.length);
       uniforms.uFibClock.value = state.clock;
       uniforms.uFibWave.value.set(state.wave, state.lifting);
       const there = clamp(staircase * 2 - 1, 0, 1);
@@ -710,7 +727,7 @@ export function createSurface(canvas, options = {}) {
       const seen = state.shine * there;
       if (seen > 0.01) {
         const [x, z] = spiralAt(state.along);
-        star.position.set(x, fibClear(state, state.along) + tapLift(state.tap, x, z) + 0.1, z);
+        star.position.set(x, fibClear(state, state.along) + tapLift(state.rings, x, z) + 0.1, z);
         star.visible = true;
         star.material.uniforms.uOpacity.value = seen;
         star.scale.setScalar(0.23);
@@ -792,15 +809,24 @@ export function createSurface(canvas, options = {}) {
     // Where that line of sight meets a plane a little above the paper.
     const reach = (0.5 - camera.position.y) / ray.y;
     if (!(reach > 0)) return;
-    uniforms.uRipple.value.x = clamp(camera.position.x + ray.x * reach, -HALF_X, HALF_X);
-    uniforms.uRipple.value.y = clamp(camera.position.z + ray.z * reach, -HALF_Z, HALF_Z);
-    rippleAt = performance.now();
+    // A new ring of its own, leaving the earlier ones to carry on.
+    rings.push({
+      x: clamp(camera.position.x + ray.x * reach, -HALF_X, HALF_X),
+      z: clamp(camera.position.z + ray.z * reach, -HALF_Z, HALF_Z),
+      born: performance.now(),
+    });
+    if (rings.length > RIPPLES.count) rings.shift();
     // On the plate, a tap hurries it to the next pattern.
     const into = plateClock % (PLATE_HOLD + PLATE_CHANGE);
     if (into < PLATE_HOLD) plateSkip = PLATE_HOLD - into;
     request();
   };
   canvas.addEventListener('click', onTap);
+  // Tapping quickly mustn't select the words beside the picture, as a double click otherwise would.
+  const onPress = (event) => {
+    if (event.detail > 1) event.preventDefault();
+  };
+  canvas.addEventListener('mousedown', onPress);
 
   // Phones drop the 3D context when memory is short. Show the still until it comes back.
   const onLost = (event) => {

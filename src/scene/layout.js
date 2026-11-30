@@ -201,6 +201,22 @@ export function mazeTiles() {
   return wall.map((row) => row.reduce((bits, solid, i) => (solid ? bits | (1 << i) : bits), 0));
 }
 
+// The rings a tap sends across a surface. Each tap gets its own, and they travel on together.
+export const RIPPLES = {
+  /** How many can travel at once. Even at seven taps a second each one has finished before its
+   *  place is needed again (20 / 7 is longer than its life). */
+  count: 20,
+  /** Seconds each one lasts, and when it starts fading out to nothing. */
+  life: 2.6,
+  fadeFrom: 2.1,
+  /** How fast a ring spreads, in sheet units a second. */
+  speed: 3.2,
+  /** How quickly it weakens as it goes. */
+  decay: 0.95,
+  /** Where rings cross they add up: one full ring is 1, and a pile can reach at most 1 + room. */
+  room: 0.7,
+};
+
 // Top, lit side and shaded side, by day and by night.
 export const PALETTE = {
   pale: [0xdcf5ef, 0x84d3c4, 0x1f8f7d],

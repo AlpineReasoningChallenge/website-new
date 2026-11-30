@@ -76,6 +76,9 @@ const { sequence, alt, intro = false, class: className, eager = false, lift = fa
     opacity: 1;
     cursor: pointer;
     touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .surface.is-live > img {

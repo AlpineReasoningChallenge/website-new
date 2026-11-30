@@ -164,6 +164,13 @@ or click sends a ripple across the sheet. Only smooth shapes and the mountains b
 solid shapes tore and warped them, so shapes made of blocks lift whole blocks in a ring instead
 (`tapRise`), and the gears and the maze don't answer taps.
 
+**Every tap gets its own ripple**, and they all travel on together (`RIPPLES` in `layout.js`,
+`ringsAt` in `shaders.js`). One shared ripple restarted on each click, which the owner didn't
+like. Where they cross they add up, levelling off smoothly. When many crowd a surface, their
+colour eases off (`uRingTint`) so they don't merge into a flat patch, and at night it turns
+teal instead of a greyish pale. `tapLift` in `surface.js` must keep summing them the same way,
+or the staircase's blocks poke through its line.
+
 **The mountains** are measured from the logo, with its teal left faces. They are worked out once
 into a texture, and their colour and light are calculated for every pixel, so edges stay
 smooth even on the coarser phone mesh. Four things made them jagged before, so avoid them:
