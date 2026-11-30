@@ -37,7 +37,7 @@ for dark. **Use a token, never a literal colour**, so both themes keep working.
 | `--night` | The footer, in both themes |
 
 **People** (`People.astro`, on About): the team is a grid of tall photos with no card boxes,
-grouped under headings: four across, three below 68rem, two below 56rem. On phones each person is
+grouped under headings: four across, three below 68rem, two below 50rem. On phones each person is
 a row (small photo beside the name, bio underneath), because two across leaves about 20
 characters a line. Alumni are more compact, with small round photos. Every bio shows in full:
 never cut one short or hide it behind hover. Whatever someone leaves out isn't shown; without a
