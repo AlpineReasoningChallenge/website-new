@@ -5,17 +5,11 @@ import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
 import Milestones from '../components/Milestones.astro';
 import People from '../components/People.astro';
-import { alumni, departments, groups, roster, teamYear } from '../data/team';
-import { sampleAlumni, sampleRoster } from '../data/team-samples';
+import { alumni, departments, roster, teamYear } from '../data/team';
 import { site } from '../data/site';
 
 import organizers from '../assets/photos/organizers-2025.jpg';
 import solving from '../assets/photos/hero-solving.jpg';
-
-// While a list is empty, stand-ins show how it will look, but only with `npm run dev`.
-// The published site leaves the section out until the real list has people in it.
-const team = roster.length > 0 ? roster : import.meta.env.DEV ? sampleRoster : [];
-const former = alumni.length > 0 ? alumni : import.meta.env.DEV ? sampleAlumni : [];
 
 const story = [
   { year: '2020', text: 'A student group, the Rocky Mountain Science Committee, starts the Rocky Mountain Junior Science Contest.' },
@@ -44,7 +38,7 @@ const beliefs = [
 
 <Base
   title="About"
-  description={`ARC is a student-run nonprofit in Calgary that makes free STEM contests and classes. ${team.length > 0 ? 'Meet the team and learn how to join.' : 'Learn how to join the team.'}`}
+  description={`ARC is a student-run nonprofit in Calgary that makes free STEM contests and classes. ${roster.length > 0 ? 'Meet the team and learn how to join.' : 'Learn how to join the team.'}`}
   image="/og-default.jpg"
 >
   <PageHero
@@ -52,9 +46,9 @@ const beliefs = [
     lede="We’re a youth-led nonprofit in Calgary. Our goal is to grow a love of science, technology, engineering and math in the people who come after us."
   >
     <Fragment slot="actions">
-      {team.length > 0 && <a class="button" href="#team">Meet the team <Icon name="arrow" /></a>}
-      <a class:list={['button', { 'button-line': team.length > 0 }]} href="#join">
-        Join the team {team.length === 0 && <Icon name="arrow" />}
+      {roster.length > 0 && <a class="button" href="#team">Meet the team <Icon name="arrow" /></a>}
+      <a class:list={['button', { 'button-line': roster.length > 0 }]} href="#join">
+        Join the team {roster.length === 0 && <Icon name="arrow" />}
       </a>
       <a class="button button-line" href="/contact/">Contact us</a>
     </Fragment>
@@ -107,16 +101,18 @@ const beliefs = [
   </section>
 
   {
-    team.length > 0 && (
+    roster.length > 0 && (
       <section class="section" id="team" aria-labelledby="team-heading">
         <div class="wrap">
           <div class="section-head">
             <h2 id="team-heading">Our team</h2>
             <p>The students running ARC in {teamYear}.</p>
-            {roster.length === 0 && <p class="sample-note">Sample entries, shown only on your computer.</p>}
           </div>
+          <People people={roster} heading="h3" />
+          {/* The team split by department. To bring it back: import `groups` from ../data/team, give
+              each person in team.ts a `group`, and use this in place of the line above.
           {groups.map((group) => {
-            const members = team.filter((person) => person.group === group);
+            const members = roster.filter((person) => person.group === group);
             return (
               members.length > 0 && (
                 <div class="group">
@@ -126,21 +122,21 @@ const beliefs = [
               )
             );
           })}
+          */}
         </div>
       </section>
     )
   }
 
   {
-    former.length > 0 && (
+    alumni.length > 0 && (
       <section class="section on-mist" id="alumni" aria-labelledby="alumni-heading">
         <div class="wrap">
           <div class="section-head">
             <h2 id="alumni-heading">Alumni</h2>
             <p>People who helped run ARC before.</p>
-            {alumni.length === 0 && <p class="sample-note">Sample entries, shown only on your computer.</p>}
           </div>
-          <People people={former} heading="h3" compact />
+          <People people={alumni} heading="h3" compact />
         </div>
       </section>
     )
@@ -233,15 +229,6 @@ const beliefs = [
     padding-bottom: var(--s3);
     border-bottom: 1px solid var(--line);
     font-size: var(--text-h3);
-  }
-
-  .sample-note {
-    display: inline-block;
-    margin-top: var(--s3);
-    padding: 0.2rem 0.8rem;
-    border: 1px dashed var(--line-2);
-    border-radius: 99px;
-    font-size: var(--text-sm);
   }
 
   .departments {

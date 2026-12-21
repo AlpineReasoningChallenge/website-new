@@ -1,19 +1,26 @@
-// The team and alumni on the About page. A section shows on the published site only once its list
-// has people in it. While a list is empty, `npm run dev` shows the stand-ins from team-samples.ts.
+// The team and alumni on the About page. If a list is empty, the page leaves that section out.
 //
 // Before adding anyone:
 // - Get their OK, and a parent's too if they're under 18. This repository is public: what you add
 //   can be seen on GitHub, and stays in its history even if you remove it later.
-// - No contact details or social media handles.
+// - Only add links to profiles they want shown. No personal email addresses or phone numbers.
 // - Remove the location and camera details from photos before adding them.
 //
-// A member looks like this:
-//   { name: 'First Last', role: 'Content lead', group: 'Content', school: 'School name',
-//     photo: 'first-last.jpg', bio: 'Thirty to fifty words about them.' },
-// An alum is the same without `group`. They can also have `years`, such as '2023–25'.
-// school, years, photo and bio can all be left out: whatever is missing just isn't shown, and
-// someone without a photo gets a tile with their initials.
-// Photos go in src/assets/team/. Use portraits about 4:5 and at least 1,000 pixels wide.
+// Someone looks like this:
+//   { name: 'First Last', role: 'Executive', school: 'School name', photo: 'first-last.jpg',
+//     bio: 'Thirty to fifty words about them.',
+//     links: [{ on: 'instagram', href: 'https://www.instagram.com/their-name/' }] },
+// Everything but name and role can be left out, and then it isn't shown. Without a photo, they
+// get a tile with their initials. Photos go in src/assets/team/: portraits about 4:5, ideally at
+// least 1,000 pixels wide.
+//
+// Until someone sends a photo or bio, use SAMPLE_PHOTO and SAMPLE_BIO (see team-samples.ts).
+import { SAMPLE_BIO, SAMPLE_PHOTO } from './team-samples';
+
+export type Link = {
+  on: 'website' | 'github' | 'linkedin' | 'codeforces' | 'instagram' | 'discord';
+  href: string;
+};
 
 export type Person = {
   name: string;
@@ -22,18 +29,153 @@ export type Person = {
   years?: string;
   /** Thirty to fifty words. */
   bio?: string;
+  /** Listed under the bio, behind a "Notable achievements" button. */
+  achievements?: string[];
   /** A file name in src/assets/team/. */
   photo?: string;
+  links?: Link[];
 };
 
-/** The team is listed under these headings, in this order. */
+/** For splitting the team by department. Not used now: see the commented-out part of about.astro. */
 export const groups = ['Leadership', 'Content', 'Marketing', 'Outreach'] as const;
-export type Member = Person & { group: (typeof groups)[number] };
+export type Member = Person & { group?: (typeof groups)[number] };
 
 export const teamYear = '2026–27';
 
-export const roster: Member[] = [];
-export const alumni: Person[] = [];
+const waiting = { photo: SAMPLE_PHOTO, bio: SAMPLE_BIO };
+
+export const roster: Member[] = [
+  {
+    name: 'Danny Wang',
+    role: 'Executive Director',
+    ...waiting,
+    links: [
+      { on: 'website', href: 'https://dannywang.dev' },
+      { on: 'github', href: 'https://github.com/ThePeeps191' },
+      { on: 'linkedin', href: 'https://www.linkedin.com/in/dannywang-dev' },
+      { on: 'codeforces', href: 'https://codeforces.com/profile/danny.wang' },
+      { on: 'instagram', href: 'https://www.instagram.com/thepeeps191/' },
+    ],
+  },
+  { name: 'Justin Yang', role: 'Outreach Liaison', ...waiting },
+  { name: 'Raymond Ma', role: 'Social Media Manager, Executive', ...waiting },
+  { name: 'Jayden Lam', role: 'Executive', ...waiting },
+  { name: 'Kevin Kan', role: 'Executive', ...waiting },
+  { name: 'Siddhant Arora', role: 'Executive', ...waiting },
+  { name: 'Kevin Cui', role: 'Executive', ...waiting },
+  { name: 'Tony Wangshou', role: 'Executive', ...waiting },
+  { name: 'Emer Geng', role: 'Executive', ...waiting },
+];
+
+// From the "Our Team" page of the previous website.
+export const alumni: Person[] = [
+  {
+    name: 'Luotong Shi',
+    role: 'Organizer',
+    school: 'Western Canada High School',
+    photo: 'luotong-shi.jpg',
+    bio: 'Professional water drinker and future basket weaver.',
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/pinezy_/' }],
+  },
+  {
+    name: 'Michael Zheng',
+    role: 'Technical',
+    school: 'Western Canada High School',
+    photo: 'michael-zheng.jpg',
+    bio: 'Michael enjoys programming, making his creations publicly online in the hopes that someone else can fix them. He prefers reading over fixing his creations.',
+    achievements: [
+      'Semifinalists @ 2025 Wharton High School Data Science Competition',
+      'Judges’ Award @ One World-UC Berk. Robotics Signature Event (3rd in Canada for TrueSkill)',
+      'Developer of AmogOS and Pi-Apps, which have a combined 500k+ downloads',
+    ],
+    links: [{ on: 'website', href: 'https://nooz.dev' }],
+  },
+  {
+    name: 'Maxwell Li',
+    role: 'Organizer',
+    school: 'Henry Wise Wood High School',
+    photo: 'maxwell-li.jpg',
+    bio: 'Maxwell strives for greater bounds and to push his limits academically. In his free time, he plays badminton and trains his piano skills.',
+    achievements: [
+      '30+ awards in dozens of robotics tournaments and qualified for the VEX Worlds Championship 5 years in a row',
+      'Top 100 Global leaderboard (TrueSkill rating) for the 2024 Over Under VEX Robotics Season',
+      'Consistently in the top 0.25% performance worldwide out of 20,000+ teams',
+      'Lead Coder in VEX VRC team, fluent in C++ and Java with 5+ years of experience',
+      'Design and Tournament Champion awards in the 2024 FTC season',
+      'Participates in numerous student advisory boards for transnational corporations and worked as a student ambassador to the REC Foundation in 2024',
+    ],
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/maxwell.li.8/' }],
+  },
+  {
+    name: 'Jimmy Yuan',
+    role: 'Content Writer',
+    school: 'Henry Wise Wood High School',
+    photo: 'jimmy-yuan.jpg',
+    bio: 'Too many calculation errors, too many wrong notes, too many disqualifications.',
+    achievements: [
+      '3-time AIME qualifier (2022, 2023, 2024 AIME)',
+      'Gauss 2022 perfect scorer',
+      'CMO 2024 contestant',
+      'Canada IMO Training Camp 2024 attendee',
+      'Henry Wise Wood math and instrumental music (band) award recipient',
+      'RCM 10 piano certified',
+      'Rotary Calgary Concerto Competition contestant',
+      'Bronze medal at Summer Provincials LC (swimming)',
+      '2x Gold medal at ASSA Provincials',
+    ],
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/_galoistorrent/' }],
+  },
+  {
+    name: 'Jack Nie',
+    role: 'Content Writer',
+    school: 'Western Canada High School',
+    photo: 'jack-nie.jpg',
+    bio: 'A description will be added once a relevant and significant achievement has been accomplished.',
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/jack.j.h' }],
+  },
+  {
+    name: 'Edward Xue',
+    role: 'Content Writer',
+    school: 'Western Canada High School',
+    photo: 'edward-xue.jpg',
+    bio: 'Edward is an enthusiastic, passionate mathematician that hopes to share his interest in mathematics with others. In his free time, he plays badminton, grinds contest mathematics problems, and occasionally organizes mathematics-related events.',
+    achievements: [
+      'Self learned calculus (up to multivariable) and linear algebra from Gr. 8 to 9',
+      'Scored Top 10% in AIME, qualified two years in a row as well as top 1% for AMC 10',
+      'Executive for school math club and Co-president of two mathematics nonprofits',
+      'Participates in national math contests, achieved 10+ provincial/national awards',
+    ],
+    links: [{ on: 'discord', href: 'https://discord.com/users/687838064084910125' }],
+  },
+  {
+    name: 'Albert He',
+    role: 'Content Writer',
+    school: 'Western Canada High School',
+    photo: 'albert-he.jpg',
+    bio: 'Hey, I’m Albert, and I’m a regular guy. In fact, we’re probably pretty similar; we share over 99.9% of our DNA, so if you want to know about me, you can get most of the way there simply by turning inward! Then again, we also share about half our genes with a banana, so that’ll probably work too. 🙂',
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/albert522_2/' }],
+  },
+  {
+    name: 'Daniella Ling',
+    role: 'Outreach Director',
+    school: 'Western Canada High School',
+    photo: 'daniella-ling.jpg',
+    bio: 'Daniella has a keen interest in math, chemistry, and biology. Outside of academics, she enjoys reading, making art, and building puzzles.',
+    achievements: [
+      'AIME 2024 Qualifier',
+      '2024 CBO Bronze Medalist',
+      '2025 BBO Gold Medalist',
+      'Published research on dissociative identity disorder and adverse childhood experiences',
+    ],
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/danniiling/' }],
+  },
+  { name: 'Annika Gupta', role: 'Outreach', school: 'Louis Riel School', photo: 'annika-gupta.jpg' },
+  { name: 'Klaire Xiao', role: 'Outreach', school: 'Louis Riel School', photo: 'klaire-xiao.jpg' },
+  { name: 'Mindy Liang', role: 'Outreach', school: 'Western Canada High School', photo: 'mindy-liang.jpg' },
+  { name: 'Carrie Ma', role: 'Marketing Director', school: 'Westmount Charter High School', photo: 'carrie-ma.jpg' },
+  { name: 'Sarah Wei', role: 'Marketing', school: 'Western Canada High School', photo: 'sarah-wei.jpg' },
+  { name: 'Sachika Karthikeyan', role: 'Marketing', school: 'Louis Riel School', photo: 'sachika-karthikeyan.jpg' },
+];
 
 export const departments = [
   {
