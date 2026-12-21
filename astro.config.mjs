@@ -5,7 +5,9 @@ import sitemap from '@astrojs/sitemap';
 export default defineConfig({
   site: 'https://archallenge.org',
   output: 'static',
-  trailingSlash: 'always',
+  // /rmjsc and /rmjsc/ both work. Links here use the ending slash, and Cloudflare sends one to
+  // the other (html_handling in wrangler.jsonc).
+  trailingSlash: 'ignore',
   devToolbar: { enabled: false },
   build: {
     // The stylesheets are a few kilobytes, so they ship inside the page and save a request.

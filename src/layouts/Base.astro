@@ -29,7 +29,7 @@ const {
 } = Astro.props;
 
 const fullTitle = title ? `${title} · ${site.name}` : `${site.name} (ARC) · Free STEM contests and classes in Calgary`;
-const canonical = new URL(Astro.url.pathname, site.url).href;
+const canonical = new URL(Astro.url.pathname.replace(/\/*$/, '/'), site.url).href;
 
 const organization = {
   '@context': 'https://schema.org',
