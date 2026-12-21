@@ -9,7 +9,7 @@ export const rmjsc = {
   tagline: 'A hands-on science contest for teams of three.',
   summary:
     'Teams of three write up a live experiment, design one of their own and take on a written science round, built largely on Alberta’s junior high science curriculum.',
-  facts: ['Teams of 3', 'Sunday, January 24, 2027', 'Free, lunch included'],
+  facts: ['Teams of 3', 'Sunday, January 24, 2027', 'Free, lunch and snacks included'],
 
   roundsYear: 2026,
   rounds: [
@@ -103,11 +103,11 @@ export const rmjsc = {
   faq: [
     {
       q: 'Who can join?',
-      a: 'The 2026 contest was recommended for grades 7 to 9, with younger students welcome. We will confirm the 2027 rules when registration opens.',
+      a: 'Anyone in grade 10 or under. The 2027 contest is aimed at grades 7 to 10, and first-timers are welcome.',
     },
     {
       q: 'Can I sign up without a team?',
-      a: 'Yes. Teams have three people. If you sign up alone, we group you with others.',
+      a: 'Yes. Teams have three people. If you sign up alone or as a pair, we do our best to find you a team. If you have a team, one person registers everyone.',
     },
     {
       q: 'Do I need to memorize formulas?',

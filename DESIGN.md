@@ -36,6 +36,12 @@ for dark. **Use a token, never a literal colour**, so both themes keep working.
 | `--panel` / `--on-panel` | The sign-up panel and classes tile (bright teal by day, deep teal by night) |
 | `--night` | The footer, in both themes |
 
+**Event card** (`NextEvent.astro`, on Home and Contests): date, what the event is, details and the
+sign-up button. On phones the description goes under the button, to keep the button high up. If
+the card's height changes on wide screens, adjust `bottom` on `.hero-surface` in `index.astro` so
+the mountains' base still tucks just behind it. Sign-up links open in a new tab (`newTab` in
+`site.ts`).
+
 **People** (`People.astro`, on About): the team is a grid of tall photos with no card boxes,
 grouped under headings: four across, three below 68rem, two below 50rem. On phones each person is
 a row (small photo beside the name, bio underneath), because two across leaves about 20

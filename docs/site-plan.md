@@ -21,7 +21,7 @@ phone. See [DESIGN.md](../DESIGN.md) for the look.
 | The old "Question of the Day" app is not carried over. | Owner |
 | ARCane (the 2025 puzzle hunt) is not shown. | Owner |
 | Astro static site, plain CSS, three.js for 3D, hosted on Cloudflare. | Recommended, accepted |
-| Registration stays on Google Forms; the newsletter stays on Substack. | Recommended |
+| Registration has its own site (rmjsc.archallenge.org for RMJSC); the newsletter stays on Substack. | Recommended |
 
 ## Pages
 
@@ -47,8 +47,9 @@ Turn on Cloudflare Web Analytics for the domain if visitor counts are wanted. It
 
 ## To confirm before launch
 
-- **RMJSC 2027:** venue, times, grade rules, team size (shown as 3, as in past years), and the
-  sign-up link and opening date.
+- **RMJSC 2027:** the room (sign-up says likely HNSC 122). Sign-up is open at
+  rmjsc.archallenge.org; date, time, venue and grades come from there. Set registration to
+  `closed` when it ends.
 - **Study guide:** the topics on `/rmjsc/` come from the current planning guide. Confirm they
   can be public.
 - **Triathlon:** next date and grade range.

@@ -9,7 +9,7 @@ import Milestones from '../components/Milestones.astro';
 import Faq from '../components/Faq.astro';
 import { rmjsc } from '../data/contests';
 import { collections } from '../data/archive';
-import { nextEvent, site, formatDate } from '../data/site';
+import { nextEvent, site, formatDate, newTab } from '../data/site';
 
 import teamWorking from '../assets/photos/rmjsc-team-working.jpg';
 
@@ -33,7 +33,7 @@ const papers = collections.find((c) => c.id === 'rmjsc')!;
         url: `${site.url}${rmjsc.href}`,
         location: {
           '@type': 'Place',
-          name: 'Calgary (venue to be announced)',
+          name: nextEvent.place,
           address: { '@type': 'PostalAddress', addressLocality: 'Calgary', addressRegion: 'AB', addressCountry: 'CA' },
         },
         organizer: { '@type': 'Organization', name: site.name, url: site.url },
@@ -44,8 +44,8 @@ const papers = collections.find((c) => c.id === 'rmjsc')!;
     <Fragment slot="actions">
       {
         isNext && reg.status === 'open' && (
-          <a class="button" href={reg.url}>
-            Register for {nextEvent.shortName} <Icon name="arrow" />
+          <a class="button" href={reg.url} {...newTab}>
+            Register for {nextEvent.shortName} <span class="visually-hidden">(opens in a new tab)</span> <Icon name="arrow" />
           </a>
         )
       }
@@ -80,7 +80,7 @@ const papers = collections.find((c) => c.id === 'rmjsc')!;
             <div>
               <dt>Date</dt>
               <dd>
-                {longDate}
+                {longDate}, {nextEvent.time}
                 <span class="count" data-countdown={nextEvent.isoDate} hidden />
               </dd>
             </div>
@@ -98,12 +98,12 @@ const papers = collections.find((c) => c.id === 'rmjsc')!;
             </div>
             <div>
               <dt>Who</dt>
-              <dd>In 2026: grades 7 to 9, younger students welcome. 2027 rules come with sign-up.</dd>
+              <dd>{nextEvent.who}</dd>
             </div>
             <div>
               <dt>Sign-up</dt>
               <dd>
-                {reg.status === 'open' && <a href={reg.url}>Open now</a>}
+                {reg.status === 'open' && <a href={reg.url} {...newTab}>Open now, first come, first served <span class="visually-hidden">(opens in a new tab)</span></a>}
                 {reg.status === 'soon' && 'Not open yet'}
                 {reg.status === 'closed' && 'Closed'}
               </dd>
@@ -163,8 +163,8 @@ const papers = collections.find((c) => c.id === 'rmjsc')!;
       <div class="side">
         <h2 id="day-heading">Contest day</h2>
         <p class="lede">
-          Here is the schedule from {rmjsc.scheduleLabel}. This year’s times will be posted with sign-up. Lunch and
-          snacks are free.
+          {isNext && `This year’s contest runs from ${nextEvent.time}. `}Here is the schedule from
+          {rmjsc.scheduleLabel}, to show how the day goes. Lunch and snacks are free.
         </p>
       </div>
       <Timeline items={rmjsc.schedule} label={`Schedule, ${rmjsc.scheduleLabel}`} />

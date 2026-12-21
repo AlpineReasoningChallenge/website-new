@@ -32,7 +32,7 @@ const event = {
   isAccessibleForFree: true,
   location: {
     '@type': 'Place',
-    name: 'Calgary (venue to be announced)',
+    name: nextEvent.place,
     address: { '@type': 'PostalAddress', addressLocality: 'Calgary', addressRegion: 'AB', addressCountry: 'CA' },
   },
   organizer: { '@type': 'Organization', name: site.name, url: site.url },
@@ -414,7 +414,7 @@ const steps = [
     isolation: isolate;
     display: grid;
     grid-template-rows: 1fr auto;
-    min-height: min(calc(100svh - var(--header-h)), 52rem);
+    min-height: min(calc(100svh - var(--header-h)), 57rem);
     padding-bottom: clamp(1rem, 2.6vh, 2.25rem);
   }
 
@@ -422,7 +422,7 @@ const steps = [
     position: absolute;
     top: -1.5rem;
     right: max(0px, calc((100% - 96rem) / 2));
-    bottom: clamp(4rem, 11vh, 7rem);
+    bottom: clamp(11rem, 26vh, 15rem);
     width: min(61%, 62rem);
   }
 

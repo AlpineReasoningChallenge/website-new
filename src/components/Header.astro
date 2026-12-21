@@ -1,8 +1,8 @@
 ---
 import Icon from './Icon.astro';
-import { nav, site, nextEvent } from '../data/site';
+import { nav, site, nextEvent, newTab } from '../data/site';
 
-const path = Astro.url.pathname;
+const path = Astro.url.pathname.replace(/\/*$/, '/');
 const reg = nextEvent.registration;
 const cta =
   reg.status === 'open'
@@ -52,7 +52,9 @@ const cta =
           ))
         }
       </ul>
-      <a class="button button-small" href={cta.href}>{cta.label}</a>
+      <a class="button button-small" href={cta.href} {...(reg.status === 'open' ? newTab : {})}>
+        {cta.label} {reg.status === 'open' && <span class="visually-hidden">(opens in a new tab)</span>}
+      </a>
     </nav>
   </div>
 </header>

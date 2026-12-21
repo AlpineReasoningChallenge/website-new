@@ -32,18 +32,27 @@ export type Registration =
   | { status: 'closed' };
 
 // The next event. It drives the home page banner, the header button and the contest page.
-// When the form is live, change registration to: { status: 'open', url: 'https://forms.gle/...' }
+// registration is { status: 'soon' }, { status: 'open', url: '...' } or { status: 'closed' }.
 export const nextEvent = {
   name: 'Rocky Mountain Junior Science Contest',
   shortName: 'RMJSC',
   edition: '8th annual',
   href: '/rmjsc/',
+  // Two or three sentences for someone who has never heard of it. Shown on the event card.
+  about:
+    'RMJSC is a one-day, hands-on science contest. In teams of three, you’ll write up a live experiment, design one of your own and work through a round of science questions. You don’t need to know everything, and first-timers are welcome.',
   isoDate: '2027-01-24',
-  place: 'Calgary, venue to be announced',
+  time: '10:00 AM to 4:00 PM',
+  place: 'University of Calgary',
+  grades: 'Grade 10 and under',
+  who: 'Grade 10 and under. Aimed at grades 7 to 10.',
   team: 'Teams of 3',
-  cost: 'Free, lunch included',
-  registration: { status: 'soon' } as Registration,
+  cost: 'Free, lunch and snacks included',
+  registration: { status: 'open', url: 'https://rmjsc.archallenge.org/' } as Registration,
 };
+
+// Register links open the sign-up site in a new tab. Screen readers hear so from the hidden note.
+export const newTab = { target: '_blank', rel: 'noopener' };
 
 // Dates are formatted at build time in UTC, so they never shift with a time zone.
 export function formatDate(iso: string, options: Intl.DateTimeFormatOptions) {
@@ -65,7 +74,7 @@ export const faq = [
   },
   {
     q: 'What ages can take part?',
-    a: 'Each event lists who can enter. In 2026, the science contest was recommended for grades 7 to 9, with younger students welcome. The Summit STEM Triathlon was open to grade 10 and under.',
+    a: 'Each event lists who can enter. The 2027 science contest is open to grade 10 and under, and aimed at grades 7 to 10. The 2026 Summit STEM Triathlon was also open to grade 10 and under.',
   },
   {
     q: 'Who runs ARC?',

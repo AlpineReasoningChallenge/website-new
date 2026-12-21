@@ -1,7 +1,10 @@
 ---
 import Icon from './Icon.astro';
 import ArcMark from './ArcMark.astro';
-import { site } from '../data/site';
+import { site, nextEvent, formatDate, newTab } from '../data/site';
+
+const reg = nextEvent.registration;
+const date = formatDate(nextEvent.isoDate, { weekday: 'long', month: 'long', day: 'numeric' });
 ---
 
 <section class="cta section-tight" aria-labelledby="cta-heading">
@@ -9,11 +12,30 @@ import { site } from '../data/site';
     <div class="panel" data-reveal>
       <ArcMark class="cta-arc" />
       <div class="copy">
-        <h2 id="cta-heading">Hear when registration opens</h2>
-        <p>New events and sign-up links go out in our newsletter. Questions? Ask us on Discord.</p>
+        <h2 id="cta-heading">
+          {reg.status === 'open' ? `${nextEvent.shortName} registration is open` : 'Hear when registration opens'}
+        </h2>
+        {
+          reg.status === 'open' ? (
+            <p>
+              {date} at the {nextEvent.place}. It’s free, and you can sign up with or without a team.
+            </p>
+          ) : (
+            <p>New events and sign-up links go out in our newsletter. Questions? Ask us on Discord.</p>
+          )
+        }
       </div>
       <div class="actions">
-        <a class="button button-ink" href={site.newsletter}>Join the newsletter <Icon name="arrow" /></a>
+        {
+          reg.status === 'open' && (
+            <a class="button button-ink" href={reg.url} {...newTab}>
+              Register now <span class="visually-hidden">(opens in a new tab)</span> <Icon name="arrow" />
+            </a>
+          )
+        }
+        <a class:list={['button', reg.status === 'open' ? 'button-line' : 'button-ink']} href={site.newsletter}>
+          {reg.status === 'open' ? 'Newsletter' : 'Join the newsletter'} {reg.status !== 'open' && <Icon name="arrow" />}
+        </a>
         <a class="button button-line" href={site.instagram}>Instagram</a>
         <a class="button button-line" href={site.discord}>Discord</a>
       </div>

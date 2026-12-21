@@ -70,16 +70,15 @@ registration: { status: 'soon' } as Registration,
 to
 
 ```ts
-registration: { status: 'open', url: 'https://forms.gle/...' } as Registration,
+registration: { status: 'open', url: 'https://rmjsc.archallenge.org/' } as Registration,
 ```
 
-The home page, contest page and header buttons all switch to "Register". Use
+The home page, contest page, header and page-bottom buttons all switch to "Register". Use
 `{ status: 'closed' }` once the form closes.
 
-**Announce the venue:** change `place` in `nextEvent`. Then update the same detail in the two
-`location` blocks (`index.astro` and `rmjsc.astro`), which search engines read.
+**Announce the venue:** change `place` in `nextEvent`. Search engines read it from there too.
 
-**Move on to a new event:** edit `nextEvent` (name, `href`, `isoDate`, `edition` and facts).
+**Move on to a new event:** edit `nextEvent` (name, `href`, `about`, `isoDate`, `time`, `edition` and facts).
 The dates and countdown are worked out from `isoDate`. Also update the "Next date" row in
 `contests.astro` and the contest's `facts` in `contests.ts`.
 
