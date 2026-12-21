@@ -53,7 +53,7 @@ Turn on Cloudflare Web Analytics for the domain if visitor counts are wanted. It
 - **Study guide:** the topics on `/rmjsc/` come from the current planning guide. Confirm they
   can be public.
 - **Triathlon:** next date and grade range.
-- **Team and alumni:** for `/about/`. All nine team members still need a photo and a bio of 30 to
+- **Team and alumni:** for `/about/`. Everyone on the team except Siddhant still needs a photo and a bio of 30 to
   50 words. Confirm that the team and the alumni (copied from the old site) are happy to be
   listed, with a parent's OK for minors.
 - **Supporters:** who may be listed (CNOOC was on neither the old site nor the 2027 sign-up page), and logo files
