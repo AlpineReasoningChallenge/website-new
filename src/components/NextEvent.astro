@@ -16,9 +16,9 @@ const iso = nextEvent.isoDate;
 <section class="next" aria-labelledby="next-heading">
   <p class="date">
     <time datetime={iso}>
-      <span class="weekday">{formatDate(iso, { weekday: 'long' })}</span>
-      <span class="month">{formatDate(iso, { month: 'short' }).replace('.', '')}</span>
-      <span class="day">{formatDate(iso, { day: 'numeric' })}</span>
+      <span class="weekday">{formatDate(iso, { weekday: 'long' })}</span>{' '}
+      <span class="month">{formatDate(iso, { month: 'short' }).replace('.', '')}</span>{' '}
+      <span class="day">{formatDate(iso, { day: 'numeric' })}</span>{' '}
       <span class="year">{formatDate(iso, { year: 'numeric' })}</span>
     </time>
   </p>

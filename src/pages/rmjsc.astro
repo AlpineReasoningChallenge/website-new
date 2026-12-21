@@ -21,13 +21,14 @@ const papers = collections.find((c) => c.id === 'rmjsc')!;
 
 <Base
   title="Rocky Mountain Junior Science Contest (RMJSC)"
-  description={`A free science contest for teams of three in Calgary. The ${nextEvent.edition} RMJSC is on ${longDate}.`}
+  description={`A free science contest for teams of three, grade 10 and under. The ${nextEvent.edition} RMJSC is on ${longDate} at the ${nextEvent.place}.`}
   jsonLd={isNext
     ? {
         '@context': 'https://schema.org',
         '@type': 'Event',
         name: `${rmjsc.name} (RMJSC)`,
-        startDate: nextEvent.isoDate,
+        startDate: nextEvent.starts,
+        endDate: nextEvent.ends,
         eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
         isAccessibleForFree: true,
         url: `${site.url}${rmjsc.href}`,
@@ -118,7 +119,7 @@ const papers = collections.find((c) => c.id === 'rmjsc')!;
     <div class="wrap">
       <div class="section-head">
         <h2 id="rounds-heading">Three rounds</h2>
-        <p>This was the format in {rmjsc.roundsYear}. We’ll post any changes for this year here.</p>
+        <p>The {formatDate(nextEvent.isoDate, { year: 'numeric' })} contest has the same three rounds. The details and times here are from {rmjsc.roundsYear}, so they may change a little.</p>
       </div>
       <Rounds rounds={rmjsc.rounds} />
     </div>
@@ -129,8 +130,8 @@ const papers = collections.find((c) => c.id === 'rmjsc')!;
       <div class="side">
         <h2 id="guide-heading">Study guide</h2>
         <p class="lede">
-          The contest draws mostly on Alberta’s junior high science curriculum. These are the topics from our
-          current guide. It may change before the contest.
+          The contest draws mostly on Alberta’s science curriculum. These are the topics from our current guide,
+          which may change before the contest.
         </p>
         <p><a class="arrow-link" href="/archive/"><span>Practise with past papers</span> <Icon name="arrow" /></a></p>
       </div>
@@ -163,8 +164,8 @@ const papers = collections.find((c) => c.id === 'rmjsc')!;
       <div class="side">
         <h2 id="day-heading">Contest day</h2>
         <p class="lede">
-          {isNext && `This year’s contest runs from ${nextEvent.time}. `}Here is the schedule from
-          {rmjsc.scheduleLabel}, to show how the day goes. Lunch and snacks are free.
+          {isNext && `The ${formatDate(nextEvent.isoDate, { year: 'numeric' })} contest runs from ${nextEvent.time}. `}
+          Here is the schedule from {rmjsc.scheduleLabel}, to show how the day goes. The exact times may change. Lunch and snacks are free.
         </p>
       </div>
       <Timeline items={rmjsc.schedule} label={`Schedule, ${rmjsc.scheduleLabel}`} />

@@ -1,5 +1,7 @@
-// Past papers. These Drive folders were already public on the previous website.
-// To publish the RMJSC archive, paste its public folder link into `link` below.
+// Past papers. Only link folders that open while signed out, and look inside first.
+// Without a link, the page offers an email button instead.
+// To publish the RMJSC archive, paste its public folder link into `link` below. Its 2023 folder
+// had internal planning documents in it on 2026-12-20: take those out before linking it.
 
 export const collections = [
   {
@@ -28,5 +30,6 @@ export const collections = [
   },
 ];
 
-export const classMaterials =
-  'https://drive.google.com/drive/folders/13Uy0aWCZ0nNYqI0gr2AlJpYFR_fr1v_4';
+// The 2023 class handouts. Their folder stopped being public, so it isn't linked. Once it opens
+// while signed out, put its link here.
+export const classMaterials = null as string | null;

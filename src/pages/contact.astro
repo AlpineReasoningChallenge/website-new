@@ -10,7 +10,7 @@ const mail = (to: string, subject: string) => `mailto:${to}?subject=${encodeURIC
 const emails = [
   {
     title: 'Questions about an event or class',
-    text: 'Dates, sign-up, teams, allergies, anything for a parent or teacher.',
+    text: 'Dates, sign-up, teams, allergies, or anything else a parent or teacher wants to know.',
     address: site.email,
     href: mail(site.email, 'Question about ARC'),
   },

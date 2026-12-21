@@ -8,7 +8,7 @@ export const rmjsc = {
   href: '/rmjsc/',
   tagline: 'A hands-on science contest for teams of three.',
   summary:
-    'Teams of three write up a live experiment, design one of their own and take on a written science round, built largely on Alberta’s junior high science curriculum.',
+    'Teams of three write up a live experiment, design one of their own and take on a written science round, built largely on Alberta’s science curriculum.',
   facts: ['Teams of 3', 'Sunday, January 24, 2027', 'Free, lunch and snacks included'],
 
   roundsYear: 2026,
@@ -106,8 +106,24 @@ export const rmjsc = {
       a: 'Anyone in grade 10 or under. The 2027 contest is aimed at grades 7 to 10, and first-timers are welcome.',
     },
     {
+      q: 'How do I register?',
+      a: 'Go to rmjsc.archallenge.org and sign in with a Google account. One person fills out the form for the whole team. Have everyone’s name, email, gender, grade and school ready, plus a parent or emergency contact. Your progress saves, so you can stop and come back.',
+    },
+    {
+      q: 'What if I can’t sign in to register?',
+      a: 'Many school accounts block it, so use a personal or parent’s Google account instead. If you don’t have one, or you’re still stuck, email alpinereasoningcontest@gmail.com.',
+    },
+    {
+      q: 'Is there a limit on spots?',
+      a: 'Yes. Spots are first come, first served, so register early if you can.',
+    },
+    {
       q: 'Can I sign up without a team?',
       a: 'Yes. Teams have three people. If you sign up alone or as a pair, we do our best to find you a team. If you have a team, one person registers everyone.',
+    },
+    {
+      q: 'Where do we go on the day?',
+      a: 'The contest is at the University of Calgary. We will email registered teams to confirm the room.',
     },
     {
       q: 'Do I need to memorize formulas?',

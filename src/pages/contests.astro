@@ -5,7 +5,7 @@ import PageHero from '../components/PageHero.astro';
 import NextEvent from '../components/NextEvent.astro';
 import Icon from '../components/Icon.astro';
 import { rmjsc, sst } from '../data/contests';
-import { site } from '../data/site';
+import { site, nextEvent } from '../data/site';
 
 import teamWorking from '../assets/photos/rmjsc-team-working.jpg';
 import hallTimer from '../assets/photos/triathlon-2026-timer.jpg';
@@ -43,6 +43,7 @@ const compare = [
 <Base
   title="Contests"
   description="ARC’s free team contests in Calgary: the Rocky Mountain Junior Science Contest and the Summit STEM Triathlon."
+  cta={nextEvent.registration.status !== 'open'}
 >
   <PageHero
     title="Contests"

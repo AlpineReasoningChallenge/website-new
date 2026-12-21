@@ -27,7 +27,8 @@ const event = {
   '@context': 'https://schema.org',
   '@type': 'Event',
   name: `${nextEvent.name} (${nextEvent.shortName})`,
-  startDate: nextEvent.isoDate,
+  startDate: nextEvent.starts,
+  endDate: nextEvent.ends,
   eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
   isAccessibleForFree: true,
   location: {

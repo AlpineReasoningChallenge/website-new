@@ -56,13 +56,14 @@ Turn on Cloudflare Web Analytics for the domain if visitor counts are wanted. It
 - **Team and alumni:** for `/about/`. For each person: name, role and, if they like, school, a
   photo and a bio of 30 to 50 words, with their permission (a parent's too for minors). Until
   the lists in `src/data/team.ts` have people in them, the published page leaves both out.
-- **Supporters:** who may be listed (CNOOC and ABCRC were not on the old site), and logo files
+- **Supporters:** who may be listed (CNOOC was on neither the old site nor the 2027 sign-up page), and logo files
   for anyone who gave $250 or more.
 - **Sponsorship levels:** confirm they can be public. They are from the sponsorship package.
 - **Emails:** `info@` and `sponsor@archallenge.org` are used. Check both still forward.
 - **Discord:** pick one permanent invite.
-- **Past papers:** the Triathlon and 2023 class folders were public on the old site. Add the
-  public RMJSC folder link if it should be linked.
+- **Past papers:** the Triathlon folder is public and linked. The RMJSC folder is public (the
+  sign-up page links it), but its 2023 folder holds internal planning documents. Take them out,
+  then add the link in `src/data/archive.ts`. The 2023 class folder is no longer public.
 - **Donations:** how people can give. The site says to email. ARC is not a registered charity,
   so no tax receipts.
 - **Phone number:** the old site listed one. It is not on the new site.

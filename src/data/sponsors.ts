@@ -1,4 +1,5 @@
-// Past and present supporters, from ARC's previous website and records.
+// Past and present supporters, from ARC's previous website, records and the
+// RMJSC 2027 sign-up page.
 // Sponsors at $250 or more are promised a logo on this site: add `logo: '/sponsors/name.svg'`
 // (put the file in public/sponsors/) and it replaces the name.
 
@@ -6,6 +7,9 @@ export type Supporter = { name: string; url?: string; logo?: string };
 
 export const supporters: Supporter[] = [
   { name: 'Kiwanis International', url: 'https://www.kiwanis.org/' },
+  { name: 'Walmart.org', url: 'https://walmart.org/' },
+  { name: 'Cenovus Energy', url: 'https://www.cenovus.com/' },
+  { name: 'Mount Royal University', url: 'https://www.mtroyal.ca/' },
   { name: 'CNOOC' },
   { name: 'ABCRC' },
   { name: 'World Health Institute', url: 'https://www.worldhealthinstitute.org/' },

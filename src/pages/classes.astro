@@ -17,7 +17,7 @@ const sessions = [
 
 <Base
   title="Classes and workshops"
-  description="Free STEM classes and contest-day workshops taught by ARC students in Calgary, with materials from past classes."
+  description="Free STEM classes and contest-day workshops taught by ARC students in Calgary, and what past classes covered."
 >
   <PageHero
     title="Classes and workshops"
@@ -100,11 +100,17 @@ const sessions = [
           </table>
         </div>
         <p class="materials">
-          <a class="button button-line" href={classMaterials}>
-            Open the course materials <Icon name="external" />
-          </a>
+          {classMaterials ? (
+            <a class="button button-line" href={classMaterials}>
+              Open the course materials <Icon name="external" />
+            </a>
+          ) : (
+            <a class="button button-line" href={`mailto:${site.email}?subject=Class%20handouts`}>
+              Ask us for the handouts <Icon name="mail" />
+            </a>
+          )}
         </p>
-        <p class="note">The Google Drive folder has the algebra, number theory and combinatorics handouts.</p>
+        <p class="note">There are handouts for algebra, number theory and combinatorics.</p>
       </article>
     </div>
   </section>

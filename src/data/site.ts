@@ -42,6 +42,9 @@ export const nextEvent = {
   about:
     'RMJSC is a one-day, hands-on science contest. In teams of three, you’ll write up a live experiment, design one of your own and work through a round of science questions. You don’t need to know everything, and first-timers are welcome.',
   isoDate: '2027-01-24',
+  // For search engines: the same times as `time`, with Calgary’s winter offset.
+  starts: '2027-01-24T10:00:00-07:00',
+  ends: '2027-01-24T16:00:00-07:00',
   time: '10:00 AM to 4:00 PM',
   place: 'University of Calgary',
   grades: 'Grade 10 and under',
@@ -82,7 +85,7 @@ export const faq = [
   },
   {
     q: 'Where are events held?',
-    a: 'In Calgary. Past in-person contests were held at the University of Calgary. We post each venue once it is booked.',
+    a: 'In Calgary. The next science contest is at the University of Calgary, where our past in-person contests were held. We post each venue once it is booked.',
   },
   {
     q: 'What about allergies or dietary needs?',
