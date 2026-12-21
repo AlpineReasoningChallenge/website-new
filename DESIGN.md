@@ -47,7 +47,9 @@ executive director has the first row, with the words beside the photo. Everyone 
 across (three if four would leave one person alone on the last row), three below 68rem, two below
 50rem. The split by department is commented out in `about.astro` until the team is larger. On
 phones each person is a row (small photo beside the name, bio underneath), because two across
-leaves about 20 characters a line. Alumni are more compact, with small round photos. Every bio
+leaves about 20 characters a line. Alumni get cards with small round photos: two
+to a row for people with a bio, then three to a row for the rest. Keep the cards: loose on the
+background, their uneven bios read as a clump. Every bio
 shows in full: never cut one short or hide it behind hover. Long achievement lists go behind a
 "Notable achievements" button. Whatever someone leaves out isn't shown; without a photo they get
 their initials. The sample bio must never reach a published build.

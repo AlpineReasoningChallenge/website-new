@@ -67,7 +67,8 @@ export const roster: Member[] = [
   { name: 'Emer Geng', role: 'Executive', ...waiting },
 ];
 
-// From the "Our Team" page of the previous website.
+// From the "Our Team" page of the previous website. On wide screens they sit two to a row, so people
+// with bios of about the same length are next to each other.
 export const alumni: Person[] = [
   {
     name: 'Luotong Shi',
@@ -76,6 +77,14 @@ export const alumni: Person[] = [
     photo: 'luotong-shi.jpg',
     bio: 'Professional water drinker and future basket weaver.',
     links: [{ on: 'instagram', href: 'https://www.instagram.com/pinezy_/' }],
+  },
+  {
+    name: 'Jack Nie',
+    role: 'Content Writer',
+    school: 'Western Canada High School',
+    photo: 'jack-nie.jpg',
+    bio: 'A description will be added once a relevant and significant achievement has been accomplished.',
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/jack.j.h' }],
   },
   {
     name: 'Michael Zheng',
@@ -126,12 +135,18 @@ export const alumni: Person[] = [
     links: [{ on: 'instagram', href: 'https://www.instagram.com/_galoistorrent/' }],
   },
   {
-    name: 'Jack Nie',
-    role: 'Content Writer',
+    name: 'Daniella Ling',
+    role: 'Outreach Director',
     school: 'Western Canada High School',
-    photo: 'jack-nie.jpg',
-    bio: 'A description will be added once a relevant and significant achievement has been accomplished.',
-    links: [{ on: 'instagram', href: 'https://www.instagram.com/jack.j.h' }],
+    photo: 'daniella-ling.jpg',
+    bio: 'Daniella has a keen interest in math, chemistry, and biology. Outside of academics, she enjoys reading, making art, and building puzzles.',
+    achievements: [
+      'AIME 2024 Qualifier',
+      '2024 CBO Bronze Medalist',
+      '2025 BBO Gold Medalist',
+      'Published research on dissociative identity disorder and adverse childhood experiences',
+    ],
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/danniiling/' }],
   },
   {
     name: 'Edward Xue',
@@ -154,20 +169,6 @@ export const alumni: Person[] = [
     photo: 'albert-he.jpg',
     bio: 'Hey, I’m Albert, and I’m a regular guy. In fact, we’re probably pretty similar; we share over 99.9% of our DNA, so if you want to know about me, you can get most of the way there simply by turning inward! Then again, we also share about half our genes with a banana, so that’ll probably work too. 🙂',
     links: [{ on: 'instagram', href: 'https://www.instagram.com/albert522_2/' }],
-  },
-  {
-    name: 'Daniella Ling',
-    role: 'Outreach Director',
-    school: 'Western Canada High School',
-    photo: 'daniella-ling.jpg',
-    bio: 'Daniella has a keen interest in math, chemistry, and biology. Outside of academics, she enjoys reading, making art, and building puzzles.',
-    achievements: [
-      'AIME 2024 Qualifier',
-      '2024 CBO Bronze Medalist',
-      '2025 BBO Gold Medalist',
-      'Published research on dissociative identity disorder and adverse childhood experiences',
-    ],
-    links: [{ on: 'instagram', href: 'https://www.instagram.com/danniiling/' }],
   },
   { name: 'Annika Gupta', role: 'Outreach', school: 'Louis Riel School', photo: 'annika-gupta.jpg' },
   { name: 'Klaire Xiao', role: 'Outreach', school: 'Louis Riel School', photo: 'klaire-xiao.jpg' },
