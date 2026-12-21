@@ -84,5 +84,13 @@ const logos: Partial<Record<Link['on'], string>> = {
   svg {
     width: 1.25rem;
     height: 1.25rem;
+    transition: translate var(--dur-fast) var(--ease-out);
+  }
+
+  /* Only the logo moves, not its box, so it can't slip out from under the pointer. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    a:hover svg {
+      translate: 0 -4px;
+    }
   }
 </style>

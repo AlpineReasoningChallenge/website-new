@@ -42,7 +42,8 @@ the card's height changes on wide screens, adjust `bottom` on `.hero-surface` in
 the mountains' base still tucks just behind it. Sign-up links open in a new tab (`newTab` in
 `site.ts`).
 
-**People** (`People.astro`, on About): the team is a grid of tall photos with no card boxes: four
+**People** (`People.astro`, on About): the team is a grid of tall photos with no card boxes. The
+executive director has the first row, with the words beside the photo. Everyone else is four
 across (three if four would leave one person alone on the last row), three below 68rem, two below
 50rem. The split by department is commented out in `about.astro` until the team is larger. On
 phones each person is a row (small photo beside the name, bio underneath), because two across
