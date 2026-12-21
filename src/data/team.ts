@@ -67,8 +67,8 @@ export const roster: Member[] = [
   { name: 'Emer Geng', role: 'Executive', ...waiting },
 ];
 
-// From the "Our Team" page of the previous website. On wide screens they sit two to a row, so people
-// with bios of about the same length are next to each other.
+// From the "Our Team" page of the previous website. On wide screens they sit two to a row, in
+// this order.
 export const alumni: Person[] = [
   {
     name: 'Luotong Shi',
@@ -77,27 +77,6 @@ export const alumni: Person[] = [
     photo: 'luotong-shi.jpg',
     bio: 'Professional water drinker and future basket weaver.',
     links: [{ on: 'instagram', href: 'https://www.instagram.com/pinezy_/' }],
-  },
-  {
-    name: 'Jack Nie',
-    role: 'Content Writer',
-    school: 'Western Canada High School',
-    photo: 'jack-nie.jpg',
-    bio: 'A description will be added once a relevant and significant achievement has been accomplished.',
-    links: [{ on: 'instagram', href: 'https://www.instagram.com/jack.j.h' }],
-  },
-  {
-    name: 'Michael Zheng',
-    role: 'Technical',
-    school: 'Western Canada High School',
-    photo: 'michael-zheng.jpg',
-    bio: 'Michael enjoys programming, making his creations publicly online in the hopes that someone else can fix them. He prefers reading over fixing his creations.',
-    achievements: [
-      'Semifinalists @ 2025 Wharton High School Data Science Competition',
-      'Judges’ Award @ One World-UC Berk. Robotics Signature Event (3rd in Canada for TrueSkill)',
-      'Developer of AmogOS and Pi-Apps, which have a combined 500k+ downloads',
-    ],
-    links: [{ on: 'website', href: 'https://nooz.dev' }],
   },
   {
     name: 'Maxwell Li',
@@ -114,6 +93,27 @@ export const alumni: Person[] = [
       'Participates in numerous student advisory boards for transnational corporations and worked as a student ambassador to the REC Foundation in 2024',
     ],
     links: [{ on: 'instagram', href: 'https://www.instagram.com/maxwell.li.8/' }],
+  },
+  {
+    name: 'Michael Zheng',
+    role: 'Technical',
+    school: 'Western Canada High School',
+    photo: 'michael-zheng.jpg',
+    bio: 'Michael enjoys programming, making his creations publicly online in the hopes that someone else can fix them. He prefers reading over fixing his creations.',
+    achievements: [
+      'Semifinalists @ 2025 Wharton High School Data Science Competition',
+      'Judges’ Award @ One World-UC Berk. Robotics Signature Event (3rd in Canada for TrueSkill)',
+      'Developer of AmogOS and Pi-Apps, which have a combined 500k+ downloads',
+    ],
+    links: [{ on: 'website', href: 'https://nooz.dev' }],
+  },
+  {
+    name: 'Jack Nie',
+    role: 'Content Writer',
+    school: 'Western Canada High School',
+    photo: 'jack-nie.jpg',
+    bio: 'A description will be added once a relevant and significant achievement has been accomplished.',
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/jack.j.h' }],
   },
   {
     name: 'Jimmy Yuan',
