@@ -58,7 +58,7 @@ export const roster: Member[] = [
     ],
   },
   { name: 'Justin Yang', role: 'Outreach Liaison', ...waiting },
-  { name: 'Raymond Ma', role: 'Social Media Manager, Executive', ...waiting },
+  { name: 'Raymond Ma', role: 'Executive', ...waiting },
   { name: 'Jayden Lam', role: 'Executive', ...waiting },
   { name: 'Kevin Kan', role: 'Executive', ...waiting },
   { name: 'Siddhant Arora', role: 'Executive', ...waiting },
