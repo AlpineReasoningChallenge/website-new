@@ -107,11 +107,13 @@ export const rmjsc = {
     },
     {
       q: 'How do I register?',
-      a: 'Go to rmjsc.archallenge.org and sign in with a Google account. One person fills out the form for the whole team. Have everyone’s name, email, gender, grade and school ready, plus a parent or emergency contact. Your progress saves, so you can stop and come back.',
+      a: 'Sign in on our registration site with a Google account. One person fills out the form for the whole team. Have everyone’s name, email, gender, grade and school ready, plus a parent or emergency contact. Your progress saves, so you can stop and come back.',
+      link: { label: 'Register at rmjsc.archallenge.org', href: 'https://rmjsc.archallenge.org/' },
     },
     {
       q: 'What if I can’t sign in to register?',
-      a: 'Many school accounts block it, so use a personal or parent’s Google account instead. If you don’t have one, or you’re still stuck, email alpinereasoningcontest@gmail.com.',
+      a: 'Many school accounts block it, so use a personal or parent’s Google account instead. If you don’t have one, or you’re still stuck, email us.',
+      link: { label: 'alpinereasoningcontest@gmail.com', href: 'mailto:alpinereasoningcontest@gmail.com' },
     },
     {
       q: 'Is there a limit on spots?',

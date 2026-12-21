@@ -81,7 +81,8 @@ const papers = collections.find((c) => c.id === 'rmjsc')!;
             <div>
               <dt>Date</dt>
               <dd>
-                {longDate}, {nextEvent.time}
+                {longDate}
+                <span class="line">{nextEvent.time}</span>
                 <span class="count" data-countdown={nextEvent.isoDate} hidden />
               </dd>
             </div>
@@ -99,7 +100,10 @@ const papers = collections.find((c) => c.id === 'rmjsc')!;
             </div>
             <div>
               <dt>Who</dt>
-              <dd>{nextEvent.who}</dd>
+              <dd>
+                {nextEvent.grades}
+                <span class="line">{nextEvent.aimedAt}</span>
+              </dd>
             </div>
             <div>
               <dt>Sign-up</dt>
@@ -236,6 +240,10 @@ const papers = collections.find((c) => c.id === 'rmjsc')!;
     color: var(--ink);
     font-weight: 650;
     line-height: 1.45;
+  }
+
+  .line {
+    display: block;
   }
 
   .count {

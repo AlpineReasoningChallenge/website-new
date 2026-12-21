@@ -48,7 +48,7 @@ export const nextEvent = {
   time: '10:00 AM to 4:00 PM',
   place: 'University of Calgary',
   grades: 'Grade 10 and under',
-  who: 'Grade 10 and under. Aimed at grades 7 to 10.',
+  aimedAt: 'Aimed at grades 7 to 10',
   team: 'Teams of 3',
   cost: 'Free, lunch and snacks included',
   registration: { status: 'open', url: 'https://rmjsc.archallenge.org/' } as Registration,
@@ -62,7 +62,21 @@ export function formatDate(iso: string, options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', ...options }).format(new Date(`${iso}T00:00:00Z`));
 }
 
-export const faq = [
+const reg = nextEvent.registration;
+
+type Question = { q: string; a: string; link?: { label: string; href: string } };
+
+export const faq: Question[] = [
+  // Only while sign-up is open.
+  ...(reg.status === 'open'
+    ? [
+        {
+          q: 'How do we sign up for the next contest?',
+          a: `Registration for the ${nextEvent.name} is open now. One person fills out the form for the whole team, and spots are first come, first served.`,
+          link: { label: `Register for ${nextEvent.shortName}`, href: reg.url },
+        },
+      ]
+    : []),
   {
     q: 'Does it cost anything?',
     a: 'No. ARC contests and classes are free, and in-person contests include lunch. Sponsors and donors cover the costs.',
