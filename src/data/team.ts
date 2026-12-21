@@ -95,6 +95,14 @@ export const alumni: Person[] = [
     links: [{ on: 'instagram', href: 'https://www.instagram.com/maxwell.li.8/' }],
   },
   {
+    name: 'Jack Nie',
+    role: 'Content Writer',
+    school: 'Western Canada High School',
+    photo: 'jack-nie.jpg',
+    bio: 'A description will be added once a relevant and significant achievement has been accomplished.',
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/jack.j.h' }],
+  },
+  {
     name: 'Michael Zheng',
     role: 'Technical',
     school: 'Western Canada High School',
@@ -106,14 +114,6 @@ export const alumni: Person[] = [
       'Developer of AmogOS and Pi-Apps, which have a combined 500k+ downloads',
     ],
     links: [{ on: 'website', href: 'https://nooz.dev' }],
-  },
-  {
-    name: 'Jack Nie',
-    role: 'Content Writer',
-    school: 'Western Canada High School',
-    photo: 'jack-nie.jpg',
-    bio: 'A description will be added once a relevant and significant achievement has been accomplished.',
-    links: [{ on: 'instagram', href: 'https://www.instagram.com/jack.j.h' }],
   },
   {
     name: 'Jimmy Yuan',
@@ -135,20 +135,6 @@ export const alumni: Person[] = [
     links: [{ on: 'instagram', href: 'https://www.instagram.com/_galoistorrent/' }],
   },
   {
-    name: 'Daniella Ling',
-    role: 'Outreach Director',
-    school: 'Western Canada High School',
-    photo: 'daniella-ling.jpg',
-    bio: 'Daniella has a keen interest in math, chemistry, and biology. Outside of academics, she enjoys reading, making art, and building puzzles.',
-    achievements: [
-      'AIME 2024 Qualifier',
-      '2024 CBO Bronze Medalist',
-      '2025 BBO Gold Medalist',
-      'Published research on dissociative identity disorder and adverse childhood experiences',
-    ],
-    links: [{ on: 'instagram', href: 'https://www.instagram.com/danniiling/' }],
-  },
-  {
     name: 'Edward Xue',
     role: 'Content Writer',
     school: 'Western Canada High School',
@@ -161,6 +147,20 @@ export const alumni: Person[] = [
       'Participates in national math contests, achieved 10+ provincial/national awards',
     ],
     links: [{ on: 'discord', href: 'https://discord.com/users/687838064084910125' }],
+  },
+  {
+    name: 'Daniella Ling',
+    role: 'Outreach Director',
+    school: 'Western Canada High School',
+    photo: 'daniella-ling.jpg',
+    bio: 'Daniella has a keen interest in math, chemistry, and biology. Outside of academics, she enjoys reading, making art, and building puzzles.',
+    achievements: [
+      'AIME 2024 Qualifier',
+      '2024 CBO Bronze Medalist',
+      '2025 BBO Gold Medalist',
+      'Published research on dissociative identity disorder and adverse childhood experiences',
+    ],
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/danniiling/' }],
   },
   {
     name: 'Albert He',
