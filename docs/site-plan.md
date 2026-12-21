@@ -61,9 +61,8 @@ Turn on Cloudflare Web Analytics for the domain if visitor counts are wanted. It
 - **Sponsorship levels:** confirm they can be public. They are from the sponsorship package.
 - **Emails:** `info@` and `sponsor@archallenge.org` are used. Check both still forward.
 - **Discord:** pick one permanent invite.
-- **Past papers:** the Triathlon folder is public and linked. The RMJSC folder is public (the
-  sign-up page links it), but its 2023 folder holds internal planning documents. Take them out,
-  then add the link in `src/data/archive.ts`. The 2023 class folder is no longer public.
+- **Past papers:** both contests' folders are public and linked. The 2023 class folder is no
+  longer public, so `classMaterials` in `src/data/archive.ts` is empty.
 - **Donations:** how people can give. The site says to email. ARC is not a registered charity,
   so no tax receipts.
 - **Phone number:** the old site listed one. It is not on the new site.

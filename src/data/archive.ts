@@ -1,7 +1,5 @@
 // Past papers. Only link folders that open while signed out, and look inside first.
 // Without a link, the page offers an email button instead.
-// To publish the RMJSC archive, paste its public folder link into `link` below. Its 2023 folder
-// had internal planning documents in it on 2026-12-20: take those out before linking it.
 
 export const collections = [
   {
@@ -18,7 +16,7 @@ export const collections = [
     id: 'rmjsc',
     contest: 'Rocky Mountain Junior Science Contest',
     years: '2020 to 2025',
-    link: null as string | null,
+    link: 'https://drive.google.com/drive/folders/13YdOc6LRi6c_GIhOoq75chsUyvY1epQR' as string | null,
     editions: [
       { year: '2025', rounds: ['Full paper, with solutions'] },
       { year: '2024', rounds: ['Knockout', 'Practical', 'Design'] },
