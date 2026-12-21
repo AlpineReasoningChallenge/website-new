@@ -5,6 +5,7 @@
 export type Supporter = { name: string; url?: string; logo?: string };
 
 export const supporters: Supporter[] = [
+  { name: 'Kiwanis International', url: 'https://www.kiwanis.org/' },
   { name: 'CNOOC' },
   { name: 'ABCRC' },
   { name: 'World Health Institute', url: 'https://www.worldhealthinstitute.org/' },
