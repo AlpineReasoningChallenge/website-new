@@ -42,13 +42,17 @@ the card's height changes on wide screens, adjust `bottom` on `.hero-surface` in
 the mountains' base still tucks just behind it. Sign-up links open in a new tab (`newTab` in
 `site.ts`).
 
-**People** (`People.astro`, on About): the team is a grid of tall photos with no card boxes,
-grouped under headings: four across, three below 68rem, two below 50rem. On phones each person is
-a row (small photo beside the name, bio underneath), because two across leaves about 20
-characters a line. Alumni are more compact, with small round photos. Every bio shows in full:
-never cut one short or hide it behind hover. Whatever someone leaves out isn't shown; without a
-photo they get their initials. Stand-ins (`team-samples.ts`) must stay obviously fake and never
-reach a published build.
+**People** (`People.astro`, on About): the team is a grid of tall photos with no card boxes: four
+across (three if four would leave one person alone on the last row), three below 68rem, two below
+50rem. The split by department is commented out in `about.astro` until the team is larger. On
+phones each person is a row (small photo beside the name, bio underneath), because two across
+leaves about 20 characters a line. Alumni are more compact, with small round photos. Every bio
+shows in full: never cut one short or hide it behind hover. Long achievement lists go behind a
+"Notable achievements" button. Whatever someone leaves out isn't shown; without a photo they get
+their initials. The sample bio must never reach a published build.
+
+**Profile links** (`ProfileLinks.astro`): the platforms' own logo shapes in one ink colour, turning
+teal on hover. They open in a new tab.
 
 **Icons:** the owner's choice is the old website's icon. `public/favicon.ico` is that file
 unchanged (16 to 256 px): the logo's night sky, where the main peak stands in for the A before

@@ -48,7 +48,7 @@ Old Wix addresses are redirected in `public/_redirects`.
 | `contests.ts` | RMJSC and Triathlon: rounds, schedules, study guide, history, FAQ |
 | `sponsors.ts` | Supporters and sponsorship levels |
 | `team.ts` | The team, alumni and departments |
-| `team-samples.ts` | Stand-ins for the team and alumni, shown only with `npm run dev` |
+| `team-samples.ts` | Fillers for a missing photo or bio on the team |
 | `archive.ts` | Past-paper links and what each year contains |
 
 Elsewhere: `src/components/` (header, footer and shared pieces), `src/styles/` (colours, type,
@@ -82,15 +82,15 @@ The home page, contest page, header and page-bottom buttons all switch to "Regis
 The dates and countdown are worked out from `isoDate`. Also update the "Next date" row in
 `contests.astro` and the contest's `facts` in `contests.ts`.
 
-**Show the team and alumni:** add people to `roster` or `alumni` in `src/data/team.ts`. The top
-of that file shows what an entry looks like. Each section appears on the published site as soon
-as its list has someone in it. Until then, `npm run dev` shows stand-ins, so you can see the
-layout.
+**Edit the team and alumni:** change `roster` or `alumni` in `src/data/team.ts`. The top of that
+file shows what an entry looks like. Someone with no bio yet has a filler: a sample bio with
+`npm run dev`, and "Bio coming soon." on the published site. Replace `...waiting` in their entry
+with their own `photo` and `bio`.
 
 - Get each person's OK first, and a parent's too for anyone under 18. This repository is public,
   so what you add stays in its history even if you remove it later.
-- Bios are 30 to 50 words, with no contact details or social media handles. They all show in
-  full.
+- Bios are 30 to 50 words, and all show in full. Profile links go in `links`, only with their OK.
+  No personal email addresses or phone numbers.
 - Photos go in `src/assets/team/`: portraits about 4:5, at least 1,000 pixels wide, on a plain
   background. **Remove location and camera details first.** The published site drops them, but
   the file in the repository keeps them.
