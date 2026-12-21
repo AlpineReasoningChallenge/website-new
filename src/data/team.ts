@@ -72,6 +72,8 @@ export const roster: Member[] = [
       'USACO Gold',
       'CCC Senior Group III',
       'AHSMC Honourable Mention, top 20 in Alberta',
+      'AI research accepted to Bench2Evidence, an AAAI-27 Bridge Program',
+      '2 hackathon wins, competing against post-secondary students',
     ],
   },
   { name: 'Kevin Cui', role: 'Executive', ...waiting },
