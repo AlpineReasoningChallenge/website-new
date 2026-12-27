@@ -58,7 +58,20 @@ export const roster: Member[] = [
     ],
   },
   { name: 'Justin Yang', role: 'Outreach Liaison', ...waiting },
-  { name: 'Raymond Ma', role: 'Executive', ...waiting },
+  {
+    name: 'Raymond Ma',
+    role: 'Executive',
+    photo: SAMPLE_PHOTO,
+    bio: 'Raymond is a Grade 11 student at Sir Winston Churchill High School. He likes math and enjoys participating in math contests. In his free time, he plays piano and competes in badminton tournaments.',
+    achievements: [
+      '2027 AIME qualifier',
+      'Cayley Contest school champion',
+      '15+ other math contest awards',
+      '10+ badminton medals, ranked 22nd in Alberta',
+      'RCM Level 10 piano, 5+ exams with honours',
+    ],
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/ruii.ze/' }],
+  },
   { name: 'Jayden Lam', role: 'Executive', photo: 'jayden-lam.jpg', bio: 'Jayden is a grade 11 Sir Winston Churchill student' },
   { name: 'Kevin Kan', role: 'Executive', ...waiting },
   {
