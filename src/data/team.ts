@@ -91,7 +91,18 @@ export const roster: Member[] = [
     links: [{ on: 'website', href: 'https://www.siddhantarora.ink/' }],
   },
   { name: 'Kevin Cui', role: 'Executive', ...waiting },
-  { name: 'Tony Wangshou', role: 'Executive', ...waiting },
+  {
+    name: 'Tony Wangshou',
+    role: 'Executive',
+    photo: SAMPLE_PHOTO,
+    bio: 'Tony is a Grade 11 student at Sir Winston Churchill High School. He enjoys mathematics and math contests, and is a two-time AIME qualifier. In his free time, he plays badminton recreationally for fun and enjoys playing piano.',
+    achievements: [
+      '2x AIME qualifier',
+      'AMC 10A Top 5%',
+      '10+ math contest awards',
+    ],
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/tonyw.yyc/' }],
+  },
   { name: 'Emer Geng', role: 'Executive', ...waiting },
 ];
 
