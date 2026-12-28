@@ -72,7 +72,20 @@ export const roster: Member[] = [
     ],
     links: [{ on: 'instagram', href: 'https://www.instagram.com/ruii.ze/' }],
   },
-  { name: 'Jayden Lam', role: 'Executive', photo: 'jayden-lam.jpg', bio: 'Jayden is a grade 11 Sir Winston Churchill student' },
+  {
+    name: 'Jayden Lam',
+    role: 'Executive',
+    photo: 'jayden-lam.jpg',
+    bio: 'Jayden is a Grade 11 student at Sir Winston Churchill High School. He enjoys mathematics and science contests, and is largely self-taught in calculus, working through difficult problems in stochastic calculus and partial differential equations. He has volunteered at the YMCA to help bring accessible math programs to youth.',
+    achievements: [
+      'AHSMC Part II qualifier',
+      'Calgary Junior Math Contest Top 50',
+      'Canada Jay Mathematical Competition Performance with Honours',
+      'Youth Science Fair Silver Award',
+      '100+ hours of STEM tutoring services',
+    ],
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/illuminav2/' }],
+  },
   { name: 'Kevin Kan', role: 'Executive', ...waiting },
   {
     name: 'Siddhant Arora',
