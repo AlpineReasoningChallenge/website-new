@@ -84,8 +84,8 @@ The dates and countdown are worked out from `isoDate`. Also update the "Next dat
 `contests.astro` and the contest's `facts` in `contests.ts`.
 
 **Edit the team and alumni:** change `roster` or `alumni` in `src/data/team.ts`. The top of that
-file shows what an entry looks like. Someone with no bio yet has a filler: a sample bio with
-`npm run dev`, and "Bio coming soon." on the published site. Replace `...waiting` in their entry
+file shows what an entry looks like. Someone with no bio yet has a filler that says
+so. Replace `...waiting` in their entry
 with their own `photo` and `bio`.
 
 - Get each person's OK first, and a parent's too for anyone under 18. This repository is public,

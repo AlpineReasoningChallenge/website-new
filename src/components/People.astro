@@ -73,7 +73,7 @@ const sizes = compact
           </div>
           {hasBio(person) && (
             <div class="bio">
-              {person.bio && <p>{person.bio === SAMPLE_BIO ? sampleBio : person.bio}</p>}
+              {person.bio && <p>{person.bio === SAMPLE_BIO ? sampleBio(person.name) : person.bio}</p>}
               {person.achievements && (
                 <details>
                   <summary>

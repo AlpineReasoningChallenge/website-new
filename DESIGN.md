@@ -56,7 +56,7 @@ to a row for people with a bio, then three to a row for the rest. Keep the cards
 background, their uneven bios read as a clump. Every bio
 shows in full: never cut one short or hide it behind hover. Long achievement lists go behind a
 "Notable achievements" button. Whatever someone leaves out isn't shown; without a photo they get
-their initials. The sample bio must never reach a published build.
+their initials.
 
 **Profile links** (`ProfileLinks.astro`): the platforms' own logo shapes in one ink colour, turning
 teal on hover. They open in a new tab.
