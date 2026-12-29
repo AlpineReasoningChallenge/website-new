@@ -71,7 +71,12 @@ export const roster: Member[] = [
       { on: 'instagram', href: 'https://www.instagram.com/thepeeps191/' },
     ],
   },
-  { name: 'Justin Yang', role: 'Outreach Liaison', ...waiting },
+  {
+    name: 'Justin Yang',
+    role: 'Outreach Liaison',
+    ...waiting,
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/blobbyblobberblob/' }],
+  },
   {
     name: 'Raymond Ma',
     role: 'Executive',
