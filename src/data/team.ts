@@ -261,7 +261,13 @@ export const alumni: Person[] = [
   { name: 'Annika Gupta', role: 'Outreach', school: 'Louis Riel School', photo: 'annika-gupta.jpg' },
   { name: 'Klaire Xiao', role: 'Outreach', school: 'Louis Riel School', photo: 'klaire-xiao.jpg' },
   { name: 'Mindy Liang', role: 'Outreach', school: 'Western Canada High School', photo: 'mindy-liang.jpg' },
-  { name: 'Carrie Ma', role: 'Marketing Director', school: 'Westmount Charter High School', photo: 'carrie-ma.jpg' },
+  {
+    name: 'Carrie Ma',
+    role: 'Marketing Director',
+    school: 'University of Toronto',
+    photo: 'carrie-ma.jpg',
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/cocoarie.m/' }],
+  },
   { name: 'Sarah Wei', role: 'Marketing', school: 'Western Canada High School', photo: 'sarah-wei.jpg' },
   { name: 'Sachika Karthikeyan', role: 'Marketing', school: 'Louis Riel School', photo: 'sachika-karthikeyan.jpg' },
 ];
