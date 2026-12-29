@@ -188,7 +188,7 @@ export const alumni: Person[] = [
     photo: 'jimmy-yuan.jpg',
     bio: 'Jimmy is studying math and physics at the University of Toronto. Too many calculation errors, too many wrong notes, too many disqualifications.',
     achievements: [
-      '3-time AIME qualifier (2022, 2023, 2024 AIME)',
+      '5-time AIME qualifier (2022 to 2026)',
       'Gauss 2022 perfect scorer',
       'CMO 2024 contestant',
       'Canada IMO Training Camp 2024 attendee',
