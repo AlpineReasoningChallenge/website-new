@@ -168,15 +168,18 @@ export const alumni: Person[] = [
   {
     name: 'Michael Zheng',
     role: 'Technical',
-    school: 'Western Canada High School',
+    school: 'University of Washington',
     photo: 'michael-zheng.jpg',
-    bio: 'Michael enjoys programming, making his creations publicly online in the hopes that someone else can fix them. He prefers reading over fixing his creations.',
+    bio: 'Michael is at the University of Washington in Seattle, intending Electrical and Computer Engineering. He enjoys programming, making his creations publicly online in the hopes that someone else can fix them. He prefers reading over fixing his creations.',
     achievements: [
       'Semifinalists @ 2025 Wharton High School Data Science Competition',
       'Judges’ Award @ One World-UC Berk. Robotics Signature Event (3rd in Canada for TrueSkill)',
       'Developer of AmogOS and Pi-Apps, which have a combined 500k+ downloads',
     ],
-    links: [{ on: 'website', href: 'https://nooz.dev' }],
+    links: [
+      { on: 'website', href: 'https://nooz.dev' },
+      { on: 'github', href: 'https://github.com/NoozAbooz' },
+    ],
   },
   {
     name: 'Jimmy Yuan',
