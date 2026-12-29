@@ -100,7 +100,7 @@ export const faq: Question[] = [
   },
   {
     q: 'Where are events held?',
-    a: 'In Calgary. The next science contest is at the University of Calgary, where our past in-person contests were held. We post each venue once it is booked.',
+    a: 'In Calgary. The next science contest is at the University of Calgary, where our past in-person contests were held. Some future events will also be at Mount Royal University. We post each venue once it is booked.',
   },
   {
     q: 'What about allergies or dietary needs?',
