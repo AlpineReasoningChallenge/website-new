@@ -106,7 +106,7 @@ export const roster: Member[] = [
     bio: 'Siddhant is a junior at Westmount Charter School in Calgary, Canada. He enjoys spending time thinking deeply about abstract math and computer science problems. Conducting AI research is something he has been fascinated with and pursues. In his free time, he enjoys playing soccer and watching K-dramas.',
     achievements: [
       'Codeforces Candidate Master',
-      'AIME qualifier',
+      '2027 AIME qualifier',
       'USACO Gold',
       'CCC Senior Group III',
       'AHSMC Honourable Mention, top 20 in Alberta',
