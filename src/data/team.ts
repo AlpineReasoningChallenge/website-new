@@ -72,12 +72,6 @@ export const roster: Member[] = [
     ],
   },
   {
-    name: 'Justin Yang',
-    role: 'Outreach Liaison',
-    ...waiting,
-    links: [{ on: 'instagram', href: 'https://www.instagram.com/blobbyblobberblob/' }],
-  },
-  {
     name: 'Raymond Ma',
     role: 'Executive',
     photo: SAMPLE_PHOTO,
@@ -104,6 +98,12 @@ export const roster: Member[] = [
       '100+ hours of STEM tutoring services',
     ],
     links: [{ on: 'instagram', href: 'https://www.instagram.com/illuminav2/' }],
+  },
+  {
+    name: 'Justin Yang',
+    role: 'Outreach Liaison',
+    ...waiting,
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/blobbyblobberblob/' }],
   },
   {
     name: 'Kevin Kan',
