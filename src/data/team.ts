@@ -263,7 +263,7 @@ export const alumni: Person[] = [
   { name: 'Mindy Liang', role: 'Outreach', school: 'University of Waterloo', photo: 'mindy-liang.jpg' },
   { name: 'Carrie Ma', role: 'Marketing Director', school: 'University of Toronto', photo: 'carrie-ma.jpg' },
   { name: 'Sarah Wei', role: 'Marketing', school: 'McGill University', photo: 'sarah-wei.jpg' },
-  { name: 'Sachika Karthikeyan', role: 'Marketing', school: 'Louis Riel School', photo: 'sachika-karthikeyan.jpg' },
+  { name: 'Sachika Karthikeyan', role: 'Marketing', school: 'Henry Wise Wood High School', photo: 'sachika-karthikeyan.jpg' },
 ];
 
 export const departments = [
