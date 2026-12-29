@@ -73,7 +73,8 @@ to
 registration: { status: 'open', url: 'https://rmjsc.archallenge.org/' } as Registration,
 ```
 
-The home page, contest page, header and page-bottom buttons all switch to "Register". Use
+The home page, contest page, header and page-bottom buttons all switch to "Register", and the
+alert bar appears at the top of the other pages. Use
 `{ status: 'closed' }` once the form closes.
 
 **Announce the venue:** change `place` in `nextEvent`. Search engines read it from there too.

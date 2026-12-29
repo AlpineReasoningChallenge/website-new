@@ -3,6 +3,7 @@ import '../styles/global.css';
 import '../styles/motion.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import SignupBar from '../components/SignupBar.astro';
 import CtaBand from '../components/CtaBand.astro';
 import { site, defaultTheme } from '../data/site';
 import font from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
@@ -15,6 +16,8 @@ interface Props {
   noindex?: boolean;
   /** The newsletter band above the footer. */
   cta?: boolean;
+  /** The sign-up alert at the top. It shows only while sign-up is open. */
+  signupBar?: boolean;
   jsonLd?: object;
 }
 
@@ -25,6 +28,7 @@ const {
   imageAlt = 'Alpine Reasoning Challenge: free STEM contests and classes in Calgary.',
   noindex = false,
   cta = true,
+  signupBar = true,
   jsonLd,
 } = Astro.props;
 
@@ -99,6 +103,7 @@ const organization = {
     <a class="skip-link" href="#main">Skip to content</a>
     <Header />
     <main id="main">
+      {signupBar && <SignupBar />}
       <slot />
       {cta && <CtaBand />}
     </main>
