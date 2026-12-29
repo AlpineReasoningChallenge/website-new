@@ -115,7 +115,12 @@ export const roster: Member[] = [
       'AI research accepted to Bench2Evidence, an AAAI-27 Bridge Program',
       '2 hackathon wins, competing against post-secondary students',
     ],
-    links: [{ on: 'website', href: 'https://www.siddhantarora.ink/' }],
+    links: [
+      { on: 'website', href: 'https://www.siddhantarora.ink/' },
+      { on: 'github', href: 'https://github.com/siddhantarora7' },
+      { on: 'linkedin', href: 'https://www.linkedin.com/in/siddhant-arora-017023400/' },
+      { on: 'codeforces', href: 'https://codeforces.com/profile/beansQ' },
+    ],
   },
   { name: 'Kevin Cui', role: 'Executive', ...waiting },
   {
