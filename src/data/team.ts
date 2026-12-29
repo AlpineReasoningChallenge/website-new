@@ -203,7 +203,7 @@ export const alumni: Person[] = [
   {
     name: 'Edward Xue',
     role: 'Content Writer',
-    school: 'Western Canada High School',
+    school: 'Duke University',
     photo: 'edward-xue.jpg',
     bio: 'Edward is an enthusiastic, passionate mathematician that hopes to share his interest in mathematics with others. In his free time, he plays badminton, grinds contest mathematics problems, and occasionally organizes mathematics-related events.',
     achievements: [
@@ -212,7 +212,10 @@ export const alumni: Person[] = [
       'Executive for school math club and Co-president of two mathematics nonprofits',
       'Participates in national math contests, achieved 10+ provincial/national awards',
     ],
-    links: [{ on: 'discord', href: 'https://discord.com/users/687838064084910125' }],
+    links: [
+      { on: 'linkedin', href: 'https://www.linkedin.com/in/edward-xue-07a0a538b/' },
+      { on: 'discord', href: 'https://discord.com/users/687838064084910125' },
+    ],
   },
   {
     name: 'Daniella Ling',
