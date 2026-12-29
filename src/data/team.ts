@@ -18,7 +18,7 @@
 import { SAMPLE_BIO, SAMPLE_PHOTO } from './team-samples';
 
 export type Link = {
-  on: 'website' | 'github' | 'linkedin' | 'codeforces' | 'instagram' | 'discord';
+  on: 'website' | 'github' | 'linkedin' | 'codeforces' | 'devpost' | 'instagram' | 'discord';
   href: string;
 };
 
@@ -69,6 +69,7 @@ export const roster: Member[] = [
       { on: 'github', href: 'https://github.com/ThePeeps191' },
       { on: 'linkedin', href: 'https://www.linkedin.com/in/dannywang-dev' },
       { on: 'codeforces', href: 'https://codeforces.com/profile/danny.wang' },
+      { on: 'devpost', href: 'https://devpost.com/ThePeeps191' },
       { on: 'instagram', href: 'https://www.instagram.com/thepeeps191/' },
     ],
   },
