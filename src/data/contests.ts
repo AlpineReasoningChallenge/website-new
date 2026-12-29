@@ -129,7 +129,7 @@ export const rmjsc = {
     },
     {
       q: 'Do I need to memorize formulas?',
-      a: 'No. We give you a formula sheet. The goal is to apply ideas, not to recite them.',
+      a: 'No. We give you a formula sheet, and the goal is to apply ideas, not to recite them. That said, it helps to know the formulas already, and many of our winners prepare ahead of time.',
     },
     {
       q: 'Is lunch provided?',
