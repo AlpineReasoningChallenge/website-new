@@ -102,8 +102,8 @@ export const rmjsc = {
 
   // First name and last initial only, and only with their OK. Their photos are in rmjsc.astro.
   champions: [
-    { year: '2025', edition: '6th annual contest', names: ['Alexander C.', 'Aaron H.', 'Danny W.'] },
-    { year: '2024', edition: '5th annual contest', names: ['Alexander C.', 'Aaron H.', 'Danny W.'] },
+    { year: '2025', edition: '6th annual contest', names: ['Danny W.', 'Aaron H.', 'Alexander C.'] },
+    { year: '2024', edition: '5th annual contest', names: ['Danny W.', 'Aaron H.', 'Alexander C.'] },
   ],
 
   faq: [
