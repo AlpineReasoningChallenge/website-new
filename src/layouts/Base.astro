@@ -5,7 +5,8 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import SignupBar from '../components/SignupBar.astro';
 import CtaBand from '../components/CtaBand.astro';
-import { site, defaultTheme } from '../data/site';
+import NewsletterBand from '../components/NewsletterBand.astro';
+import { site, defaultTheme, nextEvent } from '../data/site';
 import font from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
 
 interface Props {
@@ -14,8 +15,10 @@ interface Props {
   image?: string;
   imageAlt?: string;
   noindex?: boolean;
-  /** The newsletter band above the footer. */
+  /** The closing panel above the footer: sign-up while it's open, the newsletter otherwise. */
   cta?: boolean;
+  /** The newsletter section. Off on pages with their own newsletter box. */
+  newsletter?: boolean;
   /** The sign-up alert at the top. It shows only while sign-up is open. */
   signupBar?: boolean;
   jsonLd?: object;
@@ -28,6 +31,7 @@ const {
   imageAlt = 'Alpine Reasoning Challenge: free STEM contests and classes in Calgary.',
   noindex = false,
   cta = true,
+  newsletter = true,
   signupBar = true,
   jsonLd,
 } = Astro.props;
@@ -106,6 +110,7 @@ const organization = {
       {signupBar && <SignupBar />}
       <slot />
       {cta && <CtaBand />}
+      {newsletter && !(cta && nextEvent.registration.status !== 'open') && <NewsletterBand />}
     </main>
     <Footer />
     <script>

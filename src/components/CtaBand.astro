@@ -24,13 +24,13 @@ const date = formatDate(nextEvent.isoDate, { weekday: 'long', month: 'long', day
             <a class="button button-ink" href={reg.url} {...newTab}>
               Register now <span class="visually-hidden">(opens in a new tab)</span> <Icon name="arrow" />
             </a>
-            <a class="button button-line" href={site.newsletter}>Newsletter</a>
+            <a class="button button-line" href="#newsletter">Newsletter</a>
             <a class="button button-line" href={site.instagram}>Instagram</a>
             <a class="button button-line" href={site.discord}>Discord</a>
           </div>
         </div>
       ) : (
-        <div class="panel with-form" data-reveal>
+        <div class="panel with-form" id="newsletter" data-reveal>
           <div class="copy">
             <ArcMark class="cta-arc" />
             <h2 id="cta-heading">Hear when registration opens</h2>

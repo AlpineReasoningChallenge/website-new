@@ -42,9 +42,11 @@ the card's height changes on wide screens, adjust `bottom` on `.hero-surface` in
 the mountains' base still tucks just behind it. Sign-up links open in a new tab (`newTab` in
 `site.ts`).
 
-**Newsletter box** (`Newsletter.astro`): Substack's own form in a white card, on Classes, Triathlon and
-Contact, and in the closing panel while no sign-up is open. It's heavy, so it loads only when nearly on
-screen. Use one per page, and not next to the RMJSC register button.
+**Newsletter box** (`Newsletter.astro`): Substack's own form in a white card. Classes, Triathlon and
+Contact place it themselves; every other page gets it near the bottom, from `NewsletterBand.astro`
+while a sign-up is open and in the closing panel otherwise. The section always has the id
+`newsletter`, so links on any page can jump to `#newsletter`. It's heavy, so it loads only when nearly
+on screen. Use one per page, and say it isn't the contest sign-up.
 
 **Supporters** (`Supporters.astro`, on Home and Sponsors): logos in white tiles, which stay white at
 night because several logos are dark. Each logo's height is set by eye in `sponsors.ts`. A logo

@@ -20,13 +20,14 @@ const sessions = [
   title="Classes and workshops"
   description="Free STEM classes and contest-day workshops taught by ARC students in Calgary, and what past classes covered."
   cta={nextEvent.registration.status === 'open'}
+  newsletter={false}
 >
   <PageHero
     title="Classes and workshops"
     lede="Free lessons taught by ARC students. Every contest day includes a workshop, and we’re planning more classes this year."
   >
     <Fragment slot="actions">
-      <a class="button" href="#updates">Hear about new classes <Icon name="arrow" /></a>
+      <a class="button" href="#newsletter">Hear about new classes <Icon name="arrow" /></a>
       <a class="button button-line" href="#past">See past classes</a>
     </Fragment>
     <Surface
@@ -40,7 +41,7 @@ const sessions = [
     />
   </PageHero>
 
-  <section class="section" id="updates" aria-labelledby="upcoming-heading">
+  <section class="section" id="newsletter" aria-labelledby="upcoming-heading">
     <div class="wrap">
       <h2 id="upcoming-heading">Coming up</h2>
       <div class="soon" data-reveal>

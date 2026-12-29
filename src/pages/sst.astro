@@ -27,10 +27,11 @@ const captions = [
   title="Summit STEM Triathlon (SST)"
   description="A free one-day STEM contest in Calgary for teams of two: three rounds from across science, technology, engineering and math."
   cta={nextEvent.registration.status === 'open'}
+  newsletter={false}
 >
   <PageHero title={sst.name} lede={sst.summary}>
     <Fragment slot="actions">
-      <a class="button" href="#updates">Get the next date <Icon name="arrow" /></a>
+      <a class="button" href="#newsletter">Get the next date <Icon name="arrow" /></a>
       {
         papers.link && (
           <a class="button button-line" href={papers.link}>
@@ -57,7 +58,7 @@ const captions = [
       <li><Icon name="free" /> Free, lunch included</li>
       <li><Icon name="pin" /> Calgary, in person</li>
     </ul>
-    <div class="updates" id="updates" data-reveal>
+    <div class="updates" id="newsletter" data-reveal>
       <div>
         <h2>Hear when the date is set</h2>
         <p class="lede">

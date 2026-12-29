@@ -1,0 +1,57 @@
+---
+// The newsletter section near the bottom of most pages while an event's sign-up is open. When none
+// is, the closing panel (CtaBand) holds the newsletter box instead. Base.astro decides which.
+import Newsletter from './Newsletter.astro';
+import { nextEvent } from '../data/site';
+---
+
+<section class="section-tight" id="newsletter" aria-labelledby="newsletter-heading">
+  <div class="wrap">
+    <div class="panel" data-reveal>
+      <div>
+        <h2 id="newsletter-heading">Get our newsletter</h2>
+        <p class="lede">New contests, classes and sign-up links, sent to your inbox.</p>
+        <p class="note">This is separate from registering for {nextEvent.shortName}.</p>
+      </div>
+      <Newsletter />
+    </div>
+  </div>
+</section>
+
+<style>
+  section {
+    padding-top: 0;
+  }
+
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+    gap: var(--s5) var(--s7);
+    align-items: center;
+    padding: clamp(1.25rem, 0.6rem + 3.4vw, 3.5rem);
+    border-radius: var(--r-lg);
+    background: var(--mist);
+  }
+
+  .lede {
+    margin-top: var(--s4);
+    max-width: 26rem;
+  }
+
+  .note {
+    margin-top: var(--s3);
+    font-size: var(--text-sm);
+  }
+
+  @media (max-width: 56rem) {
+    .panel {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+    }
+
+    .panel > div:first-child {
+      width: 100%;
+      max-width: 30rem;
+    }
+  }
+</style>
