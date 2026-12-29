@@ -220,7 +220,7 @@ export const alumni: Person[] = [
   {
     name: 'Daniella Ling',
     role: 'Outreach Director',
-    school: 'Western Canada High School',
+    school: 'Rice University',
     photo: 'daniella-ling.jpg',
     bio: 'Daniella has a keen interest in math, chemistry, and biology. Outside of academics, she enjoys reading, making art, and building puzzles.',
     achievements: [
