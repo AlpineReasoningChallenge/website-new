@@ -35,6 +35,7 @@ import {
   accentVertex,
   accentFragment,
 } from './shaders.js';
+import { createFeast } from './food.js';
 import { FIB, gearAngles, MAZE, mazeCentre, mazeSolve, mazeStep, PLATE, RIPPLES, spiralAt } from './layout.js';
 
 const HALF_X = 5.1;
@@ -434,12 +435,12 @@ function backdropOf(element) {
 /**
  * @param {HTMLCanvasElement} canvas
  * @param {{ sequence?: string[], intro?: boolean, reduced?: boolean, still?: boolean, night?: boolean,
- *           onReady?: () => void, onFail?: () => void, tilt?: HTMLElement | null }} options
+ *           feast?: boolean, onReady?: () => void, onFail?: () => void, tilt?: HTMLElement | null }} options
  * Throws if this device can't draw the surface. onFail reports a later failure; either way the
  * caller shows the still picture instead.
  */
 export function createSurface(canvas, options = {}) {
-  const { sequence = ['peaks'], intro = false, reduced = false, still = false, onReady, onFail, tilt = null } = options;
+  const { sequence = ['peaks'], intro = false, reduced = false, still = false, feast: hasFeast = false, onReady, onFail, tilt = null } = options;
   let night = Boolean(options.night);
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
@@ -526,6 +527,14 @@ export function createSurface(canvas, options = {}) {
     trail.renderOrder = 2;
     trail.material.uniforms.uNight.value = night ? 1 : 0;
     scene.add(trail);
+  }
+
+  // The star bursts into free lunch where the range forms again at the end of the story.
+  const feast = hasFeast && !still ? createFeast(star) : null;
+  let feastClock = 0;
+  if (feast) {
+    feast.material.uniforms.uNight.value = night ? 1 : 0;
+    scene.add(feast.group);
   }
 
   // Draw once with each version now, then wipe the canvas. A graphics chip can leave part of the
@@ -696,8 +705,17 @@ export function createSurface(canvas, options = {}) {
     arc.material.uniforms.uOpacity.value = presence;
     const bob = reduced || still ? 0 : Math.sin(time * 1.3) * 0.045 * flight;
     placeStar(flight, bob);
-    // A small flash as it settles into place.
-    const ping = landed > 0 && landed < 1 ? Math.sin(landed * Math.PI) : 0;
+    // The feast begins as the star lands, and is cleared away once the range has mostly gone.
+    if (feast) {
+      const there = Math.min(presence, arriving);
+      if (there < 0.3) feastClock = 0;
+      else if (feastClock > 0 || flight > 0.975) feastClock += reduced ? 99 : Math.max(dt, 0.001);
+      feast.group.visible = feastClock > 0;
+      if (feast.group.visible) feast.pose(feastClock, ease(clamp((there - 0.3) / 0.5, 0, 1)), star.position);
+    }
+    // A small flash as it settles into place, and a bigger one as it bursts.
+    const burst = feastClock > 0 && feastClock < 0.45 ? Math.sin((feastClock / 0.45) * Math.PI) * 1.6 : 0;
+    const ping = Math.max(burst, landed > 0 && landed < 1 ? Math.sin(landed * Math.PI) : 0);
     const pulse = 1 + (reduced || still ? 0 : Math.sin(time * 2.2) * 0.035) + ping * 0.35;
     star.scale.setScalar(0.33 * pulse);
     star.rotation.set(0, pointer.x * 0.5, 0.14 + (1 - flight) * Math.PI * 3);
@@ -853,6 +871,7 @@ export function createSurface(canvas, options = {}) {
       if (night) uniforms.uAir.value.set(...backdropOf(canvas));
       uniforms.uNight.value = star.material.uniforms.uNight.value = arc.material.uniforms.uNight.value = night ? 1 : 0;
       if (trail) trail.material.uniforms.uNight.value = uniforms.uNight.value;
+      if (feast) feast.material.uniforms.uNight.value = uniforms.uNight.value;
       cancelAnimationFrame(frame);
       draw(performance.now());
     },
@@ -884,6 +903,7 @@ export function createSurface(canvas, options = {}) {
       watcher.disconnect();
       (tilt || window).removeEventListener('pointermove', onPointer);
       mountains.dispose();
+      feast?.dispose();
       renderer.dispose();
     },
   };

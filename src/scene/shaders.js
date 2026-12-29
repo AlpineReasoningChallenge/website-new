@@ -1251,3 +1251,29 @@ void main() {
   gl_FragColor = vec4(col, uOpacity);
 }
 `;
+
+// The food at the end of the story: each part's own colour, in the same light.
+export const foodVertex = /* glsl */ `
+attribute vec3 tint;
+varying vec3 vTint;
+varying vec3 vNormalW;
+void main() {
+  vTint = tint;
+  vNormalW = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const foodFragment = /* glsl */ `
+uniform float uNight;
+varying vec3 vTint;
+varying vec3 vNormalW;
+void main() {
+  vec3 n = normalize(vNormalW);
+  float d = clamp(dot(n, normalize(vec3(0.3, 0.75, 0.62))), 0.0, 1.0);
+  float light = mix(0.66, 1.05, smoothstep(0.02, 0.9, d));
+  float shine = pow(clamp(dot(n, normalize(vec3(-0.35, 0.45, 0.82))), 0.0, 1.0), 26.0) * 0.16;
+  vec3 col = vTint * mix(light, light * 0.94, uNight) + shine;
+  gl_FragColor = vec4(min(col, 1.0), 1.0);
+}
+`;

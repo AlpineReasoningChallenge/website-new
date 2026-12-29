@@ -182,6 +182,11 @@ straight line.
 surfaces or crisp blocks with soft shadows. A separate 3D scene with its own look was turned
 down. Each page's shapes are different from the home page's.
 
+**The free lunch** (`food.js`, the `feast` option on `Surface`): at “And it’s free.” the star lands and
+bursts into pizza, pop and cookies, which bounce and settle in front of the mountains. It replays each
+time the range forms again. With reduced motion the food is simply there. What is served, and where each
+piece lands, is the `SERVING` list. Home page story only.
+
 **The staircase** (`fib`) grows block by block when it appears, then loops: the star flies up the
 spiral drawing it, and the blocks under it rise in a wave. The line must clear the blocks at every moment, so
 check the clearance if you change heights or timing.

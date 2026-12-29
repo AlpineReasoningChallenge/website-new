@@ -248,6 +248,7 @@ function mountSurfaces() {
           night: isNight(),
           intro: 'intro' in host.dataset && scrollY < 80,
           reduced: reduce,
+          feast: 'feast' in host.dataset,
           onReady: () => {
             host.classList.remove('is-failed');
             host.classList.add('is-live');

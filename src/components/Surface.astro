@@ -10,12 +10,14 @@ interface Props {
   eager?: boolean;
   /** Tip the view over as the page scrolls away from it. */
   lift?: boolean;
+  /** Where the mountains form again, the star bursts into free lunch (src/scene/food.js). */
+  feast?: boolean;
   /** A line under the picture saying what it shows. */
   caption?: string;
   /** What a tap does. Shown only while the 3D is running and moving. */
   hint?: string;
 }
-const { sequence, alt, intro = false, class: className, eager = false, lift = false, caption, hint } = Astro.props;
+const { sequence, alt, intro = false, class: className, eager = false, lift = false, feast = false, caption, hint } = Astro.props;
 ---
 
 <div
@@ -24,6 +26,7 @@ const { sequence, alt, intro = false, class: className, eager = false, lift = fa
   data-intro={intro ? '' : undefined}
   data-eager={eager ? '' : undefined}
   data-lift={lift ? '' : undefined}
+  data-feast={feast ? '' : undefined}
 >
   <!-- One still per theme. The hidden one is never downloaded. -->
   <img class="surface-still day" src={`/surface/${sequence[0]}.webp`} alt={alt} width="1200" height="800" loading="lazy" decoding="async" />
