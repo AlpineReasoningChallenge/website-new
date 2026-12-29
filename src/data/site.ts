@@ -96,6 +96,7 @@ export const faq: Question[] = [
   {
     q: 'Who runs ARC?',
     a: 'Student volunteers write the problems, run the events and teach the workshops. ARC has been an incorporated Alberta nonprofit since October 2024.',
+    link: { label: 'Meet the team', href: '/about/#team' },
   },
   {
     q: 'Where are events held?',
