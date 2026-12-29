@@ -258,12 +258,12 @@ export const alumni: Person[] = [
     bio: 'Hey, I’m Albert, and I’m a regular guy. In fact, we’re probably pretty similar; we share over 99.9% of our DNA, so if you want to know about me, you can get most of the way there simply by turning inward! Then again, we also share about half our genes with a banana, so that’ll probably work too. 🙂',
     links: [{ on: 'instagram', href: 'https://www.instagram.com/albert522_2/' }],
   },
-  { name: 'Annika Gupta', role: 'Outreach', school: 'Western Canada High School', photo: 'annika-gupta.jpg' },
-  { name: 'Klaire Xiao', role: 'Outreach', school: 'Louis Riel School', photo: 'klaire-xiao.jpg' },
   { name: 'Mindy Liang', role: 'Outreach', school: 'University of Waterloo', photo: 'mindy-liang.jpg' },
   { name: 'Carrie Ma', role: 'Marketing Director', school: 'University of Toronto', photo: 'carrie-ma.jpg' },
   { name: 'Sarah Wei', role: 'Marketing', school: 'McGill University', photo: 'sarah-wei.jpg' },
+  { name: 'Annika Gupta', role: 'Outreach', school: 'Western Canada High School', photo: 'annika-gupta.jpg' },
   { name: 'Sachika Karthikeyan', role: 'Marketing', school: 'Henry Wise Wood High School', photo: 'sachika-karthikeyan.jpg' },
+  { name: 'Klaire Xiao', role: 'Outreach', school: 'Louis Riel School', photo: 'klaire-xiao.jpg' },
 ];
 
 export const departments = [
