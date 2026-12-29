@@ -5,10 +5,13 @@ import PageHero from '../components/PageHero.astro';
 import NextEvent from '../components/NextEvent.astro';
 import Icon from '../components/Icon.astro';
 import { rmjsc, sst } from '../data/contests';
-import { site, nextEvent } from '../data/site';
+import { site, nextEvent, formatDate, newTab } from '../data/site';
 
 import teamWorking from '../assets/photos/rmjsc-team-working.jpg';
 import hallTimer from '../assets/photos/triathlon-2026-timer.jpg';
+
+const reg = nextEvent.registration;
+const date = formatDate(nextEvent.isoDate, { weekday: 'long', month: 'long', day: 'numeric' });
 
 const contests = [
   {
@@ -43,12 +46,30 @@ const compare = [
 <Base
   title="Contests"
   description="ARC’s free team contests in Calgary: the Rocky Mountain Junior Science Contest and the Summit STEM Triathlon."
-  cta={nextEvent.registration.status !== 'open'}
+  cta={reg.status !== 'open'}
 >
   <PageHero
     title="Contests"
     lede="Two free team contests, held in person in Calgary. Bring friends or sign up on your own, and we’ll find you a team."
   />
+
+  {
+    reg.status === 'open' && (
+      <section class="wrap" aria-labelledby="open-heading">
+        <div class="open enter" style="--d:200ms">
+          <div>
+            <h2 id="open-heading">{nextEvent.shortName} sign-up is open</h2>
+            <p>
+              {date} at the {nextEvent.place}. Spots are first come, first served.
+            </p>
+          </div>
+          <a class="button" href={reg.url} {...newTab}>
+            Register now <span class="visually-hidden">(opens in a new tab)</span> <Icon name="arrow" />
+          </a>
+        </div>
+      </section>
+    )
+  }
 
   <section class="wrap list" aria-label="Our contests">
     {
@@ -130,6 +151,27 @@ const compare = [
 </Base>
 
 <style>
+  .open {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s4) var(--s6);
+    margin-top: var(--s6);
+    padding: var(--s5) clamp(1.25rem, 2.5vw, 2rem);
+    border-radius: var(--r-lg);
+    background: var(--teal-wash);
+  }
+
+  .open h2 {
+    font-size: var(--text-h3);
+  }
+
+  .open p {
+    margin-top: var(--s1);
+    color: var(--ink);
+  }
+
   .list {
     display: grid;
     gap: var(--section);
