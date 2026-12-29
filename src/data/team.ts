@@ -69,8 +69,8 @@ export const roster: Member[] = [
       { on: 'github', href: 'https://github.com/ThePeeps191' },
       { on: 'linkedin', href: 'https://www.linkedin.com/in/dannywang-dev' },
       { on: 'codeforces', href: 'https://codeforces.com/profile/danny.wang' },
-      { on: 'devpost', href: 'https://devpost.com/ThePeeps191' },
       { on: 'instagram', href: 'https://www.instagram.com/thepeeps191/' },
+      { on: 'devpost', href: 'https://devpost.com/ThePeeps191' },
     ],
   },
   {
