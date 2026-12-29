@@ -48,7 +48,19 @@ export const roster: Member[] = [
   {
     name: 'Danny Wang',
     role: 'Executive Director',
-    ...waiting,
+    photo: SAMPLE_PHOTO,
+    bio: 'Danny is a Grade 11 IB student at Sir Winston Churchill High School. What began with building simple Python games at age seven has grown into a passion for competitive programming, mathematics, and machine learning research. Through ARC, he hopes to help younger students discover the thrill of solving a seemingly impossible problem. Outside of academics, you’ll find him competing in badminton tournaments or practicing piano.',
+    achievements: [
+      'Canadian Mathematical Olympiad (CMO) qualifier',
+      'Codeforces Master (2103 rating)',
+      '3-time AIME qualifier',
+      'USACO Gold',
+      'CCC Senior Group II (top 1%)',
+      '65+ mathematics contest awards and honour roll placements',
+      '6-time Waterloo mathematics contest school champion',
+      '2+ hackathon wins against post-secondary teams',
+      'Calgary Youth Science Fair Gold Medal and Structure & Design Award',
+    ],
     links: [
       { on: 'website', href: 'https://dannywang.dev' },
       { on: 'github', href: 'https://github.com/ThePeeps191' },
