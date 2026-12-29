@@ -183,7 +183,7 @@ surfaces or crisp blocks with soft shadows. A separate 3D scene with its own loo
 down. Each page's shapes are different from the home page's.
 
 **The free lunch** (`food.js`, the `feast` option on `Surface`): at “And it’s free.” the star lands and
-bursts into pizza, pop and cookies, which bounce and settle in front of the mountains. It replays each
+bursts into pizza, pop, chips and cookies, which bounce and settle in front of the mountains. It replays each
 time the range forms again. With reduced motion the food is simply there. What is served, and where each
 piece lands, is the `SERVING` list. Home page story only.
 
