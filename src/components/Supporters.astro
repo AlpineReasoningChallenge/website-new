@@ -1,0 +1,103 @@
+---
+// Supporters' logos, on the home page and the Sponsors page. The tiles stay white at night too:
+// several logos are dark, or have white behind them.
+import { Image } from 'astro:assets';
+import { supporters } from '../data/sponsors';
+import { newTab } from '../data/site';
+---
+
+<ul class="supporters" role="list">
+  {
+    supporters.map((s) => {
+      const Tag = s.url ? 'a' : 'div';
+      const height = s.height ?? 48;
+      const width = s.logo ? Math.round((height * s.logo.width) / s.logo.height) : 0;
+      return (
+        <li data-reveal>
+          <Tag class="tile hover-card" {...(s.url ? { href: s.url, ...newTab } : {})}>
+            {s.logo && (
+              <Image
+                src={s.logo}
+                alt={s.showName ? '' : s.name}
+                width={width}
+                height={height}
+                densities={[1, 2, 3]}
+                class:list={{ symbol: s.showName }}
+              />
+            )}
+            {(s.showName || !s.logo) && <span>{s.name}</span>}
+            {s.url && <span class="visually-hidden">(opens in a new tab)</span>}
+          </Tag>
+        </li>
+      );
+    })
+  }
+</ul>
+
+<style>
+  .supporters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s3);
+  }
+
+  .tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s3);
+    height: 100%;
+    min-height: 8rem;
+    padding: var(--s4);
+    border-radius: var(--r);
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--line);
+    color: #0c1a1f;
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: none;
+  }
+
+  .tile img {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* The site dims pictures at night. Here that would show a grey box behind some logos. */
+  :global(html[data-theme='dark']) .tile img {
+    filter: none;
+  }
+
+  .tile .symbol {
+    flex: none;
+    border-radius: var(--r-sm);
+  }
+
+  @media (max-width: 56rem) {
+    .supporters {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 36rem) {
+    .tile {
+      min-height: 7rem;
+      padding: var(--s3) var(--s4);
+      font-size: var(--text-sm);
+    }
+
+    /* A symbol sits above its name: beside it, the name gets too little room. */
+    .tile:has(.symbol) {
+      flex-direction: column;
+      gap: var(--s2);
+      text-align: center;
+    }
+
+    .tile .symbol {
+      width: auto;
+      height: 2.5rem;
+    }
+  }
+</style>

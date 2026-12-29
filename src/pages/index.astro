@@ -11,7 +11,7 @@ import ArcMark from '../components/ArcMark.astro';
 import NightSky from '../components/NightSky.astro';
 import { site, nextEvent, faq, formatDate } from '../data/site';
 import { rmjsc, sst } from '../data/contests';
-import { supporters } from '../data/sponsors';
+import Supporters from '../components/Supporters.astro';
 
 import teamWorking from '../assets/photos/rmjsc-team-working.jpg';
 import hallTimer from '../assets/photos/triathlon-2026-timer.jpg';
@@ -382,9 +382,7 @@ const steps = [
           <h3>Free for students, thanks to our supporters</h3>
           <a class="arrow-link" href="/sponsors/"><span>Sponsor ARC</span> <Icon name="arrow" /></a>
         </div>
-        <ul class="names" role="list">
-          {supporters.map((s) => <li data-reveal>{s.name}</li>)}
-        </ul>
+        <div class="logos"><Supporters /></div>
       </div>
     </div>
   </section>
@@ -1009,15 +1007,8 @@ const steps = [
     gap: var(--s3) var(--s6);
   }
 
-  .names {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s3) clamp(1.5rem, 3.5vw, 3rem);
+  .logos {
     margin-top: var(--s5);
-    color: var(--ink);
-    font-size: clamp(1.125rem, 1rem + 0.6vw, 1.45rem);
-    font-weight: 700;
-    letter-spacing: -0.012em;
   }
 
   /* ---------- Questions ---------- */

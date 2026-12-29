@@ -3,7 +3,8 @@ import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
-import { supporters, tiers } from '../data/sponsors';
+import Supporters from '../components/Supporters.astro';
+import { tiers } from '../data/sponsors';
 import { site } from '../data/site';
 
 import pizzaLine from '../assets/photos/hero-pizza-line.jpg';
@@ -94,22 +95,7 @@ const pays = [
         <h2 id="who-heading">Past and present supporters</h2>
         <p>Thank you to the organizations that have supported our contests.</p>
       </div>
-      <ul class="supporters" role="list">
-        {
-          supporters.map((s) => (
-            <li data-reveal>
-              {s.url ? (
-                <a class="hover-card" href={s.url}>
-                  {s.logo ? <img src={s.logo} alt={s.name} loading="lazy" /> : <span>{s.name}</span>}
-                  <Icon name="external" />
-                </a>
-              ) : (
-                <div class="hover-card">{s.logo ? <img src={s.logo} alt={s.name} loading="lazy" /> : <span>{s.name}</span>}</div>
-              )}
-            </li>
-          ))
-        }
-      </ul>
+      <Supporters />
     </div>
   </section>
 
@@ -188,54 +174,6 @@ const pays = [
 
   .tiers ul li + li {
     margin-top: var(--s2);
-  }
-
-  .supporters {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
-    gap: var(--s3);
-  }
-
-  .supporters li > * {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--s2);
-    min-height: 6.5rem;
-    padding: var(--s4);
-    border-radius: var(--r);
-    box-shadow: inset 0 0 0 1px var(--line);
-    color: var(--ink);
-    font-size: var(--text-lg);
-    font-weight: 700;
-    line-height: 1.3;
-    text-align: center;
-    text-decoration: none;
-  }
-
-  .supporters a {
-    transition:
-      box-shadow var(--dur-fast) var(--ease-out),
-      background-color var(--dur-fast) var(--ease-out);
-  }
-
-  @media (hover: hover) {
-    .supporters a:hover {
-      background: var(--teal-wash);
-      box-shadow: inset 0 0 0 1.5px var(--teal-ink);
-      color: var(--ink);
-    }
-  }
-
-  .supporters :global(.icon) {
-    color: var(--teal-ink);
-    width: 0.95rem;
-    height: 0.95rem;
-  }
-
-  .supporters img {
-    max-width: 11rem;
-    max-height: 3.5rem;
   }
 
   .donate-section {

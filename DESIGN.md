@@ -42,6 +42,10 @@ the card's height changes on wide screens, adjust `bottom` on `.hero-surface` in
 the mountains' base still tucks just behind it. Sign-up links open in a new tab (`newTab` in
 `site.ts`).
 
+**Supporters** (`Supporters.astro`, on Home and Sponsors): logos in white tiles, which stay white at
+night because several logos are dark. Each logo's height is set by eye in `sponsors.ts`. A logo
+that is only a symbol has the name beside it.
+
 **People** (`People.astro`, on About): the team is a grid of tall photos with no card boxes. The
 executive director has the first row, with the words beside the photo. Everyone else is four
 across (three if four would leave one person alone on the last row), three below 68rem, two below

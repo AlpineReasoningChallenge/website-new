@@ -1,22 +1,35 @@
-// Past and present supporters, from ARC's previous website, records and the
-// RMJSC 2027 sign-up page.
-// Sponsors at $250 or more are promised a logo on this site: add `logo: '/sponsors/name.svg'`
-// (put the file in public/sponsors/) and it replaces the name.
+// Past and present supporters. The ones on the RMJSC 2027 sign-up page come first, in its order.
+// Sponsors at $250 or more are promised a logo on this site: put the file in src/assets/sponsors/
+// and import it here. Someone without a logo shows as their name.
+import type { ImageMetadata } from 'astro';
+import walmart from '../assets/sponsors/walmart-org.webp';
+import cenovus from '../assets/sponsors/cenovus.webp';
+import abcrc from '../assets/sponsors/abcrc.webp';
+import mountRoyal from '../assets/sponsors/mount-royal.webp';
+import kiwanis from '../assets/sponsors/kiwanis.webp';
+import cnooc from '../assets/sponsors/cnooc.webp';
+import westernMechatronics from '../assets/sponsors/western-mechatronics.webp';
+import auav from '../assets/sponsors/auav.webp';
 
-export type Supporter = { name: string; url?: string; logo?: string };
+export type Supporter = {
+  name: string;
+  url?: string;
+  logo?: ImageMetadata;
+  /** The logo's height in pixels, set by eye so they all look about the same size. */
+  height?: number;
+  /** For a logo that is only a symbol: writes the name beside it. */
+  showName?: boolean;
+};
 
 export const supporters: Supporter[] = [
-  { name: 'Kiwanis International', url: 'https://www.kiwanis.org/' },
-  { name: 'Walmart.org', url: 'https://walmart.org/' },
-  { name: 'Cenovus Energy', url: 'https://www.cenovus.com/' },
-  { name: 'Mount Royal University', url: 'https://www.mtroyal.ca/' },
-  { name: 'CNOOC' },
-  { name: 'ABCRC' },
-  { name: 'World Health Institute', url: 'https://www.worldhealthinstitute.org/' },
-  { name: 'Western Mechatronics', url: 'https://www.westernmech.ca/' },
-  { name: 'AUAV Tech', url: 'https://auav.ca/' },
-  { name: 'Inthinking GLC', url: 'https://inthinkingyouthclub.com/' },
-  { name: 'Rocky Mountain Science' },
+  { name: 'Walmart.org', url: 'https://walmart.org/', logo: walmart, height: 42 },
+  { name: 'Cenovus Energy', url: 'https://www.cenovus.com/', logo: cenovus, height: 42 },
+  { name: 'ABCRC', url: 'https://www.abcrc.com/', logo: abcrc, height: 40 },
+  { name: 'Mount Royal University', url: 'https://www.mtroyal.ca/', logo: mountRoyal, height: 62 },
+  { name: 'Kiwanis International', url: 'https://www.kiwanis.org/', logo: kiwanis, height: 88 },
+  { name: 'CNOOC', url: 'https://cnoocinternational.com/', logo: cnooc, height: 48 },
+  { name: 'Western Mechatronics', url: 'https://www.westernmech.ca/', logo: westernMechatronics, height: 46, showName: true },
+  { name: 'AUAV Tech', url: 'https://auav.ca/', logo: auav, height: 52, showName: true },
 ];
 
 // From the ARC sponsorship package. Each level includes the ones before it.

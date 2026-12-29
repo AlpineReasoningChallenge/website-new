@@ -95,8 +95,8 @@ with their own `photo` and `bio`.
   background. **Remove location and camera details first.** The published site drops them, but
   the file in the repository keeps them.
 
-**Add a sponsor logo:** put the file in `public/sponsors/` and add `logo: '/sponsors/name.svg'`
-to that entry in `sponsors.ts`. Sponsors at $250 or more are promised a logo.
+**Add a sponsor logo:** put the file in `src/assets/sponsors/`, then import it in `sponsors.ts` and add
+`logo` and `height` to that entry, like the others. Sponsors at $250 or more are promised a logo.
 
 **Put the RMJSC papers online:** paste the public folder link into `link` for `rmjsc` in
 `archive.ts`.
