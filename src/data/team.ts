@@ -184,7 +184,7 @@ export const alumni: Person[] = [
   {
     name: 'Jimmy Yuan',
     role: 'Content Writer',
-    school: 'Henry Wise Wood High School',
+    school: 'University of Toronto',
     photo: 'jimmy-yuan.jpg',
     bio: 'Too many calculation errors, too many wrong notes, too many disqualifications.',
     achievements: [
