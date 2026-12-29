@@ -40,20 +40,18 @@ const sessions = [
     />
   </PageHero>
 
-  <section class="section" aria-labelledby="upcoming-heading">
-    <div class="wrap two">
-      <h2 id="upcoming-heading">Coming up</h2>
+  <section class="section" id="updates" aria-labelledby="upcoming-heading">
+    <div class="wrap soon" data-reveal>
       <div>
-        <div class="empty" data-reveal>
-          <ArcMark class="empty-arc" />
-          <h3>No classes are scheduled right now</h3>
-          <p>
-            When we set dates, we’ll post them here and in the newsletter. Our classes are free, and you can join only
-            the topics you want.
-          </p>
-          <div class="signup" id="updates"><Newsletter /></div>
-        </div>
+        <ArcMark class="soon-arc" />
+        <h2 id="upcoming-heading">Coming up</h2>
+        <p class="lede">No classes are scheduled right now.</p>
+        <p>
+          When we set dates, we’ll post them here and in the newsletter. Our classes are free, and you can join only the
+          topics you want.
+        </p>
       </div>
+      <Newsletter />
     </div>
   </section>
 
@@ -141,25 +139,33 @@ const sessions = [
     align-items: start;
   }
 
-  .empty {
-    padding: clamp(1.5rem, 3.5vw, 2.5rem);
-    border: 2px dashed var(--line-2);
-    border-radius: var(--r-lg);
+  .soon {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+    gap: var(--s5) clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
   }
 
-  .empty :global(.empty-arc) {
+  .soon :global(.soon-arc) {
     width: 11rem;
     margin-bottom: var(--s3);
     color: var(--teal-ink);
   }
 
-  .empty p {
-    margin-top: var(--s3);
-    max-width: 34em;
+  .soon .lede {
+    margin-top: var(--s4);
+    color: var(--ink);
   }
 
-  .signup {
-    margin-top: var(--s5);
+  .soon .lede + p {
+    margin-top: var(--s3);
+    max-width: 30rem;
+  }
+
+  @media (max-width: 56rem) {
+    .soon {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .about {
