@@ -136,7 +136,7 @@ export const alumni: Person[] = [
   {
     name: 'Luotong Shi',
     role: 'Organizer',
-    school: 'Western Canada High School',
+    school: 'University of Waterloo',
     photo: 'luotong-shi.jpg',
     bio: 'Professional water drinker and future basket weaver.',
     links: [{ on: 'instagram', href: 'https://www.instagram.com/pinezy_/' }],
@@ -144,7 +144,7 @@ export const alumni: Person[] = [
   {
     name: 'Maxwell Li',
     role: 'Organizer',
-    school: 'Henry Wise Wood High School',
+    school: 'University of Waterloo',
     photo: 'maxwell-li.jpg',
     bio: 'Maxwell strives for greater bounds and to push his limits academically. In his free time, he plays badminton and trains his piano skills.',
     achievements: [
@@ -160,7 +160,7 @@ export const alumni: Person[] = [
   {
     name: 'Jack Nie',
     role: 'Content Writer',
-    school: 'Western Canada High School',
+    school: 'University of Waterloo',
     photo: 'jack-nie.jpg',
     bio: 'A description will be added once a relevant and significant achievement has been accomplished.',
     links: [{ on: 'instagram', href: 'https://www.instagram.com/jack.j.h' }],
