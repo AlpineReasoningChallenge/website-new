@@ -234,7 +234,7 @@ export const alumni: Person[] = [
   {
     name: 'Albert He',
     role: 'Content Writer',
-    school: 'Western Canada High School',
+    school: 'Carnegie Mellon University',
     photo: 'albert-he.jpg',
     bio: 'Hey, I’m Albert, and I’m a regular guy. In fact, we’re probably pretty similar; we share over 99.9% of our DNA, so if you want to know about me, you can get most of the way there simply by turning inward! Then again, we also share about half our genes with a banana, so that’ll probably work too. 🙂',
     links: [{ on: 'instagram', href: 'https://www.instagram.com/albert522_2/' }],
