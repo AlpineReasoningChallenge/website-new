@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
 import Faq from '../components/Faq.astro';
+import Newsletter from '../components/Newsletter.astro';
 import { faq, site } from '../data/site';
 
 const mail = (to: string, subject: string) => `mailto:${to}?subject=${encodeURIComponent(subject)}`;
@@ -29,7 +30,6 @@ const emails = [
 ];
 
 const channels = [
-  { title: 'Newsletter', text: 'New events and sign-up links.', action: 'Subscribe on Substack', href: site.newsletter },
   { title: 'Discord', text: 'Ask questions and talk with organizers.', action: 'Join the server', href: site.discord },
   { title: 'Instagram', text: 'Photos and announcements.', action: '@archallenge_', href: site.instagram },
 ];
@@ -65,6 +65,13 @@ const channels = [
 
   <section class="section" aria-labelledby="follow-heading">
     <div class="wrap">
+      <div class="news" id="newsletter">
+        <div>
+          <h2>Newsletter</h2>
+          <p class="lede">New contests, classes and sign-up links, sent to your inbox.</p>
+        </div>
+        <Newsletter />
+      </div>
       <h2 id="follow-heading">Elsewhere</h2>
       <ul class="channels" role="list">
         {
@@ -145,9 +152,22 @@ const channels = [
     overflow-wrap: anywhere;
   }
 
+  .news {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+    gap: var(--s5) clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
+    margin-bottom: var(--section);
+  }
+
+  .news .lede {
+    margin-top: var(--s4);
+    max-width: 26rem;
+  }
+
   .channels {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: clamp(1.5rem, 4vw, 3rem);
     margin-top: var(--s6);
   }
@@ -174,6 +194,7 @@ const channels = [
 
   @media (max-width: 56rem) {
     .emails a,
+    .news,
     .channels,
     .two {
       grid-template-columns: minmax(0, 1fr);

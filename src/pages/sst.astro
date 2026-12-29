@@ -9,7 +9,8 @@ import Milestones from '../components/Milestones.astro';
 import Faq from '../components/Faq.astro';
 import { sst } from '../data/contests';
 import { collections } from '../data/archive';
-import { site } from '../data/site';
+import Newsletter from '../components/Newsletter.astro';
+import { nextEvent, site } from '../data/site';
 
 import hallTimer from '../assets/photos/triathlon-2026-timer.jpg';
 
@@ -25,10 +26,11 @@ const captions = [
 <Base
   title="Summit STEM Triathlon (SST)"
   description="A free one-day STEM contest in Calgary for teams of two: three rounds from across science, technology, engineering and math."
+  cta={nextEvent.registration.status === 'open'}
 >
   <PageHero title={sst.name} lede={sst.summary}>
     <Fragment slot="actions">
-      <a class="button" href={site.newsletter}>Get the next date <Icon name="arrow" /></a>
+      <a class="button" href="#updates">Get the next date <Icon name="arrow" /></a>
       {
         papers.link && (
           <a class="button button-line" href={papers.link}>
@@ -55,6 +57,15 @@ const captions = [
       <li><Icon name="free" /> Free, lunch included</li>
       <li><Icon name="pin" /> Calgary, in person</li>
     </ul>
+    <div class="updates" id="updates" data-reveal>
+      <div>
+        <h2>Hear when the date is set</h2>
+        <p class="lede">
+          Leave your email, and our newsletter will tell you when the next Triathlon is announced and sign-up opens.
+        </p>
+      </div>
+      <Newsletter />
+    </div>
   </section>
 
   <section class="section" aria-labelledby="rounds-heading">
@@ -189,6 +200,25 @@ const captions = [
     width: 1.35rem;
     height: 1.35rem;
     color: var(--teal-ink);
+  }
+
+  .updates {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+    gap: var(--s5) clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .updates .lede {
+    margin-top: var(--s4);
+    max-width: 28rem;
+  }
+
+  @media (max-width: 56rem) {
+    .updates {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   /* Rounds on the left, the surface on the right. */

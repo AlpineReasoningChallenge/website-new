@@ -5,7 +5,8 @@ import Icon from '../components/Icon.astro';
 import Surface from '../components/Surface.astro';
 import ArcMark from '../components/ArcMark.astro';
 import { classMaterials } from '../data/archive';
-import { site } from '../data/site';
+import Newsletter from '../components/Newsletter.astro';
+import { site, nextEvent } from '../data/site';
 
 const sessions = [
   { date: 'Sunday, June 18', topic: 'Algebra' },
@@ -18,13 +19,14 @@ const sessions = [
 <Base
   title="Classes and workshops"
   description="Free STEM classes and contest-day workshops taught by ARC students in Calgary, and what past classes covered."
+  cta={nextEvent.registration.status === 'open'}
 >
   <PageHero
     title="Classes and workshops"
     lede="Free lessons taught by ARC students. Every contest day includes a workshop, and we’re planning more classes this year."
   >
     <Fragment slot="actions">
-      <a class="button" href={site.newsletter}>Hear about new classes <Icon name="arrow" /></a>
+      <a class="button" href="#updates">Hear about new classes <Icon name="arrow" /></a>
       <a class="button button-line" href="#past">See past classes</a>
     </Fragment>
     <Surface
@@ -49,7 +51,7 @@ const sessions = [
             When we set dates, we’ll post them here and in the newsletter. Our classes are free, and you can join only
             the topics you want.
           </p>
-          <a class="button button-ink" href={site.newsletter}>Join the newsletter <Icon name="arrow" /></a>
+          <div class="signup" id="updates"><Newsletter /></div>
         </div>
       </div>
     </div>
@@ -156,7 +158,7 @@ const sessions = [
     max-width: 34em;
   }
 
-  .empty .button {
+  .signup {
     margin-top: var(--s5);
   }
 

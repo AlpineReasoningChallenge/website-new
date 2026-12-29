@@ -43,7 +43,7 @@ archallenge.org is registered on Cloudflare, and its DNS and email forwarding (i
 7. Unpublish the Wix site, or stop it being indexed, so search engines stop treating it as the real site.
 8. Archive the old `website` repository after about a month.
 
-Turn on Cloudflare Web Analytics for the domain if visitor counts are wanted. It uses no cookies, so no cookie banner is needed.
+Turn on Cloudflare Web Analytics for the domain if visitor counts are wanted. It uses no cookies. The newsletter box (`Newsletter.astro`) does bring Substack's own cookies once it's nearly on screen.
 
 ## To confirm before launch
 
