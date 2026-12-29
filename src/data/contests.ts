@@ -8,7 +8,7 @@ export const rmjsc = {
   href: '/rmjsc/',
   tagline: 'A hands-on science contest for teams of three.',
   summary:
-    'Teams of three write up a live experiment, design one of their own and take on a written science round, built largely on Alberta’s science curriculum.',
+    'Teams of three write up a live experiment, design one of their own and take on a written science round, built largely on Alberta’s grade 8 to 10 science curriculum.',
   facts: ['Teams of 3', 'Sunday, January 24, 2027', 'Free, lunch and snacks included'],
 
   roundsYear: 2026,
@@ -129,7 +129,7 @@ export const rmjsc = {
     },
     {
       q: 'Do I need to memorize formulas?',
-      a: 'Past contests gave a formula sheet. The goal is to apply ideas, not to recite them.',
+      a: 'No. We give you a formula sheet. The goal is to apply ideas, not to recite them.',
     },
     {
       q: 'Is lunch provided?',
