@@ -53,7 +53,7 @@ export const roster: Member[] = [
     achievements: [
       'Canadian Mathematical Olympiad (CMO) qualifier',
       'Codeforces Master (2103 rating)',
-      '3-time AIME qualifier (2025 to 2027)',
+      '3-time AIME qualifier (2025, 2026, 2027)',
       'USACO Gold',
       'CCC Senior Group II (top 1%)',
       '70+ mathematics contest awards and honour roll placements',
