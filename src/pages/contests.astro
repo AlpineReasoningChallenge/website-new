@@ -48,28 +48,30 @@ const compare = [
   description="ARC’s free team contests in Calgary: the Rocky Mountain Junior Science Contest and the Summit STEM Triathlon."
   cta={reg.status !== 'open'}
 >
-  <PageHero
-    title="Contests"
-    lede="Two free team contests, held in person in Calgary. Bring friends or sign up on your own, and we’ll find you a team."
-  />
-
   {
     reg.status === 'open' && (
-      <section class="wrap" aria-labelledby="open-heading">
-        <div class="open enter" style="--d:200ms">
-          <div>
-            <h2 id="open-heading">{nextEvent.shortName} sign-up is open</h2>
-            <p>
+      <section class="alert" aria-label="Sign-up">
+        <div class="wrap alert-row">
+          <span class="dot" aria-hidden="true" />
+          <p class="alert-text">
+            <strong>{nextEvent.shortName} sign-up is open!</strong>
+            <span>
               {date} at the {nextEvent.place}. Spots are first come, first served.
-            </p>
-          </div>
-          <a class="button" href={reg.url} {...newTab}>
+            </span>
+          </p>
+          <p class="left" data-countdown={nextEvent.isoDate} hidden />
+          <a class="button alert-button" href={reg.url} {...newTab}>
             Register now <span class="visually-hidden">(opens in a new tab)</span> <Icon name="arrow" />
           </a>
         </div>
       </section>
     )
   }
+
+  <PageHero
+    title="Contests"
+    lede="Two free team contests, held in person in Calgary. Bring friends or sign up on your own, and we’ll find you a team."
+  />
 
   <section class="wrap list" aria-label="Our contests">
     {
@@ -151,25 +153,138 @@ const compare = [
 </Base>
 
 <style>
-  .open {
-    display: flex;
-    flex-wrap: wrap;
+  /* A full-width strip under the menu, as bright at night as by day. */
+  .alert {
+    background: var(--teal);
+    color: #0c1a1f;
+  }
+
+  .alert-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--s4) var(--s6);
-    margin-top: var(--s6);
-    padding: var(--s5) clamp(1.25rem, 2.5vw, 2rem);
-    border-radius: var(--r-lg);
-    background: var(--teal-wash);
+    gap: var(--s4);
+    padding-block: var(--s4);
   }
 
-  .open h2 {
+  .alert p {
+    max-width: none;
+    color: inherit;
+  }
+
+  .alert-text strong {
+    display: block;
+    color: inherit;
     font-size: var(--text-h3);
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
   }
 
-  .open p {
-    margin-top: var(--s1);
-    color: var(--ink);
+  .alert-text span {
+    display: block;
+    margin-top: 0.15rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .left {
+    padding: 0.35rem 0.85rem;
+    border: 2px solid currentColor;
+    border-radius: 99px;
+    font-weight: 750;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .left[hidden] {
+    display: none;
+  }
+
+  .alert .alert-button {
+    background: #0c1a1f;
+    color: #fff;
+    box-shadow: none;
+  }
+
+  .alert .alert-button:focus-visible {
+    outline-color: #0c1a1f;
+  }
+
+  @media (hover: hover) {
+    .alert .alert-button:hover {
+      background: #1d3138;
+    }
+  }
+
+  /* A live dot: a ring spreads out from it and fades. */
+  .dot {
+    position: relative;
+    width: 0.8rem;
+    height: 0.8rem;
+    margin-inline: 0.35rem 0.15rem;
+    border-radius: 50%;
+    background: #0c1a1f;
+  }
+
+  .dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: inherit;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dot::after {
+      animation: ping 1.9s var(--ease-out) infinite;
+    }
+  }
+
+  @keyframes ping {
+    from {
+      scale: 1;
+      opacity: 0.55;
+    }
+
+    75%,
+    to {
+      scale: 2.9;
+      opacity: 0;
+    }
+  }
+
+  @media (max-width: 56rem) {
+    .alert-row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--s3) var(--s4);
+    }
+
+    .dot {
+      align-self: start;
+      margin-top: 0.45rem;
+    }
+
+    .left {
+      display: none;
+    }
+  }
+
+  @media (max-width: 36rem) {
+    .alert-row {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .alert-text {
+      grid-column: 2;
+    }
+
+    .alert-button {
+      grid-column: 1 / -1;
+      justify-content: center;
+    }
   }
 
   .list {
