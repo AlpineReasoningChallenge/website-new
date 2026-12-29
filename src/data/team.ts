@@ -105,7 +105,12 @@ export const roster: Member[] = [
     ],
     links: [{ on: 'instagram', href: 'https://www.instagram.com/illuminav2/' }],
   },
-  { name: 'Kevin Kan', role: 'Executive', ...waiting },
+  {
+    name: 'Kevin Kan',
+    role: 'Executive',
+    ...waiting,
+    links: [{ on: 'instagram', href: 'https://www.instagram.com/myne.kan/' }],
+  },
   {
     name: 'Siddhant Arora',
     role: 'Executive',
