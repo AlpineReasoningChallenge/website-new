@@ -55,12 +55,12 @@ export const roster: Member[] = [
       '33rd in Canada, 2026 Canadian Open Mathematics Challenge (COMC)',
       'Codeforces Master (2103 rating)',
       '3-time AIME qualifier (2025, 2026, 2027)',
-      '1st in Alberta for Grade 10, 2025 Canada Lynx Math Competition',
       'USACO Gold',
       'CCC Senior Group II (top 1%)',
       '70+ mathematics contest awards and honour roll placements',
       '6-time Waterloo mathematics contest school champion',
       '2+ hackathon wins against post-secondary teams',
+      '1st in Alberta for Grade 10, 2025 Canada Lynx Math Competition',
       'Calgary Youth Science Fair Gold Medal and Structure & Design Award',
     ],
     links: [
