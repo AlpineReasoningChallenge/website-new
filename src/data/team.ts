@@ -132,7 +132,6 @@ export const roster: Member[] = [
       { on: 'codeforces', href: 'https://codeforces.com/profile/beansQ' },
     ],
   },
-  { name: 'Kevin Cui', role: 'Executive', ...waiting },
   {
     name: 'Tony Wangshou',
     role: 'Executive',
@@ -144,6 +143,7 @@ export const roster: Member[] = [
     ],
     links: [{ on: 'instagram', href: 'https://www.instagram.com/tonyw.yyc/' }],
   },
+  { name: 'Kevin Cui', role: 'Executive', ...waiting },
   { name: 'Emer Geng', role: 'Executive', ...waiting },
 ];
 
