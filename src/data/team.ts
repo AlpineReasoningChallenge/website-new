@@ -95,11 +95,10 @@ export const roster: Member[] = [
     name: 'Tony Wangshou',
     role: 'Executive',
     photo: SAMPLE_PHOTO,
-    bio: 'Tony is a Grade 11 student at Sir Winston Churchill High School. He enjoys mathematics and math contests, and is a two-time AIME qualifier. In his free time, he plays badminton recreationally for fun and enjoys playing piano.',
+    bio: 'Tony is a Grade 11 student at Sir Winston Churchill High School. As a two-time AIME qualifier, he enjoys mathematics and math contests. In his free time, he plays badminton recreationally for fun and enjoys playing piano.',
     achievements: [
       '2x AIME qualifier',
-      'AMC 10A Top 5%',
-      '10+ math contest awards',
+      '10+ other math contest awards',
     ],
     links: [{ on: 'instagram', href: 'https://www.instagram.com/tonyw.yyc/' }],
   },
