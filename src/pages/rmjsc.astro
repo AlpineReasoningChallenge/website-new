@@ -1,4 +1,5 @@
 ---
+import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
@@ -12,6 +13,20 @@ import { collections } from '../data/archive';
 import { nextEvent, site, formatDate, newTab } from '../data/site';
 
 import teamWorking from '../assets/photos/rmjsc-team-working.jpg';
+// The names written on the certificates are blurred. Blur them in any new photo too.
+import champions2025 from '../assets/photos/rmjsc-2025-champions.jpg';
+import champions2024 from '../assets/photos/rmjsc-2024-champions.jpg';
+
+const championPhotos: Record<string, { src: ImageMetadata; alt: string }> = {
+  '2025': {
+    src: champions2025,
+    alt: 'A big group of students after the 2025 awards, many of them holding up certificates.',
+  },
+  '2024': {
+    src: champions2024,
+    alt: 'The three 2024 champions wearing medals and holding their first-place certificates.',
+  },
+};
 
 const isNext = nextEvent.href === rmjsc.href;
 const reg = nextEvent.registration;
@@ -196,7 +211,39 @@ const papers = collections.find((c) => c.id === 'rmjsc')!;
     </div>
   </section>
 
-  <section class="section" aria-labelledby="faq-heading">
+  <section class="section" aria-labelledby="champions-heading">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="champions-heading">Past champions</h2>
+        <p>Congratulations to our first-place teams! The same three students won two years in a row.</p>
+      </div>
+      <ul class="champions" role="list">
+        {
+          rmjsc.champions.map((c) => (
+            <li class="champion hover-rise" data-reveal>
+              <div class="photo">
+                <Image
+                  src={championPhotos[c.year].src}
+                  alt={championPhotos[c.year].alt}
+                  widths={[400, 700, 1000, 1400]}
+                  sizes="(min-width: 80rem) 37rem, (min-width: 48rem) 46vw, 92vw"
+                />
+              </div>
+              <h3>{c.year}</h3>
+              <p class="edition">1st place overall, {c.edition}</p>
+              <ul class="winners" role="list">
+                {c.names.map((name) => (
+                  <li>{name}</li>
+                ))}
+              </ul>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section on-mist" aria-labelledby="faq-heading">
     <div class="wrap two">
       <div class="side">
         <h2 id="faq-heading">Questions</h2>
@@ -259,6 +306,58 @@ const papers = collections.find((c) => c.id === 'rmjsc')!;
 
   .count[hidden] {
     display: none;
+  }
+
+  .champions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s6) clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  .champion .photo {
+    overflow: hidden;
+    aspect-ratio: 2 / 1;
+    border-radius: var(--r-lg);
+    background: var(--mist-2);
+  }
+
+  .champion .photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .champion h3 {
+    margin-top: var(--s4);
+    font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .edition {
+    margin-top: var(--s1);
+    color: var(--teal-ink);
+    font-weight: 700;
+  }
+
+  .winners {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    margin-top: var(--s3);
+  }
+
+  .winners li {
+    padding: 0.35rem 0.85rem;
+    border-radius: 99px;
+    background: var(--teal-wash);
+    color: var(--ink);
+    font-weight: 650;
+  }
+
+  @media (max-width: 48rem) {
+    .champions {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .two {

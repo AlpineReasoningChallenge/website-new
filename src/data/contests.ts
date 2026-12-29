@@ -100,6 +100,12 @@ export const rmjsc = {
     { year: '2027', text: 'Eighth edition, Sunday, January 24.' },
   ],
 
+  // First name and last initial only, and only with their OK. Their photos are in rmjsc.astro.
+  champions: [
+    { year: '2025', edition: '6th annual contest', names: ['Alexander C.', 'Aaron H.', 'Danny W.'] },
+    { year: '2024', edition: '5th annual contest', names: ['Alexander C.', 'Aaron H.', 'Danny W.'] },
+  ],
+
   faq: [
     {
       q: 'Who can join?',
