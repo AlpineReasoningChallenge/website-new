@@ -56,7 +56,7 @@ export const roster: Member[] = [
       '3-time AIME qualifier',
       'USACO Gold',
       'CCC Senior Group II (top 1%)',
-      '65+ mathematics contest awards and honour roll placements',
+      '70+ mathematics contest awards and honour roll placements',
       '6-time Waterloo mathematics contest school champion',
       '2+ hackathon wins against post-secondary teams',
       'Calgary Youth Science Fair Gold Medal and Structure & Design Award',
