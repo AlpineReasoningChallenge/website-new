@@ -52,8 +52,10 @@ export const roster: Member[] = [
     bio: 'Danny is a Grade 11 IB student at Sir Winston Churchill High School. What began with building simple Python games at age seven has grown into a passion for competitive programming, mathematics, and machine learning research. Through ARC, he hopes to help younger students discover the thrill of solving a seemingly impossible problem. Outside of academics, you’ll find him competing in badminton tournaments or practicing piano.',
     achievements: [
       'Canadian Mathematical Olympiad (CMO) qualifier',
+      '33rd in Canada, 2026 Canadian Open Mathematics Challenge (COMC)',
       'Codeforces Master (2103 rating)',
       '3-time AIME qualifier (2025, 2026, 2027)',
+      '1st in Alberta for Grade 10, 2025 Canada Lynx Math Competition',
       'USACO Gold',
       'CCC Senior Group II (top 1%)',
       '70+ mathematics contest awards and honour roll placements',
