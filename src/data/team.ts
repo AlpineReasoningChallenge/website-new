@@ -186,7 +186,7 @@ export const alumni: Person[] = [
     role: 'Content Writer',
     school: 'University of Toronto',
     photo: 'jimmy-yuan.jpg',
-    bio: 'Too many calculation errors, too many wrong notes, too many disqualifications.',
+    bio: 'Jimmy is studying math and physics at the University of Toronto. Too many calculation errors, too many wrong notes, too many disqualifications.',
     achievements: [
       '3-time AIME qualifier (2022, 2023, 2024 AIME)',
       'Gauss 2022 perfect scorer',
