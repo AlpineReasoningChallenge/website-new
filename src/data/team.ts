@@ -49,7 +49,7 @@ export const roster: Member[] = [
     name: 'Danny Wang',
     role: 'Executive Director',
     photo: SAMPLE_PHOTO,
-    bio: 'Danny is a Grade 11 full IB student at Sir Winston Churchill High School. What began with building simple Python games at age seven has grown into a passion for competitive programming, mathematics, and machine learning research. As executive director, he oversees all of ARC’s operations: leading sponsorships and fundraising, managing volunteers, directing contest materials and event logistics, and building the website and registration system. He hopes to help younger students discover the thrill of solving a seemingly impossible problem. Outside of academics, you’ll find him competing in badminton tournaments or practicing piano.',
+    bio: 'Danny is a Grade 11 full IB student at Sir Winston Churchill High School. What began with building simple Python games at age seven has grown into a passion for competitive programming, mathematics, and machine learning research. As executive director, he oversees all of ARC’s operations, from leading sponsorships and fundraising to managing volunteers, directing contest materials and event logistics, and building the website and registration system. He hopes to help younger students discover the thrill of solving a seemingly impossible problem. Outside of academics, you’ll find him competing in badminton tournaments or practicing piano.',
     achievements: [
       'Canadian Mathematical Olympiad (CMO) qualifier',
       '33rd in Canada, 2026 Canadian Open Mathematics Challenge (COMC)',
