@@ -62,6 +62,7 @@ export const roster: Member[] = [
       '2+ hackathon wins against post-secondary teams',
       '1st in Alberta for Grade 10, 2025 Canada Lynx Math Competition',
       'Calgary Youth Science Fair Gold Medal and Structure & Design Award',
+      'RCM Level 9 piano, with First Class Honours in Levels 6 to 8',
     ],
     links: [
       { on: 'website', href: 'https://dannywang.dev' },
